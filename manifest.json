@@ -8,6 +8,7 @@
     { "src": "/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#1c1a17",
   "theme_color": "#1c1a17",
   "start_url": "/"

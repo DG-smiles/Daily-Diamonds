@@ -9,6 +9,9 @@
 <meta name="theme-color" content="#1c1a17">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="screen-orientation" content="portrait">
+<meta name="x5-orientation" content="portrait">
 <title>Daily Diamonds</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -1646,9 +1649,51 @@
     color: var(--chalk3);
     border: 1px solid var(--border2);
   }
+  /* ── Landscape orientation warning ── */
+  #landscape-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: var(--bg);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    padding: 2rem;
+    text-align: center;
+  }
+  #landscape-overlay .lo-diamond {
+    font-size: 3rem;
+    color: var(--accent);
+    opacity: 0.85;
+  }
+  #landscape-overlay .lo-msg {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 1rem;
+    color: var(--chalk);
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+  }
+  #landscape-overlay .lo-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--chalk3);
+    letter-spacing: 0.04em;
+  }
+  @media (orientation: landscape) and (max-width: 1024px) {
+    #landscape-overlay { display: flex; }
+  }
 </style>
 </head>
 <body>
+
+<div id="landscape-overlay">
+  <div class="lo-diamond">◆</div>
+  <div class="lo-msg">DAILY DIAMONDS<br>IS PORTRAIT ONLY</div>
+  <div class="lo-sub">Please rotate your device</div>
+</div>
 
 <div class="ptr-indicator" id="ptr-indicator">
   <span class="ptr-arrow">↓</span>
@@ -4949,7 +4994,7 @@ async function loadDay(){
     const isNetwork = errMsg.toLowerCase().includes('network') || errMsg.toLowerCase().includes('failed to fetch') || errMsg.toLowerCase().includes('load failed');
     const friendlyMsg = (isTimeout || isNetwork)
       ? 'Network error — check your connection and tap Retry.'
-      : `Error: ${san(errMsg)}`;
+      : `MLB Data Not Available Right Now`;
     const retryHtml = `<div class="no-data" style="line-height:1.8">
       ${friendlyMsg}<br><br>
       <button onclick="loadDay()" style="font-family:Nunito,sans-serif;font-weight:900;font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--bg);background:var(--accent);border:none;border-radius:0.4rem;padding:0.5rem 1.2rem;cursor:pointer;">↺ Retry</button>
