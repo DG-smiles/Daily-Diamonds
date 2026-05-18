@@ -1898,9 +1898,18 @@ function toYMDparts(y,m,d){
 
 function initDate(){
   const now = new Date();
-  calYear  = now.getFullYear();
-  calMonth = now.getMonth();
-  selectedDate = toYMD(now);
+  // Determine current hour in US Central time (handles CST UTC-6 and CDT UTC-5 automatically).
+  const centralHHMM = Number(now.toLocaleString('en-US', {
+    timeZone: 'America/Chicago',
+    hour: '2-digit', minute: '2-digit', hour12: false
+  }).replace(':', ''));
+  // Before 11:30 AM Central, default to yesterday so incomplete-day data isn't shown.
+  const useDate = centralHHMM < 1130
+    ? new Date(now.getTime() - 24 * 60 * 60 * 1000)
+    : now;
+  calYear  = useDate.getFullYear();
+  calMonth = useDate.getMonth();
+  selectedDate = toYMD(useDate);
   document.getElementById('date-trigger-label').textContent = fmtDateShort(selectedDate);
   renderCal();
 }
@@ -3324,8 +3333,8 @@ function renderScores(games){
   const sched=games.filter(g=>!isFinal(g)&&!isLive(g));
   let html='';
   if(live.length){html+='<div class="section-label">Live</div>';live.forEach((g,i)=>html+=gCard(g,'live',i));}
+  if(sched.length){html+='<div class="section-label">Scheduled<span class="std-day-label"> (all games CDT)</span></div>';sched.forEach((g,i)=>html+=gCard(g,'sched',i));}
   if(final.length){html+='<div class="section-label">Final</div>';final.forEach((g,i)=>html+=gCard(g,'final',i));}
-  if(sched.length){html+='<div class="section-label">Scheduled</div>';sched.forEach((g,i)=>html+=gCard(g,'sched',i));}
   el.innerHTML=html||'<div class="no-data">No games</div>';
 }
 
