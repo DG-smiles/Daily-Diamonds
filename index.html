@@ -44,6 +44,8 @@
   html {
     height: 100%;
     overflow-x: hidden;
+    -webkit-text-size-adjust: 100%; /* Prevent iOS WebKit from scaling text based on system font size */
+    text-size-adjust: 100%;         /* Same for Android Chrome / unprefixed engines */
   }
 
   body {
@@ -3544,7 +3546,7 @@ async function takeScreenshot(title, cardsHtml, iosTab, sourceBtn){
     await new Promise(r => setTimeout(r, 40));
   }
 
-  const captureH = Math.min(target.scrollHeight, screenH);
+  const captureH = target.scrollHeight;
 
 
   try {
