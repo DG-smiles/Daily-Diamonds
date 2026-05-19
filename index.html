@@ -2586,30 +2586,34 @@ function fmtP(name, st){
 }
 
 // ── MLB API ────────────────────────────────────────────────────────────────
-const fetchWithTimeout = (url, ms=15000) => {
+const fetchWithTimeout = (url, ms=15000, externalSignal=null) => {
   // Dual-mechanism timeout: AbortController + Promise.race fallback.
   // iOS Safari has had bugs where AbortController signals are silently ignored,
   // leaving fetches hung indefinitely. Promise.race guarantees a rejection.
   const ctrl = new AbortController();
   const tid = setTimeout(() => ctrl.abort(), ms);
-  const fetchPromise = fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(tid));
+  // Combine timeout signal with optional navigation-level abort signal
+  const signal = (externalSignal && typeof AbortSignal.any === 'function')
+    ? AbortSignal.any([ctrl.signal, externalSignal])
+    : ctrl.signal;
+  const fetchPromise = fetch(url, { signal }).finally(() => clearTimeout(tid));
   const timeoutPromise = new Promise((_, reject) =>
     setTimeout(() => reject(new Error(`Request timed out after ${ms}ms: ${url}`)), ms + 500)
   );
   return Promise.race([fetchPromise, timeoutPromise]);
 };
-const fetchSchedule=async date=>{
-  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${date}&gameType=R&hydrate=team,probablePitcher`);
+const fetchSchedule=async (date, sig)=>{
+  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${date}&gameType=R&hydrate=team,probablePitcher`, 15000, sig);
   const d=await r.json();
   return (d.dates||[]).flatMap(x=>x.games||[]);
 };
-const fetchFeed=async pk=>{
-  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1.1/game/${pk}/feed/live`);
+const fetchFeed=async (pk, sig)=>{
+  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1.1/game/${pk}/feed/live`, 15000, sig);
   return r.json();
 };
-const fetchPitcherStats=async id=>{
+const fetchPitcherStats=async (id, sig)=>{
   const yr=new Date().getFullYear();
-  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/people/${id}?hydrate=stats(group=pitching,type=season,season=${yr}),pitchHand`);
+  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/people/${id}?hydrate=stats(group=pitching,type=season,season=${yr}),pitchHand`, 15000, sig);
   const d=await r.json();
   const person=d?.people?.[0];
   const hand=person?.pitchHand?.code||'?'; // R or L
@@ -3444,10 +3448,11 @@ function gCard(g,type,i){
 // Used by Hottest Season tab for per-player PA qualification threshold
 let teamGamesMap = {};
 
-const fetchStandings = async () => {
+const fetchStandings = async (sig) => {
   const yr = new Date().getFullYear();
   const r = await fetchWithTimeout(
-    `https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&standingsTypes=regularSeason&season=${yr}&hydrate=team,division`
+    `https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&standingsTypes=regularSeason&season=${yr}&hydrate=team,division`,
+    15000, sig
   );
   return r.json();
 };
@@ -3863,7 +3868,7 @@ function fmtOps(h, bb, hbp, ab, sf, dbl, trp, hr){
 const rangeCache = { '7d': null, '14d': null, '30d': null, 'season': null };
 
 // Fetch one range from the API and store raw players in rangeCache[key]
-async function fetchRangeData(key, endDate){
+async function fetchRangeData(key, endDate, sig){
   const cfg = HOTTEST_RANGES.find(r=>r.key===key);
   const end = new Date(endDate + 'T12:00:00');
   const yr  = end.getFullYear();
@@ -3879,7 +3884,7 @@ async function fetchRangeData(key, endDate){
     `&startDate=${startYMD}&endDate=${endDate}&season=${yr}&limit=500&offset=0` +
     `&hydrate=person,team&sortStat=plateAppearances`;
 
-  const r = await fetchWithTimeout(url, 20000);
+  const r = await fetchWithTimeout(url, 20000, sig);
   const data = await r.json();
   const splits = data?.stats?.[0]?.splits || [];
   if(!splits.length){ rangeCache[key] = []; return; }
@@ -4016,43 +4021,62 @@ function processColdestRange(key){
 // Fetch all ranges — 7d first (renders app immediately), 14d/30d in background,
 // season waits for standingsPromise so teamGamesMap is populated before leader computation.
 // One fetch per range feeds both hottest and coldest via rangeCache.
-async function fetchAndRenderBoth(endDate, standingsPromise){
+async function fetchAndRenderBoth(endDate, standingsPromise, sig, dailyData){
   // Show spinners immediately
   renderHottestPage();
   renderColdestPage();
 
   // 7d first — fetch once, process for both pages
   try {
-    await fetchRangeData('7d', endDate);
+    await fetchRangeData('7d', endDate, sig);
     processHottestRange('7d');
     processColdestRange('7d');
     renderHottestPage();
     renderColdestPage();
     renderHitRanksPage(); // first render with 7d rank data available
-  } catch(err){ console.error('Range 7d fetch error:', err); }
+  } catch(err){
+    if(err?.name === 'AbortError') return; // navigation cancelled — stop silently
+    console.error('Range 7d fetch error:', err);
+  }
 
   // 14d and 30d in background
   Promise.all(['14d','30d'].map(async key => {
     try {
-      await fetchRangeData(key, endDate);
+      await fetchRangeData(key, endDate, sig);
       processHottestRange(key);
       processColdestRange(key);
       if(activeHottestRange === key) renderHottestPage();
       if(activeColdestRange === key) renderColdestPage();
       renderHitRanksPage();
-    } catch(err){ console.error(`Range ${key} fetch error:`, err); }
+    } catch(err){
+      if(err?.name === 'AbortError') return;
+      console.error(`Range ${key} fetch error:`, err);
+    }
   })).catch(()=>{});
 
-  // Season waits for standings
+  // Season waits for standings — then write day cache after all data is ready
   Promise.resolve(standingsPromise).then(async () => {
     try {
-      await fetchRangeData('season', endDate);
+      await fetchRangeData('season', endDate, sig);
       processHottestRange('season');
       processColdestRange('season');
       if(activeHottestRange === 'season') renderHottestPage();
       if(activeColdestRange === 'season') renderColdestPage();
       renderHitRanksPage(); // re-render with season rank + PA filter now available
-    } catch(err){ console.error('Range season fetch error:', err); }
+    } catch(err){
+      if(err?.name === 'AbortError') return;
+      console.error('Range season fetch error:', err);
+      return; // don't cache on error
+    }
+    // Cache past dates now that all ranges are fully loaded
+    if(dailyData && !_dayCache.has(endDate)){
+      _dayCache.set(endDate, {
+        ...dailyData,
+        rangeCache: Object.assign({}, rangeCache),
+        hottestData: JSON.parse(JSON.stringify(hottestData)),
+        coldestData: JSON.parse(JSON.stringify(coldestData)),
+      });
+    }
   }).catch(()=>{});
 
   patchHottestBadges();
@@ -4844,12 +4868,55 @@ function renderHitRanksPage(){
 
 // ── Main loader ────────────────────────────────────────────────────────────
 let isLoading = false; // guard against concurrent loads
+let _navController = null; // AbortController for current navigation — aborted on next loadDay call
+
+// Date-keyed cache for past dates (today is never cached — data is live)
+// Stores: { allB, allP, allG, standingsData } per date string
+const _dayCache = new Map();
 
 async function loadDay(){
   if(isLoading) return;
   isLoading = true;
   const date = selectedDate;
   if(!date){ isLoading=false; return; }
+
+  // Abort any in-flight requests from the previous navigation
+  if(_navController) _navController.abort();
+  _navController = new AbortController();
+  const sig = _navController.signal;
+
+  const today = toYMD(new Date());
+  const isPastDate = date < today;
+
+  // ── Cache hit: past dates only ──────────────────────────────────────────
+  if(isPastDate && _dayCache.has(date)){
+    const cached = _dayCache.get(date);
+    // Restore module-scope arrays so team/export functions work correctly
+    cachedAllBatters  = cached.allB;
+    cachedAllPitchers = cached.allP;
+    // Restore range cache so hottest/coldest/hitranks render from cache
+    Object.assign(rangeCache, cached.rangeCache);
+    Object.keys(hottestData).forEach(k => {
+      if(cached.hottestData[k]) Object.assign(hottestData[k], cached.hottestData[k]);
+    });
+    Object.keys(coldestData).forEach(k => {
+      if(cached.coldestData[k]) Object.assign(coldestData[k], cached.coldestData[k]);
+    });
+    // Render all cards from cached data — no network calls
+    renderBatting(cached.allB);
+    renderPitching(cached.allP);
+    renderRelief(cached.allP);
+    renderWorst(cached.allP);
+    renderScores(cached.allG);
+    renderTeam(cached.allB, cached.allP);
+    if(cached.standingsData) renderStandings(cached.standingsData);
+    else document.getElementById('standings').innerHTML='<div class="no-data">Standings unavailable</div>';
+    renderHottestPage();
+    renderColdestPage();
+    renderHitRanksPage();
+    isLoading = false;
+    return;
+  }
 
   // Reset shared range cache and hottest/coldest derived data
   Object.keys(rangeCache).forEach(k => { rangeCache[k] = null; });
@@ -4876,16 +4943,13 @@ async function loadDay(){
     renderTeamPage();
   }
   try{
-    const sched=await fetchSchedule(date);
+    const sched=await fetchSchedule(date, sig);
     if(!sched.length){
+      const msg = date > today ? 'No games scheduled for this date yet' : 'No games found for this date';
       ['batting','pitching','relief','worst','hottest','scores','standings','hitranks'].forEach(id=>{
-        const today = toYMD(new Date());
-        const msg = date > today ? 'No games scheduled for this date yet' : 'No games found for this date';
         document.getElementById(id).innerHTML=`<div class="no-data">${msg}</div>`;
       });
       if(selectedTeam){
-        const today = toYMD(new Date());
-        const msg = date > today ? 'No games scheduled for this date yet' : 'No games found for this date';
         document.getElementById('cardinals').innerHTML=`<div class="no-data">${msg}</div>`;
       }
       isLoading=false; return;
@@ -4905,7 +4969,7 @@ async function loadDay(){
     });
     const statsMap={};
     await Promise.all([...pitcherIds].map(async id=>{
-      statsMap[id]=await fetchPitcherStats(id).catch(()=>null);
+      statsMap[id]=await fetchPitcherStats(id, sig).catch(()=>null);
     }));
 
     const schedOnly=schedGames.map(g=>{
@@ -4939,9 +5003,9 @@ async function loadDay(){
       // Coldest: show spinner (will be populated by fetchAndRenderBoth)
       document.getElementById('coldest').innerHTML='<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
       renderScores(schedOnly);
-      const sdPromise = fetchStandings().catch(()=>null);
+      const sdPromise = fetchStandings(sig).catch(()=>null);
       sdPromise.then(sd=>{ if(sd) renderStandings(sd); });
-      fetchAndRenderBoth(date, sdPromise);
+      fetchAndRenderBoth(date, sdPromise, sig, null); // no daily player data to cache on sched-only days
       // Statcast fetch is independent of daily games — always run it
       fetchStatcastLeaderboard().then(() => {
         renderHitRanksPage();
@@ -4950,9 +5014,9 @@ async function loadDay(){
       });
       isLoading=false; return;
     }
-    const standingsPromise = fetchStandings().catch(()=>null);
+    const standingsPromise = fetchStandings(sig).catch(()=>null);
     const [feeds] = await Promise.all([
-      Promise.all(playable.map(g=>fetchFeed(g.gamePk).catch(()=>null))),
+      Promise.all(playable.map(g=>fetchFeed(g.gamePk, sig).catch(()=>null))),
       standingsPromise // still awaited here so standingsData is available below
     ]);
     const standingsData = await standingsPromise; // already resolved, no extra round trip
@@ -4975,7 +5039,8 @@ async function loadDay(){
     if(standingsData) renderStandings(standingsData);
     else document.getElementById('standings').innerHTML='<div class="no-data">Standings unavailable</div>';
     // Hottest and coldest hitters — single fetch per range, shared via rangeCache
-    fetchAndRenderBoth(date, standingsPromise);
+    const dailyData = isPastDate ? { allB, allP, allG, standingsData } : null;
+    fetchAndRenderBoth(date, standingsPromise, sig, dailyData);
 
     // Statcast leaderboard — session-cached, fetch once per app load
     fetchStatcastLeaderboard().then(() => {
@@ -5005,6 +5070,8 @@ async function loadDay(){
       });
     }).catch(()=>{});
   }catch(err){
+    // Silently ignore intentional navigation aborts — no error shown to user
+    if(err?.name === 'AbortError'){ isLoading = false; return; }
     console.error(err);
     const errMsg = err?.message || 'Unknown error';
     const isTimeout = errMsg.toLowerCase().includes('timeout') || errMsg.toLowerCase().includes('timed out');
