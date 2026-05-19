@@ -2203,52 +2203,64 @@ function updateIndicator(idx, dir=0){
 
 function mod(n, m){ return ((n % m) + m) % m; }
 
-let _prePositionTimer = null; // track pending prePosition so fast swipes can cancel it
+let _prePositionTimer = null;
 
 function prePosition(idx){
   const n = pages.length;
   const prev = mod(idx - 1, n);
   const next = mod(idx + 1, n);
-  // Disable transitions on all non-visible pages for silent repositioning
-  pages.forEach((p, i) => {
-    if(i === idx) return; // visible page stays put
-    p.style.transition = 'none';
-  });
-  // Park previous page just off left edge, next page just off right edge
-  pages[prev].style.transform = 'translateX(-100vw)';
-  pages[next].style.transform = 'translateX(100vw)';
-  // All other pages go far off-screen (they won't be seen)
+  // Disable transitions on ALL pages for silent repositioning
+  pages.forEach(p => { p.style.transition = 'none'; });
+  // Park neighbors; push everything else far off-screen
+  pages[prev].style.transform   = 'translateX(-100vw)';
+  pages[next].style.transform   = 'translateX(100vw)';
+  pages[idx].style.transform    = 'translateX(0vw)';
   pages.forEach((p, i) => {
     if(i !== idx && i !== prev && i !== next){
       p.style.transform = 'translateX(300vw)';
     }
   });
-  // Force reflow, then re-enable transitions on those pages
-  void pages[prev].offsetWidth;
-  pages.forEach((p, i) => {
-    if(i !== idx) p.style.transition = '';
-  });
+  // Force reflow on ALL pages so transforms apply before transitions re-enable
+  pages.forEach(p => void p.offsetWidth);
+  // Re-enable transitions on all pages
+  pages.forEach(p => { p.style.transition = ''; });
 }
 
 function goToPage(idx, dir=0){
   const n = pages.length;
   idx = mod(idx, n);
-  const prev = currentPage;
+  const outgoing = currentPage;
   currentPage = idx;
-  // Cancel any pending prePosition from a previous swipe before it fires
+
+  // Cancel any pending prePosition from a prior swipe
   clearTimeout(_prePositionTimer);
-  // Pre-position the incoming page immediately so it's always in the right place
-  // before the animation starts — prevents blank screen on fast swipes
-  prePosition(idx);
-  // Slide outgoing page out in the swipe direction
-  if(dir !== 0 && prev !== idx){
-    pages[prev].style.transform = `translateX(${-dir * 100}vw)`;
+
+  // Stage the incoming page just off-screen in the correct direction
+  // with transitions disabled so it snaps there instantly
+  pages.forEach(p => { p.style.transition = 'none'; });
+  if(dir !== 0){
+    pages[idx].style.transform = `translateX(${dir * 100}vw)`;
   }
-  // Animate incoming page to center
+  // Also park the outgoing page and all others correctly
+  pages.forEach((p, i) => {
+    if(i !== idx && i !== outgoing){
+      p.style.transform = 'translateX(300vw)';
+    }
+  });
+  // Force reflow so the above transforms are committed before transitions fire
+  pages.forEach(p => void p.offsetWidth);
+  // Re-enable transitions, then animate
+  pages.forEach(p => { p.style.transition = ''; });
+
+  // Now animate: outgoing slides out, incoming slides to center
+  if(dir !== 0 && outgoing !== idx){
+    pages[outgoing].style.transform = `translateX(${-dir * 100}vw)`;
+  }
   pages[idx].style.transform = 'translateX(0vw)';
+
   updateIndicator(idx, dir);
-  // After transition completes, silently re-confirm positions for next swipe
-  _prePositionTimer = setTimeout(() => prePosition(idx), 320);
+  // After transition completes, cleanly re-confirm all positions
+  _prePositionTimer = setTimeout(() => prePosition(idx), 340);
 }
 
 // Arrow tap/keyboard nav
