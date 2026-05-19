@@ -1995,7 +1995,7 @@ function renderCal(){
       selectedDate = ymd;
       document.getElementById('date-trigger-label').textContent = fmtDateShort(ymd);
       calOverlay.classList.add('hidden');
-      loadDay();
+      debouncedLoadDay();
     });
     frag.appendChild(btn);
   }
@@ -2027,6 +2027,11 @@ document.getElementById('cal-next').addEventListener('click', e => {
 });
 
 // Prev/next day nav buttons
+let _loadDayDebounceTimer = null;
+function debouncedLoadDay(){
+  clearTimeout(_loadDayDebounceTimer);
+  _loadDayDebounceTimer = setTimeout(() => loadDay(), 400);
+}
 function shiftDay(delta){
   const d = new Date(selectedDate + 'T12:00:00');
   d.setDate(d.getDate() + delta);
@@ -2034,7 +2039,7 @@ function shiftDay(delta){
   calYear  = d.getFullYear();
   calMonth = d.getMonth();
   document.getElementById('date-trigger-label').textContent = fmtDateShort(selectedDate);
-  loadDay();
+  debouncedLoadDay();
 }
 document.getElementById('date-prev-btn').addEventListener('click', () => { calOverlay.classList.add('hidden'); shiftDay(-1); });
 document.getElementById('date-next-btn').addEventListener('click', () => { calOverlay.classList.add('hidden'); shiftDay(1); });
@@ -2198,6 +2203,8 @@ function updateIndicator(idx, dir=0){
 
 function mod(n, m){ return ((n % m) + m) % m; }
 
+let _prePositionTimer = null; // track pending prePosition so fast swipes can cancel it
+
 function prePosition(idx){
   const n = pages.length;
   const prev = mod(idx - 1, n);
@@ -2228,6 +2235,11 @@ function goToPage(idx, dir=0){
   idx = mod(idx, n);
   const prev = currentPage;
   currentPage = idx;
+  // Cancel any pending prePosition from a previous swipe before it fires
+  clearTimeout(_prePositionTimer);
+  // Pre-position the incoming page immediately so it's always in the right place
+  // before the animation starts — prevents blank screen on fast swipes
+  prePosition(idx);
   // Slide outgoing page out in the swipe direction
   if(dir !== 0 && prev !== idx){
     pages[prev].style.transform = `translateX(${-dir * 100}vw)`;
@@ -2235,8 +2247,8 @@ function goToPage(idx, dir=0){
   // Animate incoming page to center
   pages[idx].style.transform = 'translateX(0vw)';
   updateIndicator(idx, dir);
-  // After transition completes, silently pre-position for next swipe
-  setTimeout(() => prePosition(idx), 320);
+  // After transition completes, silently re-confirm positions for next swipe
+  _prePositionTimer = setTimeout(() => prePosition(idx), 320);
 }
 
 // Arrow tap/keyboard nav
