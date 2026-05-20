@@ -1,0 +1,50 @@
+name: Update Chadwick Slim JSON
+
+on:
+  # Run every day at 9:00 AM UTC, before the baseball day starts)
+  schedule:
+    - cron: '0 9 * * *'
+
+  # Allow manual trigger from the GitHub Actions tab
+  workflow_dispatch:
+
+jobs:
+  update:
+    name: Fetch Chadwick register and rebuild slim JSON
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # No pip installs needed — script uses only stdlib
+
+      - name: Run update script
+        run: python update_chadwick.py --out chadwick-slim.json
+
+      - name: Check if file changed
+        id: diff
+        run: |
+          if git diff --quiet chadwick-slim.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push if changed
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add chadwick-slim.json
+          git commit -m "chore: update chadwick-slim.json [$(date -u '+%Y-%m-%d')]"
+          git push
+
+      - name: No changes detected
+        if: steps.diff.outputs.changed == 'false'
+        run: echo "Chadwick register unchanged since last run — no commit needed."
