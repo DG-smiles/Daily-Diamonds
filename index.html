@@ -1788,6 +1788,8 @@
   <div class="swipe-page" id="hottest"><div class="status-wrap">Loading…</div></div>
   <div class="swipe-page" id="coldest"><div class="status-wrap">Loading…</div></div>
   <div class="swipe-page" id="hitranks"><div class="status-wrap">Loading…</div></div>
+  <div class="swipe-page" id="prospects"><div class="status-wrap">Loading…</div></div>
+  <div class="swipe-page" id="farmtrends"><div class="status-wrap">Loading…</div></div>
 </div>
 
 <!-- Favorite Team Onboarding Overlay -->
@@ -1912,6 +1914,9 @@ let hitRanksSortDir = 1; // 1 = ascending rank (best first)
 
 // Statcast season leaderboard cache — session-scoped (never reset on date change)
 let hitRankStatcastCache = null; // null = not fetched yet; [] = fetched (may be empty)
+
+// Track the last date that was fully loaded — used to avoid clearing range caches on PTR
+let _lastLoadedDate = null;
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const toYMD = d => {
@@ -2048,27 +2053,28 @@ document.getElementById('date-next-btn').addEventListener('click', () => { calOv
 const teamSelOverlay = document.getElementById('team-sel-overlay');
 
 function renderTeamGrid(mode){
-  // mode: 'team' | 'hottest' | 'coldest' | 'hitranks'
+  // mode: 'team' | 'hottest' | 'coldest' | 'hitranks' | 'prospects' | 'farmtrends'
   const grid = document.getElementById('team-sel-grid');
-  const activeTeam = mode === 'hottest'  ? hottestTeamFilter
-                   : mode === 'coldest'  ? coldestTeamFilter
-                   : mode === 'hitranks' ? hitRanksTeam
-                   : selectedTeam;
   grid.innerHTML = '';
+
+  // Determine current active value for this mode
+  const activeVal = mode === 'hottest'    ? hottestTeamFilter
+                  : mode === 'coldest'    ? coldestTeamFilter
+                  : mode === 'hitranks'   ? hitRanksTeam
+                  : mode === 'prospects'  ? prospectsTeamFilter
+                  : mode === 'farmtrends' ? farmTrendsTeam
+                  : selectedTeam; // 'team'
+
   TEAM_GRID_ORDER.forEach(abbr => {
     const pill = document.createElement('div');
-    const filterVal = mode === 'hottest'  ? hottestTeamFilter
-                    : mode === 'coldest'  ? coldestTeamFilter
-                    : mode === 'hitranks' ? hitRanksTeam
-                    : null;
     const isActive = mode === 'team'
-      ? abbr === activeTeam
-      : (filterVal !== 'ALL' && abbr === activeTeam);
+      ? abbr === activeVal
+      : (activeVal !== 'ALL' && abbr === activeVal);
     pill.className = 'team-sel-pill' + (isActive ? ' active' : '');
     const c = TEAM_COLORS[abbr] || ['#3d3828','#d6cfc0'];
     pill.style.background = c[0];
-    pill.style.color = c[1];
-    pill.textContent = abbr;
+    pill.style.color      = c[1];
+    pill.textContent      = abbr;
     pill.addEventListener('click', () => {
       if(mode === 'team'){
         selectedTeam = abbr;
@@ -2083,41 +2089,51 @@ function renderTeamGrid(mode){
         coldestTeamFilter = abbr;
         closeTeamSelector();
         renderColdestPage();
-      } else {
+      } else if(mode === 'hitranks'){
         hitRanksTeam = abbr;
         closeTeamSelector();
         renderHitRanksPage();
+        updateIndicator(currentPage);
+      } else if(mode === 'prospects'){
+        prospectsTeamFilter = abbr;
+        _prospectsLoaded = false;
+        closeTeamSelector();
+        renderProspectsPage();
+        updateIndicator(currentPage);
+      } else if(mode === 'farmtrends'){
+        farmTrendsTeam = abbr;
+        closeTeamSelector();
+        loadFarmTrendsForOrg(abbr);
+        renderFarmTrendsPage();
         updateIndicator(currentPage);
       }
     });
     grid.appendChild(pill);
   });
 
-  // ALL TEAMS pill — disabled for team and hitranks modes
+  // ALL TEAMS pill
   const allPill = document.createElement('div');
-  const filterVal = mode === 'hottest' ? hottestTeamFilter
-                  : mode === 'coldest' ? coldestTeamFilter
-                  : null;
-  const allActive = (mode === 'hottest' || mode === 'coldest') && filterVal === 'ALL';
-  if(mode === 'team' || mode === 'hitranks'){
+  allPill.textContent = 'ALL TEAMS';
+  if(mode === 'team' || mode === 'hitranks' || mode === 'prospects'){
+    // Disabled for these modes
     allPill.className = 'team-sel-all-pill';
     allPill.style.opacity = '0.3';
     allPill.style.pointerEvents = 'none';
-  } else {
+  } else if(mode === 'hottest' || mode === 'coldest'){
+    const allActive = (mode === 'hottest' ? hottestTeamFilter : coldestTeamFilter) === 'ALL';
     allPill.className = 'team-sel-all-pill' + (allActive ? ' active' : '');
     allPill.addEventListener('click', () => {
-      if(mode === 'hottest'){
-        hottestTeamFilter = 'ALL';
-        closeTeamSelector();
-        renderHottestPage();
-      } else if(mode === 'coldest'){
-        coldestTeamFilter = 'ALL';
-        closeTeamSelector();
-        renderColdestPage();
-      }
+      if(mode === 'hottest'){ hottestTeamFilter = 'ALL'; closeTeamSelector(); renderHottestPage(); }
+      else { coldestTeamFilter = 'ALL'; closeTeamSelector(); renderColdestPage(); }
+    });
+  } else if(mode === 'farmtrends'){
+    const allActive = farmTrendsTeam === 'ALL';
+    allPill.className = 'team-sel-all-pill' + (allActive ? ' active' : '');
+    allPill.addEventListener('click', () => {
+      closeTeamSelector();
+      openFarmAllTeamsModal();
     });
   }
-  allPill.textContent = 'ALL TEAMS';
   grid.appendChild(allPill);
 }
 
@@ -2151,8 +2167,8 @@ teamSelOverlay.addEventListener('click', e => {
 });
 
 
-const CARD_LABELS       = ['🏆 Standings','⚾ Scores','⚡ Hitters','💪 Starters','🏹 Relievers','☠️ Shelled','🐦 Team','🔥 Hottest','🧊 Coldest','📊 HitRanks'];
-const CARD_LABELS_SHORT = ['Standings','Scores','Hitters','Starters','Relievers','Shelled','Team','Hottest','Coldest','HitRanks'];
+const CARD_LABELS       = ['🏆 Standings','⚾ Scores','⚡ Hitters','💪 Starters','🏹 Relievers','☠️ Shelled','🐦 Team','🔥 Hottest','🧊 Coldest','📊 HitRanks','🌱 Prospects','🌿 Farm Trends'];
+const CARD_LABELS_SHORT = ['Standings','Scores','Hitters','Starters','Relievers','Shelled','Team','Hottest','Coldest','HitRanks','Prospects','Farm Trends'];
 
 // Returns the current team card label (nickname) for the nav bar center
 function teamCardLabel(){ return selectedTeam ? (TEAM_NICKNAMES[selectedTeam] || selectedTeam) : 'Team'; }
@@ -2179,21 +2195,22 @@ function updateIndicator(idx, dir=0){
   // Bird — only for STL
   document.getElementById('page-title-bird').classList.toggle('visible', isCardinals);
 
-  // Center title — dynamic for team card and hitranks card
-  const centerLabel = idx === 6 ? teamCardLabel()
-                    : idx === 9 ? hitRanksCardLabel()
+  // Center title — dynamic for team card, hitranks, prospects, farmtrends
+  const centerLabel = idx === 6  ? teamCardLabel()
+                    : idx === 9  ? hitRanksCardLabel()
+                    : idx === 10 ? prospectsCardLabel()
+                    : idx === 11 ? farmTrendsCardLabel()
                     : CARD_LABELS[idx];
   document.getElementById('page-title-text').textContent = centerLabel;
 
-  // Neighbor labels — short form; team card uses abbreviation
-  const prevLabel = prevIdx === 6 ? teamCardLabelShort()
-                  : prevIdx === 9 ? hitRanksCardLabelShort()
-                  : CARD_LABELS_SHORT[prevIdx];
-  const nextLabel = nextIdx === 6 ? teamCardLabelShort()
-                  : nextIdx === 9 ? hitRanksCardLabelShort()
-                  : CARD_LABELS_SHORT[nextIdx];
-  document.getElementById('page-prev-title').textContent = prevLabel;
-  document.getElementById('page-next-title').textContent = nextLabel;
+  // Neighbor labels — short form
+  const labelFor = i => i === 6  ? teamCardLabelShort()
+                      : i === 9  ? hitRanksCardLabelShort()
+                      : i === 10 ? prospectsCardLabelShort()
+                      : i === 11 ? farmTrendsCardLabelShort()
+                      : CARD_LABELS_SHORT[i];
+  document.getElementById('page-prev-title').textContent = labelFor(prevIdx);
+  document.getElementById('page-next-title').textContent = labelFor(nextIdx);
 }
 
 // ── Page navigation ────────────────────────────────────────────────────────
@@ -2475,97 +2492,97 @@ const sanitizeUrl = url => {
   return 'https://baseballsavant.mlb.com/scoreboard';
 };
 
-// Player ID cross-reference maps: mlbId (string) → BRef ID / FanGraphs ID
-// Populated from Chadwick Bureau register CSVs (full coverage including current-year players).
-const brefMap = {};
-const fgMap   = {};
+// Player ID cross-reference maps: mlbId (string) → BRef ID / FanGraphs ID / BRef Minors ID
+// Populated from chadwick-slim.json (replaces 16-CSV fetch — ~200KB vs ~6MB).
+const brefMap       = {};  // key_bbref       → MLB BR page slug
+const fgMap         = {};  // key_fangraphs   → FanGraphs player ID
+const brefMinorsMap = {};  // key_bbref_minors → MiLB BR register slug
 
-const CHADWICK_BASE      = 'https://cdn.jsdelivr.net/gh/chadwickbureau/register@master/data/';
-const CHADWICK_CACHE_KEY = 'chadwick_xref_v1';
+const CHADWICK_SLIM_URL  = '/chadwick-slim.json';
+const CHADWICK_CACHE_KEY = 'chadwick_xref_v2'; // v2 = slim JSON format
+const CHADWICK_TTL_MS    = 7 * 24 * 60 * 60 * 1000; // 7 days in ms
 
-// Fetch all 16 Chadwick register CSV shards in parallel, parse key_mlbam/key_bbref/key_fangraphs.
-// Results are cached in sessionStorage so subsequent date changes in the same session skip the fetch.
-async function fetchBrefIds(mlbIds){
-  if(!mlbIds.filter(Boolean).length) return;
-
-  // Try sessionStorage cache first
-  try{
-    const cached = sessionStorage.getItem(CHADWICK_CACHE_KEY);
-    if(cached){
-      const {bref, fg} = JSON.parse(cached);
-      for(const [k,v] of Object.entries(bref)) brefMap[k]=v;
-      for(const [k,v] of Object.entries(fg))   fgMap[k]=v;
-      return;
+// Fetch chadwick-slim.json (served from your Vercel deployment), parse into maps.
+// Cached in localStorage with a 7-day TTL — survives cold PWA launches.
+async function fetchBrefIds(){
+  // Try localStorage cache first
+  try {
+    const raw = localStorage.getItem(CHADWICK_CACHE_KEY);
+    if(raw){
+      const { ts, b, m, f } = JSON.parse(raw);
+      if(Date.now() - ts < CHADWICK_TTL_MS){
+        for(const [k,v] of Object.entries(b||{})) brefMap[k]       = v;
+        for(const [k,v] of Object.entries(m||{})) brefMinorsMap[k] = v;
+        for(const [k,v] of Object.entries(f||{})) fgMap[k]         = v;
+        return;
+      }
     }
   } catch(e){}
 
-  // Fetch all 16 shards in parallel
-  const shards = '0123456789abcdef'.split('');
-  const results = await Promise.allSettled(
-    shards.map(s =>
-      fetchWithTimeout(`${CHADWICK_BASE}people-${s}.csv`, 15000).then(r => r.text())
-    )
-  );
-
-  for(const r of results){
-    if(r.status !== 'fulfilled') continue;
-    const lines = r.value.split('\n');
-    if(!lines.length) continue;
-    const header  = lines[0].split(',');
-    const iMlbam  = header.indexOf('key_mlbam');
-    const iBbref  = header.indexOf('key_bbref');
-    const iFg     = header.indexOf('key_fangraphs');
-    if(iMlbam < 0) continue;
-    for(let i = 1; i < lines.length; i++){
-      const cols  = lines[i].split(',');
-      const mlbam = cols[iMlbam]?.trim();
-      if(!mlbam) continue;
-      const bbref = iBbref >= 0 ? cols[iBbref]?.trim()  : '';
-      const fg    = iFg    >= 0 ? cols[iFg]?.trim()     : '';
-      if(bbref) brefMap[mlbam] = bbref;
-      if(fg)    fgMap[mlbam]   = fg;
+  // Fetch the slim JSON from our own domain
+  try {
+    const r = await fetchWithTimeout(CHADWICK_SLIM_URL, 15000);
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    for(const [mlbam, entry] of Object.entries(data)){
+      if(entry.b) brefMap[mlbam]       = entry.b;
+      if(entry.m) brefMinorsMap[mlbam] = entry.m;
+      if(entry.f) fgMap[mlbam]         = entry.f;
     }
+    // Persist to localStorage with timestamp
+    try {
+      localStorage.setItem(CHADWICK_CACHE_KEY, JSON.stringify({
+        ts: Date.now(),
+        b: {...brefMap},
+        m: {...brefMinorsMap},
+        f: {...fgMap},
+      }));
+    } catch(e){}
+  } catch(e){
+    // Silent failure — player links degrade gracefully to search URLs
+    console.warn('fetchBrefIds failed:', e);
   }
-
-  // Cache for the rest of this browser session
-  try{
-    sessionStorage.setItem(CHADWICK_CACHE_KEY, JSON.stringify({
-      bref: {...brefMap},
-      fg:   {...fgMap},
-    }));
-  } catch(e){}
 }
 
-// Build player name HTML: BRef-linked name + FG badge.
-// If ID exists → direct player page. If missing → named search on that site.
+// Build player name HTML — plain span, links live in playerBadges() in card-top-right
 function brefLink(name, mlbId){
-  // Returns plain unlinked name only — links live in playerBadges() in card-top-right
   return `<span class="bref-link">${san(name)}</span>`;
 }
 
-// Build BR · FG · SVT badge cluster for card-top-right
+// MLB player badge cluster: BR · FG · SVT
 function playerBadges(name, mlbId){
-  const key      = mlbId ? String(mlbId) : null;
-  const bbref    = key ? brefMap[key] : null;
-  const fgId     = key ? fgMap[key]   : null;
-  const encodedName = encodeURIComponent(name);
+  const key   = mlbId ? String(mlbId) : null;
+  const bbref = key ? brefMap[key] : null;
+  const fgId  = key ? fgMap[key]   : null;
+  const enc   = encodeURIComponent(name);
 
   const brefUrl = bbref
     ? `https://www.baseball-reference.com/players/${bbref[0]}/${bbref}.shtml`
-    : `https://www.baseball-reference.com/search/search.fcgi?search=${encodedName}`;
+    : `https://www.baseball-reference.com/search/search.fcgi?search=${enc}`;
   const fgUrl = fgId
     ? `https://www.fangraphs.com/statss.aspx?playerid=${fgId}`
-    : `https://www.fangraphs.com/search?players=${encodedName}`;
+    : `https://www.fangraphs.com/search?players=${enc}`;
   const svtUrl = mlbId
     ? `https://baseballsavant.mlb.com/savant-player/${mlbId}`
     : `https://baseballsavant.mlb.com/search`;
 
   return `<span class="ext-badges">` +
-    `<a href="${brefUrl}" target="_blank" rel="noopener noreferrer" class="ext-badge">BR</a>` +
+    `<a href="${sanitizeUrl(brefUrl)}" target="_blank" rel="noopener noreferrer" class="ext-badge">BR</a>` +
     `<span class="ext-pipe">|</span>` +
-    `<a href="${fgUrl}"   target="_blank" rel="noopener noreferrer" class="ext-badge">FG</a>` +
+    `<a href="${sanitizeUrl(fgUrl)}"   target="_blank" rel="noopener noreferrer" class="ext-badge">FG</a>` +
     `<span class="ext-pipe">|</span>` +
-    `<a href="${svtUrl}"  target="_blank" rel="noopener noreferrer" class="ext-badge">SVT</a>` +
+    `<a href="${sanitizeUrl(svtUrl)}"  target="_blank" rel="noopener noreferrer" class="ext-badge">SVT</a>` +
+    `</span>`;
+}
+
+// MiLB player badge cluster: BR register link only — no FG, no Savant
+function milbPlayerBadges(name, mlbId){
+  const key    = mlbId ? String(mlbId) : null;
+  const minors = key ? brefMinorsMap[key] : null;
+  if(!minors) return `<span class="ext-badges"></span>`;
+  const brUrl = `https://www.baseball-reference.com/register/player.fcgi?id=${encodeURIComponent(minors)}`;
+  return `<span class="ext-badges">` +
+    `<a href="${sanitizeUrl(brUrl)}" target="_blank" rel="noopener noreferrer" class="ext-badge">BR</a>` +
     `</span>`;
 }
 
@@ -3703,7 +3720,10 @@ function screenshotBtn(title){
       title === 'Bottom 10 Hitters · 14d' ? 'coldest' :
       title === 'Bottom 10 Hitters · 30d' ? 'coldest' :
       title === 'Bottom 10 Hitters · Season'  ? 'coldest' :
-      title === 'Bottom 10 Pitchers' ? 'worst' : 'cardinals'
+      title === 'Bottom 10 Pitchers' ? 'worst' :
+      (title && title.startsWith('Top 10 Daily Prospects')) ? 'prospects' :
+      (title && title.startsWith('Top 10 MiLB Hitters')) ? 'farmtrends' :
+      'cardinals'
     );
     const cards = el.querySelectorAll('.rank-card');
     // On iOS, open the destination tab NOW — synchronously, inside the user gesture.
@@ -3736,33 +3756,37 @@ function screenshotBtn(title){
         }
         const meta = clone.querySelector('.card-meta');
         if(meta && nameEl){
+          const cardType = clone.dataset.cardType;
           const parts = meta.innerText.split('●').map(s=>s.trim()).filter(Boolean);
           const teamBadge = clone.querySelector('.team-badge');
           const playerTeam = teamBadge ? teamBadge.textContent.trim() : '';
 
-          // Detect batter (3 parts: pos·slot·game) vs pitcher (2 parts: SP/RP·game)
-          let pos='', slot='', gameStr='';
-          if(parts.length >= 3){
-            // Batter
-            pos = parts[0]; slot = parts[1]; gameStr = parts[2];
-          } else if(parts.length === 2){
-            // Pitcher
-            pos = parts[0]; gameStr = parts[1];
+          let metaShort = '';
+          if(cardType === 'farmtrends'){
+            // Farm Trends: pos · MiLB team name — no game string to parse
+            metaShort = parts.slice(0,2).filter(Boolean).join(' · ');
           } else {
-            pos = parts[0] || '';
-          }
-
-          // Build @/vs opponent from game string
-          let opponent = '';
-          if(gameStr){
-            const tokens = gameStr.trim().split(' ');
-            if(tokens.length >= 3){
-              const awayTeam = tokens[0];
-              const homeTeam = tokens[tokens.length-1];
-              opponent = playerTeam === homeTeam ? 'vs ' + awayTeam : '@ ' + homeTeam;
+            // Detect batter (3 parts: pos·slot·game) vs pitcher (2 parts: SP/RP·game)
+            let pos='', slot='', gameStr='';
+            if(parts.length >= 3){
+              pos = parts[0]; slot = parts[1]; gameStr = parts[2];
+            } else if(parts.length === 2){
+              pos = parts[0]; gameStr = parts[1];
+            } else {
+              pos = parts[0] || '';
             }
+            // Build @/vs opponent from game string
+            let opponent = '';
+            if(gameStr){
+              const tokens = gameStr.trim().split(' ');
+              if(tokens.length >= 3){
+                const awayTeam = tokens[0];
+                const homeTeam = tokens[tokens.length-1];
+                opponent = playerTeam === homeTeam ? 'vs ' + awayTeam : '@ ' + homeTeam;
+              }
+            }
+            metaShort = [pos, slot, opponent].filter(Boolean).join(' · ');
           }
-          const metaShort = [pos, slot, opponent].filter(Boolean).join(' · ');
           nameEl.setAttribute('data-meta', metaShort);
         }
 
@@ -3781,7 +3805,8 @@ function screenshotBtn(title){
         const metaText = playerName?.getAttribute('data-meta') || '';
         const inlineMeta = document.createElement('span');
         inlineMeta.className = 'sc-inline-meta';
-        inlineMeta.innerHTML = `· <span class="sc-meta-text">${metaText}</span>${badgeHtml ? ' · ' + badgeHtml : ''}`;
+        const metaInner = [metaText, badgeHtml].filter(Boolean).join(' · ');
+        inlineMeta.innerHTML = metaInner ? `<span class="sc-meta-text">${metaInner}</span>` : '';
         // Insert before card-top-right wrapper (contains cam icon + team badge)
         const insertBefore = cardTopRight || teamBadge;
         if(insertBefore && cardTop) cardTop.insertBefore(inlineMeta, insertBefore);
@@ -4099,7 +4124,7 @@ function patchHottestBadges(){
   const d = hottestData[activeHottestRange];
   if(!d.loaded) return;
   const ids = d.sorted.map(p=>p.mlbId).filter(Boolean);
-  fetchBrefIds(ids).then(()=>{
+  fetchBrefIds().then(()=>{
     document.querySelectorAll('#hottest .rank-card').forEach(card=>{
       const nameEl = card.querySelector('.player-name');
       if(!nameEl) return;
@@ -4341,7 +4366,7 @@ function patchColdestBadges(){
   const d = coldestData[activeColdestRange];
   if(!d.loaded) return;
   const ids = d.sorted.map(p=>p.mlbId).filter(Boolean);
-  fetchBrefIds(ids).then(()=>{
+  fetchBrefIds().then(()=>{
     document.querySelectorAll('#coldest .rank-card').forEach(card=>{
       const nameEl = card.querySelector('.player-name');
       if(!nameEl) return;
@@ -4930,24 +4955,43 @@ async function loadDay(){
     return;
   }
 
-  // Reset shared range cache and hottest/coldest derived data
-  Object.keys(rangeCache).forEach(k => { rangeCache[k] = null; });
-  Object.keys(hottestData).forEach(k => {
-    hottestData[k].sorted = [];
-    hottestData[k].leaders = {};
-    hottestData[k].shown = 10;
-    hottestData[k].loaded = false;
-  });
-  Object.keys(coldestData).forEach(k => {
-    coldestData[k].sorted = [];
-    coldestData[k].leaders = {};
-    coldestData[k].shown = 10;
-    coldestData[k].loaded = false;
-  });
+  const dateChanged = date !== _lastLoadedDate;
+
+  // Only reset range-based caches when the date actually changes.
+  // PTR on the same date preserves Hottest/Coldest/HitRanks/FarmTrends caches.
+  if(dateChanged){
+    Object.keys(rangeCache).forEach(k => { rangeCache[k] = null; });
+    Object.keys(hottestData).forEach(k => {
+      hottestData[k].sorted = [];
+      hottestData[k].leaders = {};
+      hottestData[k].shown = 10;
+      hottestData[k].loaded = false;
+    });
+    Object.keys(coldestData).forEach(k => {
+      coldestData[k].sorted = [];
+      coldestData[k].leaders = {};
+      coldestData[k].shown = 10;
+      coldestData[k].loaded = false;
+    });
+  }
+  // Always reset daily-scoped prospect data (date-dependent)
+  _prospectsLoaded = false;
+  _prospectsDate   = null;
+  _prospectsData   = [];
+  prospectsShown   = 10;
+  // Farm Trends cache NEVER cleared by loadDay — only by team selector changes
+  // or the "Download All Teams" action. dateChanged has no effect on it.
   ['batting','pitching','relief','worst','hottest','scores','standings'].forEach(id=>{
     document.getElementById(id).innerHTML=`<div class="status-wrap"><div class="spinner"></div>Fetching data…</div>`;
   });
   document.getElementById('hitranks').innerHTML=`<div class="status-wrap"><div class="spinner"></div>Fetching data…</div>`;
+  // Prospects and farm trends show their spinners via their own render functions
+  renderProspectsPage();
+  renderFarmTrendsPage();
+  // Farm Trends: trigger load for the currently-selected team if not cached
+  if(farmTrendsTeam && farmTrendsTeam !== 'ALL'){
+    loadFarmTrendsForOrg(farmTrendsTeam);
+  }
   // Team card: if no favorite selected yet, keep the waiting prompt
   if(selectedTeam){
     document.getElementById('cardinals').innerHTML=`<div class="status-wrap"><div class="spinner"></div>Fetching data…</div>`;
@@ -4958,7 +5002,7 @@ async function loadDay(){
     const sched=await fetchSchedule(date, sig);
     if(!sched.length){
       const msg = date > today ? 'No games scheduled for this date yet' : 'No games found for this date';
-      ['batting','pitching','relief','worst','hottest','scores','standings','hitranks'].forEach(id=>{
+      ['batting','pitching','relief','worst','hottest','scores','standings','hitranks','prospects','farmtrends'].forEach(id=>{
         document.getElementById(id).innerHTML=`<div class="no-data">${msg}</div>`;
       });
       if(selectedTeam){
@@ -5017,13 +5061,15 @@ async function loadDay(){
       renderScores(schedOnly);
       const sdPromise = fetchStandings(sig).catch(()=>null);
       sdPromise.then(sd=>{ if(sd) renderStandings(sd); });
-      fetchAndRenderBoth(date, sdPromise, sig, null); // no daily player data to cache on sched-only days
+      fetchAndRenderBoth(date, sdPromise, sig, null);
       // Statcast fetch is independent of daily games — always run it
       fetchStatcastLeaderboard().then(() => {
         renderHitRanksPage();
       }).catch(() => {
         renderHitRanksPage();
       });
+      // Prospects loads independently — uses MiLB schedule, not MLB games
+      if(prospectsTeamFilter) loadProspects(prospectsTeamFilter);
       isLoading=false; return;
     }
     const standingsPromise = fetchStandings(sig).catch(()=>null);
@@ -5061,9 +5107,14 @@ async function loadDay(){
       renderHitRanksPage();
     });
 
+    // Prospects card — independent MiLB fetch, loads in parallel
+    if(prospectsTeamFilter) loadProspects(prospectsTeamFilter);
+
+    // Record the date we just successfully loaded
+    _lastLoadedDate = date;
+
     // Fetch Baseball Reference IDs, then patch name links in-place (no full re-render)
-    const allMlbIds=[...allB,...allP].map(p=>p.mlbId).filter(Boolean);
-    fetchBrefIds(allMlbIds).then(()=>{
+    fetchBrefIds().then(()=>{
       // For each rendered player-name element, swap plain text → bref+fg links if IDs now available
       document.querySelectorAll('.rank-card').forEach(card => {
         const nameEl = card.querySelector('.player-name');
@@ -5095,7 +5146,7 @@ async function loadDay(){
       ${friendlyMsg}<br><br>
       <button onclick="loadDay()" style="font-family:Nunito,sans-serif;font-weight:900;font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--bg);background:var(--accent);border:none;border-radius:0.4rem;padding:0.5rem 1.2rem;cursor:pointer;">↺ Retry</button>
     </div>`;
-    ['batting','pitching','relief','worst','hottest','scores','standings','hitranks'].forEach(id=>{
+    ['batting','pitching','relief','worst','hottest','scores','standings','hitranks','prospects','farmtrends'].forEach(id=>{
       document.getElementById(id).innerHTML=retryHtml;
     });
     if(selectedTeam){
@@ -5234,7 +5285,1322 @@ function wirePlayTaps(containerId){
   });
 }
 
-// ── Favorite Team Onboarding ───────────────────────────────────────────────
+// ── Prospects & Farm Trends — Nav label helpers ───────────────────────────
+function prospectsCardLabel(){ return '🌱 Prospects'; }
+function prospectsCardLabelShort(){ return 'Prospects'; }
+function farmTrendsCardLabel(){ return 'Farm Trends'; }
+function farmTrendsCardLabelShort(){ return 'Farm Trends'; }
+
+// ── MiLB affiliate map — built dynamically at startup ─────────────────────
+// Keys: MLB parentOrgId (number) → { AAA, AA, 'A+', A } teamIds
+let miLBAffiliates = {}; // { 138: { 11: 235, 12: 440, 13: 443, 14: 279 }, … }
+let _affiliatesLoaded = false;
+
+async function ensureAffiliates(){
+  if(_affiliatesLoaded) return;
+  try {
+    const results = await Promise.all([11,12,13,14].map(async sportId => {
+      const r = await fetchWithTimeout(
+        `https://statsapi.mlb.com/api/v1/teams?sportId=${sportId}&season=${new Date().getFullYear()}`,
+        12000
+      );
+      const data = await r.json();
+      return { sportId, teams: data.teams || [] };
+    }));
+    for(const { sportId, teams } of results){
+      for(const t of teams){
+        const orgId = t.parentOrgId;
+        if(!orgId) continue;
+        if(!miLBAffiliates[orgId]) miLBAffiliates[orgId] = {};
+        miLBAffiliates[orgId][sportId] = t.id;
+      }
+    }
+    _affiliatesLoaded = true;
+  } catch(e){
+    console.warn('ensureAffiliates failed:', e);
+  }
+}
+
+// ── Prospect list (hardcoded MLB Pipeline Top 20 per team) ────────────────
+// Format: { ABBR: [ {rank, id, name, pos}, … ] }
+// IDs are MLB Stats API player IDs (same as mlbId used throughout the app).
+// Source: MLB Pipeline preseason 2026 + May 2026 update.
+const PROSPECT_LISTS = {
+  STL:[
+    {rank:1,  id:824604, name:'Liam Doyle',          pos:'LHP'},
+    {rank:2,  id:808063, name:'Rainiel Rodriguez',   pos:'C'},
+    {rank:3,  id:813668, name:'Jack Gurevitch',      pos:'3B'},
+    {rank:4,  id:808524, name:'Joshua Baez',         pos:'OF'},
+    {rank:5,  id:800231, name:'Won-Bin Cho',         pos:'CF'},
+    {rank:6,  id:693832, name:'Tre Richardson III',  pos:'DH'},
+    {rank:7,  id:815119, name:'Tanner Franklin',     pos:'RHP'},
+    {rank:8,  id:802371, name:'Christian Worley',    pos:'RHP'},
+    {rank:9,  id:800320, name:'Leonel Sequera',      pos:'RHP'},
+    {rank:10, id:803679, name:'Sammy Hernandez',     pos:'C'},
+    {rank:11, id:813291, name:'Sam Brodersen',       pos:'RHP'},
+    {rank:12, id:801629, name:'Cade McGee',          pos:'1B'},
+    {rank:13, id:702642, name:'Patrick Galle',       pos:'RHP'},
+    {rank:14, id:800305, name:'Jesús Báez',          pos:'2B'},
+    {rank:15, id:823369, name:'Yhoiker Fajardo',     pos:'RHP'},
+    {rank:16, id:822463, name:'Nolan Sparks',        pos:'RHP'},
+    {rank:17, id:820832, name:'Blake Aita',          pos:'RHP'},
+    {rank:18, id:822410, name:'Bobby Olsen',         pos:'RHP'},
+    {rank:19, id:811339, name:'Josh Kross',          pos:'C'},
+    {rank:20, id:702296, name:'Nate Dohm',           pos:'RHP'},
+  ],
+  // Stub entries for other teams — populated with empty arrays so the card
+  // gracefully shows "No prospect list configured" rather than crashing.
+  // Full data-entry pass to follow.
+  ARI:[], ATL:[], BAL:[], BOS:[], CHC:[], CWS:[], CIN:[], CLE:[], COL:[],
+  DET:[], HOU:[], KC:[], LAA:[], LAD:[], MIA:[], MIL:[], MIN:[], NYM:[],
+  NYY:[], ATH:[], PHI:[], PIT:[], SD:[], SF:[], SEA:[], TB:[], TEX:[],
+  TOR:[], WSH:[],
+};
+
+// MiLB sport level name from sportId
+const SPORT_ID_LEVEL = { 11:'AAA', 12:'AA', 13:'A+', 14:'A', 16:'ROK' };
+const SPORT_IDS_MILB = [11, 12, 13, 14];
+
+// ── Dedup helper (same as probe v5b) ─────────────────────────────────────
+function dedupMiLBSplits(rows){
+  const seen = new Set();
+  return rows.filter(r => {
+    const key = `${r.sportId}::${r.teamName}`;
+    if(seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// ── Fetch MiLB stats for one player across all levels, deduped ───────────
+async function fetchMiLBStats(playerId, statType, group, season, startDate, endDate){
+  const dateParams = statType === 'byDateRange'
+    ? `&startDate=${startDate}&endDate=${endDate}` : '';
+  const fetches = SPORT_IDS_MILB.map(async sportId => {
+    const url = `https://statsapi.mlb.com/api/v1/people/${playerId}/stats?stats=${statType}&season=${season}&group=${group}&sportId=${sportId}${dateParams}`;
+    try {
+      const r = await fetchWithTimeout(url, 8000);
+      const data = await r.json();
+      const splits = data.stats?.[0]?.splits || [];
+      return splits.map(sp => ({
+        sportId,
+        level: SPORT_ID_LEVEL[sportId] || `s${sportId}`,
+        teamName: sp.team?.name || '',
+        teamId: sp.team?.id || null,
+        stat: sp.stat || {},
+      }));
+    } catch(e){ return []; }
+  });
+  const all = (await Promise.all(fetches)).flat();
+  return dedupMiLBSplits(all);
+}
+
+// Merge deduped MiLB hitting rows into a single stat object
+function mergeMiLBHitting(rows){
+  if(!rows.length) return null;
+  const s = rows.reduce((a, r) => {
+    const x = r.stat;
+    a.gamesPlayed    += x.gamesPlayed    || 0;
+    a.atBats         += x.atBats         || 0;
+    a.hits           += x.hits           || 0;
+    a.doubles        += x.doubles        || 0;
+    a.triples        += x.triples        || 0;
+    a.homeRuns       += x.homeRuns       || 0;
+    a.baseOnBalls    += x.baseOnBalls    || 0;
+    a.hitByPitch     += x.hitByPitch     || 0;
+    a.sacFlies       += x.sacFlies       || 0;
+    a.stolenBases    += x.stolenBases    || 0;
+    a.caughtStealing += x.caughtStealing || 0;
+    a.runs           += x.runs           || 0;
+    a.rbi            += x.rbi            || 0;
+    a.strikeOuts     += x.strikeOuts     || 0;
+    a.plateAppearances += x.plateAppearances || (
+      (x.atBats||0) + (x.baseOnBalls||0) + (x.hitByPitch||0) + (x.sacFlies||0)
+    );
+    return a;
+  }, {gamesPlayed:0,atBats:0,hits:0,doubles:0,triples:0,homeRuns:0,
+      baseOnBalls:0,hitByPitch:0,sacFlies:0,stolenBases:0,caughtStealing:0,
+      runs:0,rbi:0,strikeOuts:0,plateAppearances:0});
+  s.sacBunts = 0;
+  // Current level label — highest level with games
+  const levelOrder = {11:4, 12:3, 13:2, 14:1};
+  const topRow = rows.sort((a,b)=>(levelOrder[b.sportId]||0)-(levelOrder[a.sportId]||0))[0];
+  s.level    = topRow?.level || '?';
+  s.teamName = topRow?.teamName || '';
+  s.levels   = [...new Set(rows.map(r=>r.level))].join('+');
+  return s;
+}
+
+// ── Prospect state ─────────────────────────────────────────────────────────
+let prospectsTeamFilter = ddStore.getItem(DD_FAV_KEY) || null;
+let _prospectsLoaded = false;
+let _prospectsDate = null;
+let _prospectsData = []; // array of { prospect, statRows, merged, type }
+let prospectsShown = 10;
+
+// ── Farm Trends state ──────────────────────────────────────────────────────
+let farmTrendsTeam  = ddStore.getItem(DD_FAV_KEY) || 'ALL';
+let farmTrendsLeague = 'ALL'; // 'ALL' | 11 | 12 | 13 | 14 | 16
+const FARM_RANGES = [
+  { key: '7d',     label: '7 Days',  days: 7   },
+  { key: '14d',    label: '14 Days', days: 14  },
+  { key: '30d',    label: '30 Days', days: 30  },
+  { key: 'season', label: 'Season',  days: null },
+];
+// PA minimums per range tab — ~60% of Hottest minimums for 7/14/30; season unchanged
+const FARM_PA_MIN = { '7d': 7, '14d': 14, '30d': 30, 'season': null };
+
+const MILB_LEAGUES = [
+  { key: 'ALL', label: 'All Leagues' },
+  { key: 11,    label: 'AAA'  },
+  { key: 12,    label: 'AA'   },
+  { key: 13,    label: 'A+'   },
+  { key: 14,    label: 'A'    },
+  { key: 16,    label: 'ROK'  },
+];
+
+// Per-org cache: farmTrendsOrgCache[teamAbbr][rangeKey] = { players, loaded }
+// 'ALL' is a special key for the combined all-teams dataset
+// players array contains all raw player records (unfiltered) for that org
+const farmTrendsOrgCache = {}; // { 'STL': { '7d': {players,loaded}, ... }, 'ALL': {...} }
+let activeFarmRange = '7d';
+let _farmAllTeamsLoading = false;
+let _farmAllTeamsProgress = { loaded: 0, total: 0 };
+
+// ── Prospects Card Render ──────────────────────────────────────────────────
+
+function renderProspectsPage(){
+  const el = document.getElementById('prospects');
+  if(!el) return;
+
+  // Team filter trigger — same style as Team card
+  const team = prospectsTeamFilter;
+  const tc = team ? (TEAM_COLORS[team] || ['#3d3828','#d6cfc0']) : null;
+  const triggerStyle = tc
+    ? `background:${tc[0]};color:${tc[1]};`
+    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
+  const triggerLabel = team || 'SET TEAM';
+
+  const triggerHtml = `<div class="team-card-trigger-row" id="prospects-trigger-row">
+    <button class="team-trigger-pill" style="${triggerStyle}" onclick="openProspectsTeamSelector()" aria-label="Select favorite team">
+      ${san(triggerLabel)}<span class="team-trigger-chevron">▾</span>
+    </button>
+  </div>`;
+
+  // Section header first, trigger row second — matches Team card layout
+  const headerHtml = `<div class="section-header-row" id="hdr-prospects">` +
+    `<div class="section-label">Top 10 Daily Prospects</div>` +
+    `</div>`;
+
+  if(!team){
+    el.innerHTML = headerHtml + triggerHtml +
+      '<div class="no-data">Select a team to view top prospects</div>';
+    wireProspectsTriggerBtns(el, null);
+    return;
+  }
+
+  const list = PROSPECT_LISTS[team] || [];
+  if(!_prospectsLoaded || _prospectsDate !== selectedDate || _prospectsData.length === 0){
+    el.innerHTML = headerHtml + triggerHtml +
+      '<div class="status-wrap"><div class="spinner"></div>Loading prospect game data…</div>';
+    wireProspectsTriggerBtns(el, null);
+    loadProspects(team);
+    return;
+  }
+
+  // Build display — mix batters and pitchers sorted by z-score (percentile)
+  const displayed = _prospectsData;
+  if(!displayed.length){
+    el.innerHTML = headerHtml + triggerHtml +
+      '<div class="no-data">No game data found for this date.</div>';
+    wireProspectsTriggerBtns(el, null);
+    return;
+  }
+
+  // Percentile ranks across mixed pool (CBR for batters, pitching good for pitchers)
+  const batters  = displayed.filter(d => d.type === 'batter');
+  const pitchers = displayed.filter(d => d.type === 'pitcher');
+
+  function pctRanks(arr, key){
+    const n = arr.length;
+    if(!n) return [];
+    const sorted = [...arr].sort((a,b)=>a[key]-b[key]);
+    const ranks = new Array(n);
+    let i = 0;
+    while(i < n){
+      let j = i;
+      while(j < n-1 && sorted[j+1][key] === sorted[j][key]) j++;
+      const avg = (i+j)/2;
+      for(let k=i;k<=j;k++) ranks[k]=avg;
+      i=j+1;
+    }
+    return sorted.map((p,idx)=>({...p, pct:(ranks[idx]/(n-1||1))*100}));
+  }
+
+  const bWithPct = pctRanks(batters,  'score');
+  const pWithPct = pctRanks(pitchers, 'good');
+  const bPctMap  = {}; bWithPct.forEach(b=>{ bPctMap[b.prospect.id]=b.pct; });
+  const pPctMap  = {}; pWithPct.forEach(p=>{ pPctMap[p.prospect.id]=p.pct; });
+
+  const mixed = displayed.map(d => ({
+    ...d,
+    z: d.type === 'batter' ? (bPctMap[d.prospect.id]??50) : (pPctMap[d.prospect.id]??50),
+  })).sort((a,b)=>b.z-a.z);
+
+  const slice = mixed.slice(0, prospectsShown);
+
+  // Section header first, trigger row second
+  let html = headerHtml + triggerHtml;
+
+  slice.forEach((d, i) => {
+    const p    = d.prospect;
+    const s    = d.merged;
+    const isPit = d.type === 'pitcher';
+    const tc2  = TEAM_COLORS[team] || ['#3d3828','#d6cfc0'];
+    const posAbbr = s?.posAbbr || p.pos || '';
+
+    // Level badge in top-right
+    const levelBadgeHtml = s?.level
+      ? `<span class="milb-level-badge">${san(s.level)}</span>`
+      : '';
+
+    // card-top-right: milbPlayerBadges + level badge + team badge
+    const topRight = `${milbPlayerBadges(p.name, p.id)}${levelBadgeHtml}<div class="team-badge" style="background:${tc2[0]};color:${tc2[1]}">${san(team)}</div>`;
+
+    if(isPit){
+      // Pitcher meta: SP/RP · game score — matches Starters/Team card exactly
+      // SP = gamesStarted > 0 only (no IP fallback for MiLB)
+      const isSP = (s?.gamesStarted || 0) > 0;
+      const ipRaw = (() => {
+        const ipStr = s?.inningsPitched || '0.0';
+        const [w, f] = String(ipStr).split('.');
+        return parseInt(w) + (parseInt(f||0) / 3);
+      })();
+      // Build a pitcher object compatible with pitchStatLine / pitchBadges
+      const pitcherObj = {
+        isSP,
+        ipRaw,
+        trueIP: ipRaw,
+        h:   s?.hits           || 0,
+        er:  s?.earnedRuns     || 0,
+        bb:  s?.baseOnBalls    || 0,
+        k:   s?.strikeOuts     || 0,
+        hr:  s?.homeRuns       || 0,
+        hbp: s?.hitByPitch     || 0,
+        wp:  s?.wildPitches    || 0,
+        np:  s?.numberOfPitches|| 0,
+        isWin:  (s?.wins||0)       > 0,
+        isLoss: (s?.losses||0)     > 0,
+        isHold: (s?.holds||0)      > 0,
+        isSave: (s?.saves||0)      > 0,
+        isBS:   (s?.blownSaves||0) > 0,
+        isQS:   isSP && ipRaw >= 6 && (s?.earnedRuns||0) <= 3,
+      };
+      // game string for meta line — same pattern as MLB pitcher cards
+      const gameStr = s?.gameStr || '';
+      html += `<div class="rank-card pitcher-card" style="animation-delay:${Math.min(i,9)*.04}s">
+        <div class="card-top">
+          <div class="rank-num">${i+1}</div>
+          <div class="player-name">${brefLink(p.name, p.id)}</div>
+          <div class="card-top-right">${topRight}</div>
+        </div>
+        <div class="card-meta">${san(isSP?'SP':'RP')}${DOT}${san(gameStr)}</div>
+        ${pitchStatLine(pitcherObj, isSP)}
+        ${pitchBadges(pitcherObj)}
+      </div>`;
+    } else {
+      const st = s || {};
+      // Batter meta: position · batting slot · game score — matches MLB batter cards
+      const slotStr  = s?.battingSlot ? slotLabel(s.battingSlot) : '';
+      const gameStr  = s?.gameStr || '';
+      const metaParts = [san(posAbbr), slotStr, san(gameStr)].filter(Boolean);
+      const metaLine  = metaParts.join(DOT);
+      html += `<div class="rank-card" style="animation-delay:${Math.min(i,9)*.04}s">
+        <div class="card-top">
+          <div class="rank-num">${i+1}</div>
+          <div class="player-name">${brefLink(p.name, p.id)}</div>
+          <div class="card-top-right">${topRight}</div>
+        </div>
+        <div class="card-meta">${metaLine}</div>
+        <div class="stat-line">` +
+          pill(`${st.hits??0}/${st.atBats??0}`, 'H/AB', (st.hits??0)>=3?'hi':(st.hits??0)===0?'dim':'') +
+          pill(st.runs??0,         'R',   (st.runs??0)>0?'med':'dim') +
+          pill(st.doubles??0,      '2B',  (st.doubles??0)>0?'med':'dim') +
+          pill(st.triples??0,      '3B',  (st.triples??0)>0?'hi':'dim') +
+          pill(st.homeRuns??0,     'HR',  (st.homeRuns??0)>0?'hi':'dim') +
+          pill(st.rbi??0,          'RBI', (st.rbi??0)>0?'med':'dim') +
+          pill(st.stolenBases??0,  'SB',  (st.stolenBases??0)>0?'med':'dim') +
+          pill(st.hitByPitch??0,   'HBP', (st.hitByPitch??0)>0?'med':'dim') +
+          pill(st.baseOnBalls??0,  'BB',  (st.baseOnBalls??0)>0?'med':'dim') +
+          pill(st.strikeOuts??0,   'K',   (st.strikeOuts??0)>=3?'lo':(st.strikeOuts??0)>=2?'med':'dim') +
+        `</div>
+      </div>`;
+    }
+  });
+
+  const remaining = mixed.length - slice.length;
+  html += `<div class="load-more-bar">`;
+  if(remaining > 0) html += `<div class="load-more-btn-group"><button class="load-more-btn" id="prospects-load-more">Show next 10 ▾</button><button class="show-all-btn" id="prospects-show-all">Show all</button></div>`;
+  html += `<span class="load-more-count">Showing ${slice.length} of ${mixed.length}</span></div>`;
+
+  el.innerHTML = html;
+
+  // Screenshot button on header row
+  const hdr = document.getElementById('hdr-prospects');
+  if(hdr){
+    const grp = document.createElement('div');
+    grp.className = 'section-header-btn-group';
+    grp.appendChild(screenshotBtn('Top 10 Daily Prospects'));
+    hdr.appendChild(grp);
+  }
+
+  wireProspectsTriggerBtns(el, mixed);
+  const lmBtn = document.getElementById('prospects-load-more');
+  if(lmBtn) lmBtn.addEventListener('click', ()=>{ prospectsShown+=10; renderProspectsPage(); });
+  const saBtn = document.getElementById('prospects-show-all');
+  if(saBtn) saBtn.addEventListener('click', ()=>{ prospectsShown=mixed.length; renderProspectsPage(); });
+}
+
+function wireProspectsTriggerBtns(el, mixed){
+  // Re-wire trigger row buttons injected via innerHTML
+  const triggerRow = el.querySelector('#prospects-trigger-row');
+  if(triggerRow){
+    // Already wired via onclick attr — no extra wiring needed
+  }
+}
+
+// Load prospect game data for the selected team and date
+async function loadProspects(team){
+  const yr = new Date(selectedDate+'T12:00:00').getFullYear();
+  const mlbTeamId = MLB_TEAM_ID_MAP[team];
+  if(!mlbTeamId){
+    _prospectsLoaded = true;
+    _prospectsDate   = selectedDate;
+    _prospectsData   = [];
+    renderProspectsPage();
+    return;
+  }
+
+  try {
+    // Fetch today's MiLB schedule filtered to this org's affiliates
+    const schedRes = await fetchWithTimeout(
+      `https://statsapi.mlb.com/api/v1/schedule?sportId=11,12,13,14&date=${selectedDate}&hydrate=team`,
+      15000
+    );
+    const schedData = await schedRes.json();
+    const games = (schedData.dates||[]).flatMap(d=>d.games||[]);
+
+    // Filter to games featuring this org (parentOrgId = mlbTeamId)
+    const affiliateGames = games.filter(g =>
+      g.teams?.home?.team?.parentOrgId === mlbTeamId ||
+      g.teams?.away?.team?.parentOrgId === mlbTeamId
+    );
+
+    // Build a gamePk → {homeAbbr, awayAbbr, level, isFinal} map from the schedule hydrate
+    // The schedule's team objects have confirmed abbreviations; boxscore stubs often don't
+    const gameMeta = {};
+    for(const g of affiliateGames){
+      const homeTeam = g.teams?.home?.team || {};
+      const awayTeam = g.teams?.away?.team || {};
+      const sport    = homeTeam.sport?.name || awayTeam.sport?.name || '';
+      const level    = { 'Triple-A':'AAA','Double-A':'AA','High-A':'A+','Single-A':'A','Rookie':'ROK' }[sport] || '';
+      gameMeta[g.gamePk] = {
+        homeAbbr: homeTeam.abbreviation || homeTeam.teamName || '?',
+        awayAbbr: awayTeam.abbreviation || awayTeam.teamName || '?',
+        level,
+      };
+    }
+
+    // Fetch boxscores for affiliate games
+    const boxscores = await Promise.all(
+      affiliateGames.map(async g => {
+        try {
+          const r = await fetchWithTimeout(
+            `https://statsapi.mlb.com/api/v1.1/game/${g.gamePk}/feed/live`,
+            12000
+          );
+          return { feed: await r.json(), schedGame: g };
+        } catch(e){ return null; }
+      })
+    );
+
+    // Reverse-map MLB teamId → abbreviation for parentTeamId lookups
+    const teamIdToAbbr = {};
+    for(const [abbr, id] of Object.entries(MLB_TEAM_ID_MAP)) teamIdToAbbr[id] = abbr;
+
+    // Build a map: playerId → enriched stat object
+    const playerGameStats = {};
+
+    for(const item of boxscores){
+      if(!item) continue;
+      const { feed, schedGame } = item;
+      const bx = feed.liveData?.boxscore;
+      if(!bx) continue;
+
+      const pk   = feed.gameData?.game?.pk || schedGame?.gamePk;
+      const meta = gameMeta[pk] || {};
+      const levelFromSport = meta.level || '';
+      const homeAbbr = meta.homeAbbr || '?';
+      const awayAbbr = meta.awayAbbr || '?';
+
+      // Linescore for score display
+      const ls       = feed.liveData?.linescore || {};
+      const homeRuns = ls.teams?.home?.runs ?? null;
+      const awayRuns = ls.teams?.away?.runs ?? null;
+      const isFinal  = feed.gameData?.status?.abstractGameState === 'Final'
+                    || feed.gameData?.status?.detailedState?.startsWith('Final');
+
+      // Batting order from allPlays — same approach as getBattingOrders
+      const seen = { away: new Set(), home: new Set() };
+      const order = { away: [], home: [] };
+      for(const play of (feed.liveData?.plays?.allPlays||[])){
+        const side = play.about?.isTopInning ? 'away' : 'home';
+        const bid  = play.matchup?.batter?.id;
+        if(bid && !seen[side].has(bid)){ seen[side].add(bid); order[side].push(bid); }
+      }
+      const battingSlotMap = {};
+      ['away','home'].forEach(side =>
+        order[side].forEach((id, i) => { battingSlotMap[id] = i + 1; })
+      );
+
+      const allPlayers = Object.values({
+        ...(bx.teams?.home?.players||{}),
+        ...(bx.teams?.away?.players||{})
+      });
+
+      for(const p of allPlayers){
+        if(p.parentTeamId !== mlbTeamId) continue;
+        const pid = p.person?.id;
+        if(!pid) continue;
+
+        // Determine which side the player is on
+        const isHome   = !!bx.teams?.home?.players?.[`ID${pid}`];
+        const sideKey  = isHome ? 'home' : 'away';
+        const oppKey   = isHome ? 'away' : 'home';
+
+        const myTeamAbbr  = isHome ? homeAbbr : awayAbbr;
+        const oppTeamAbbr = isHome ? awayAbbr : homeAbbr;
+
+        // Score string: "PEO 5–2 CED" (team score first)
+        let gameStr = '';
+        if(homeRuns !== null && awayRuns !== null){
+          const myRuns  = isHome ? homeRuns : awayRuns;
+          const oppRuns = isHome ? awayRuns : homeRuns;
+          const sep     = isFinal ? '–' : '·';
+          gameStr = `${myTeamAbbr} ${myRuns}${sep}${oppRuns} ${oppTeamAbbr}`;
+        } else {
+          // Scheduled or not started
+          gameStr = `${myTeamAbbr} vs ${oppTeamAbbr}`;
+        }
+
+        // Parent org abbreviation from the player's parentTeamId
+        const parentAbbr = teamIdToAbbr[p.parentTeamId] || team;
+
+        playerGameStats[pid] = {
+          batting:      p.stats?.batting   || null,
+          pitching:     p.stats?.pitching  || null,
+          level:        levelFromSport,
+          parentAbbr,
+          posAbbr:      p.position?.abbreviation || p.position?.type || '?',
+          battingSlot:  battingSlotMap[pid] || null,
+          gameStr,
+          gamesStarted: p.stats?.pitching?.gamesStarted || 0,
+        };
+      }
+    }
+
+    // Build result data for every org player who appeared
+    function ip2o(ip){ const p=String(ip||0).split('.'); return parseInt(p[0])*3+parseInt(p[1]||0); }
+
+    const results = [];
+    for(const [pidStr, gs] of Object.entries(playerGameStats)){
+      const pid = parseInt(pidStr);
+      const isPitcherPos = gs.posAbbr === 'P' || gs.posAbbr === 'SP' || gs.posAbbr === 'RP'
+                        || gs.posAbbr === 'Pitcher';
+      const hasPitching  = gs.pitching && gs.pitching.inningsPitched != null
+                        && parseFloat(gs.pitching.inningsPitched) > 0;
+      const hasBatting   = gs.batting  && (gs.batting.atBats > 0 || gs.batting.plateAppearances > 0);
+
+      // Build a minimal prospect stub from live data (no static list needed)
+      const prospect = {
+        id:   pid,
+        name: '', // will be patched below from person object — stored in feed
+        pos:  gs.posAbbr,
+        rank: 0,  // no rank without a list; display rank by z-score position
+      };
+
+      if(hasPitching && isPitcherPos){
+        const pi = gs.pitching;
+        const merged = {
+          gamesPlayed:     1,
+          gamesStarted:    gs.gamesStarted || 0,
+          inningsPitched:  pi.inningsPitched || '0.0',
+          hits:            pi.hits           || 0,
+          runs:            pi.runs           || 0,
+          earnedRuns:      pi.earnedRuns     || 0,
+          baseOnBalls:     pi.baseOnBalls    || 0,
+          strikeOuts:      pi.strikeOuts     || 0,
+          homeRuns:        pi.homeRuns       || 0,
+          wins:            pi.wins           || 0,
+          losses:          pi.losses         || 0,
+          saves:           pi.saves          || 0,
+          holds:           pi.holds          || 0,
+          blownSaves:      pi.blownSaves     || 0,
+          hitByPitch:      pi.hitByPitch     || 0,
+          wildPitches:     pi.wildPitches    || 0,
+          balks:           pi.balks          || 0,
+          numberOfPitches: pi.numberOfPitches|| 0,
+          level:           gs.level,
+          parentAbbr:      gs.parentAbbr,
+          posAbbr:         gs.posAbbr,
+          battingSlot:     gs.battingSlot,
+          gameStr:         gs.gameStr,
+        };
+        const isSP = merged.gamesStarted > 0 || (ip2o(merged.inningsPitched)/3) >= 3;
+        const trueIP = ip2o(merged.inningsPitched) / 3;
+        let good = isSP ? trueIP * 1.0 : trueIP * 1.5;
+        if(merged.earnedRuns === 0 && isSP && trueIP >= 4) good += 3;
+        good -= merged.earnedRuns * 2;
+        good += isSP ? (merged.strikeOuts * 1.0 - merged.baseOnBalls * 1.0)
+                     : (merged.strikeOuts * 1.5 - merged.baseOnBalls * 1.0);
+        if(merged.wins)       good += 2;
+        if(merged.saves)      good += 2.5;
+        if(merged.holds)      good += 1.5;
+        if(merged.blownSaves) good -= 1.5;
+        good -= merged.hitByPitch * (isSP?0.75:1.0);
+        good -= merged.wildPitches * (isSP?0.75:1.0);
+        good -= merged.balks;
+        good -= (merged.hits||0) * (isSP?0.75:1.0);
+        results.push({ prospect, merged, type: 'pitcher', good, score: 0 });
+
+      } else if(hasBatting){
+        const bt = gs.batting;
+        const merged = {
+          gamesPlayed:     1,
+          atBats:          bt.atBats          || 0,
+          hits:            bt.hits            || 0,
+          doubles:         bt.doubles         || 0,
+          triples:         bt.triples         || 0,
+          homeRuns:        bt.homeRuns        || 0,
+          baseOnBalls:     bt.baseOnBalls     || 0,
+          hitByPitch:      bt.hitByPitch      || 0,
+          sacFlies:        bt.sacFlies        || 0,
+          stolenBases:     bt.stolenBases     || 0,
+          caughtStealing:  bt.caughtStealing  || 0,
+          runs:            bt.runs            || 0,
+          rbi:             bt.rbi             || 0,
+          strikeOuts:      bt.strikeOuts      || 0,
+          plateAppearances:bt.plateAppearances|| bt.atBats || 0,
+          sacBunts:        bt.sacBunts        || 0,
+          level:           gs.level,
+          parentAbbr:      gs.parentAbbr,
+          posAbbr:         gs.posAbbr,
+          battingSlot:     gs.battingSlot,
+          gameStr:         gs.gameStr,
+        };
+        const score = calcCBR(merged);
+        results.push({ prospect, merged, type: 'batter', score, good: 0 });
+      }
+    }
+
+    // Patch player names from all boxscore person objects
+    const nameMap = {};
+    for(const item of boxscores){
+      if(!item?.feed) continue;
+      const bx = item.feed.liveData?.boxscore;
+      if(!bx) continue;
+      const all = Object.values({ ...(bx.teams?.home?.players||{}), ...(bx.teams?.away?.players||{}) });
+      for(const p of all){
+        const pid = p.person?.id;
+        if(pid && p.person?.fullName) nameMap[pid] = p.person.fullName;
+      }
+    }
+    for(const d of results){
+      if(nameMap[d.prospect.id]) d.prospect.name = nameMap[d.prospect.id];
+    }
+
+    _prospectsData   = results;
+    _prospectsLoaded = true;
+    _prospectsDate   = selectedDate;
+    prospectsShown   = 10;
+    renderProspectsPage();
+  } catch(e){
+    if(e?.name==='AbortError') return;
+    console.error('loadProspects error:', e);
+    const el = document.getElementById('prospects');
+    if(el) el.innerHTML = '<div class="no-data">Could not load prospect data.</div>';
+  }
+}
+
+// MLB team abbreviation → MLB Stats API teamId map
+const MLB_TEAM_ID_MAP = {
+  ARI:109, ATL:144, BAL:110, BOS:111, CHC:112, CWS:145, CIN:113, CLE:114,
+  COL:115, DET:116, HOU:117, KC:118, LAA:108, LAD:119, MIA:146, MIL:158,
+  MIN:142, NYM:121, NYY:147, ATH:133, PHI:143, PIT:134, SD:135, SF:137,
+  SEA:136, STL:138, TB:139, TEX:140, TOR:141, WSH:120,
+};
+
+function openProspectsTeamSelector(){
+  renderTeamGrid('prospects');
+  teamSelOverlay.classList.remove('hidden');
+}
+
+function openFarmTrendsTeamSelector(){
+  renderTeamGrid('farmtrends');
+  teamSelOverlay.classList.remove('hidden');
+}
+
+// ── Farm Trends helpers ────────────────────────────────────────────────────
+
+function farmTrendsRangeLabel(){
+  return activeFarmRange === 'season' ? 'all' : activeFarmRange;
+}
+function farmTrendsScreenshotTitle(){
+  const teamLabel   = farmTrendsTeam === 'ALL' ? 'All Teams' : (farmTrendsTeam || '');
+  const leagueLabel = farmTrendsLeague === 'ALL' ? '' : ` · ${MILB_LEAGUES.find(l=>l.key===farmTrendsLeague)?.label||''}`;
+  const teamStr     = teamLabel ? ` · ${teamLabel}` : '';
+  return `Top 10 MiLB Hitters · ${farmTrendsRangeLabel()}${teamStr}${leagueLabel}`;
+}
+
+// Get or init the cache bucket for a given org
+function farmCacheBucket(orgKey, rangeKey){
+  if(!farmTrendsOrgCache[orgKey]) farmTrendsOrgCache[orgKey] = {};
+  if(!farmTrendsOrgCache[orgKey][rangeKey])
+    farmTrendsOrgCache[orgKey][rangeKey] = { players: [], loaded: false };
+  return farmTrendsOrgCache[orgKey][rangeKey];
+}
+
+// Get the current filtered + sorted display list from cache
+function farmTrendsDisplayData(){
+  const teamKey   = farmTrendsTeam;   // 'ALL' or abbr
+  const leagueKey = farmTrendsLeague; // 'ALL' or sportId number
+  const rangeKey  = activeFarmRange;
+
+  // Determine which orgs are needed
+  const orgsNeeded = teamKey === 'ALL' ? ['ALL'] : [teamKey];
+
+  // Check if all needed orgs are loaded for this range
+  const allLoaded = orgsNeeded.every(org => farmCacheBucket(org, rangeKey).loaded);
+
+  if(!allLoaded) return { ready: false, players: [] };
+
+  // Gather raw players
+  let rawPlayers = [];
+  for(const org of orgsNeeded){
+    rawPlayers = rawPlayers.concat(farmCacheBucket(org, rangeKey).players);
+  }
+
+  // Dedup by mlbId (if somehow same player appears twice — e.g. rehabbing)
+  const seen = new Set();
+  rawPlayers = rawPlayers.filter(p => {
+    if(!p.mlbId || seen.has(p.mlbId)) return false;
+    seen.add(p.mlbId);
+    return true;
+  });
+
+  // Apply league filter
+  if(leagueKey !== 'ALL'){
+    rawPlayers = rawPlayers.filter(p => p.sportId === leagueKey);
+  }
+
+  // PA minimum
+  const paMin = FARM_PA_MIN[rangeKey];
+  const qualified = paMin !== null ? rawPlayers.filter(p => p.pa >= paMin) : rawPlayers;
+
+  if(!qualified.length) return { ready: true, players: [] };
+
+  // Sort by CBR score
+  const sorted = [...qualified].sort((a,b) => b.score - a.score);
+
+  // Compute leaders from this exact filtered pool
+  const ldr = {
+    g:   Math.max(...sorted.map(p=>p.g)),
+    pa:  Math.max(...sorted.map(p=>p.pa)),
+    r:   Math.max(...sorted.map(p=>p.r)),
+    h:   Math.max(...sorted.map(p=>p.h)),
+    dbl: Math.max(...sorted.map(p=>p.dbl)),
+    trp: Math.max(...sorted.map(p=>p.trp)),
+    hr:  Math.max(...sorted.map(p=>p.hr)),
+    rbi: Math.max(...sorted.map(p=>p.rbi)),
+    sb:  Math.max(...sorted.map(p=>p.sb)),
+    bb:  Math.max(...sorted.map(p=>p.bb)),
+    k:   Math.min(...sorted.map(p=>p.k)),
+    ops: Math.max(...sorted.map(p=>p.opsRaw)),
+  };
+
+  return { ready: true, players: sorted, leaders: ldr };
+}
+
+// ── Farm Trends Render ─────────────────────────────────────────────────────
+
+function renderFarmTrendsPage(){
+  const el = document.getElementById('farmtrends');
+  if(!el) return;
+
+  // Range selector
+  const selectorHtml = `<div class="hottest-range-selector">` +
+    FARM_RANGES.map((cfg,i)=>
+      `<button class="hottest-range-btn${activeFarmRange===cfg.key?' active':''}" data-range="${cfg.key}">${cfg.label}</button>` +
+      (i<FARM_RANGES.length-1?`<span class="hottest-range-pipe">|</span>`:'')
+    ).join('') + `</div>`;
+
+  // Team trigger pill
+  const teamKey = farmTrendsTeam;
+  const isAllTeams = teamKey === 'ALL';
+  const tc = !isAllTeams ? (TEAM_COLORS[teamKey]||['#3d3828','#d6cfc0']) : null;
+  const teamPillStyle = tc
+    ? `background:${tc[0]};color:${tc[1]};`
+    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
+  const teamPillLabel = isAllTeams ? 'ALL TEAMS' : san(teamKey);
+
+  // League trigger pill
+  const leagueKey = farmTrendsLeague;
+  const isAllLeagues = leagueKey === 'ALL';
+  const leaguePillLabel = isAllLeagues ? 'All Leagues'
+    : MILB_LEAGUES.find(l=>l.key===leagueKey)?.label || leagueKey;
+  const leaguePillStyle = isAllLeagues
+    ? `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`
+    : `background:var(--surface3);color:var(--accent);border:1.5px solid var(--accent);`;
+
+  // Progress bar for all-teams load
+  const { loaded: pgLoaded, total: pgTotal } = _farmAllTeamsProgress;
+  const progressHtml = _farmAllTeamsLoading && pgTotal > 0
+    ? `<div class="farm-progress-row"><div class="farm-progress-bar-wrap"><div class="farm-progress-bar" style="width:${Math.round((pgLoaded/pgTotal)*100)}%"></div></div><span class="farm-progress-label">Loading ${pgLoaded}/${pgTotal} orgs…</span></div>`
+    : '';
+
+  const controlsHtml = `<div class="farm-controls-row" id="farm-controls-row">
+    <button class="hottest-team-trigger-pill farm-team-pill" style="${teamPillStyle}" onclick="openFarmTrendsTeamSelector()" aria-label="Filter by team">
+      ${teamPillLabel}<span class="team-trigger-chevron">▾</span>
+    </button>
+    <button class="hottest-team-trigger-pill farm-league-pill" style="${leaguePillStyle}" onclick="openFarmLeagueSelector()" aria-label="Filter by league">
+      ${san(leaguePillLabel)}<span class="team-trigger-chevron">▾</span>
+    </button>
+  </div>`;
+
+  const { ready, players, leaders: L } = farmTrendsDisplayData();
+
+  if(!ready){
+    el.innerHTML = selectorHtml + controlsHtml + progressHtml +
+      '<div class="status-wrap"><div class="spinner"></div>Fetching MiLB stats…</div>';
+    wireFarmControls();
+    // Trigger load if needed
+    if(!isAllTeams && teamKey){
+      loadFarmTrendsForOrg(teamKey);
+    }
+    return;
+  }
+
+  if(!players || !players.length){
+    el.innerHTML = selectorHtml + controlsHtml + progressHtml +
+      '<div class="no-data">No MiLB hitting data for this filter/window</div>';
+    wireFarmControls();
+    return;
+  }
+
+  const shownKey = `${teamKey}:${leagueKey}:${activeFarmRange}`;
+  if(!el._farmShown) el._farmShown = {};
+  if(!el._farmShown[shownKey]) el._farmShown[shownKey] = 10;
+  const shown = el._farmShown[shownKey];
+
+  const ranked = players.map((p,i) => ({...p, rank: i+1}));
+  const slice  = ranked.slice(0, shown);
+
+  const lc    = (val, stat) => (L[stat]!==undefined && val>=L[stat] && L[stat]>0) ? 'hi' : '';
+  const lcK   = (b) => (L.k!==undefined && b.k<=L.k) ? 'hi' : '';
+  const lcOps = (b) => (L.ops!==undefined && b.opsRaw>=L.ops && L.ops>0) ? 'hi' : '';
+
+  let html = selectorHtml + controlsHtml + progressHtml +
+    `<div class="section-header-row range-card-section-header" id="hdr-farmtrends">` +
+    `<div class="section-label">Top 10 MiLB Hitters<span class="std-day-label"> (${farmTrendsRangeLabel()})</span></div>` +
+    `</div>`;
+
+  slice.forEach(b => {
+    const levelBadge = b.level ? `<span class="milb-level-badge">${san(b.level)}</span>` : '';
+    const orgTc = TEAM_COLORS[b.parentOrg] || TEAM_COLORS[farmTrendsTeam] || ['#3d3828','#d6cfc0'];
+    const orgBadge = b.parentOrg
+      ? `<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${san(b.parentOrg)}</div>`
+      : '';
+    html += `<div class="rank-card" data-card-type="farmtrends" style="animation-delay:${Math.min(b.rank-1,9)*.04}s">
+      <div class="card-top">
+        <div class="rank-num">${b.rank}</div>
+        <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
+        <div class="card-top-right">${milbPlayerBadges(b.name, b.mlbId)}${levelBadge}${orgBadge}</div>
+      </div>
+      <div class="card-meta">${[san(b.pos||''), san(b.teamName||'')].filter(Boolean).join(DOT)}</div>
+      <div class="stat-line">` +
+        pill(b.g,   'G',   lc(b.g,   'g'))   +
+        pill(b.pa,  'PA',  lc(b.pa,  'pa'))  +
+        pill(b.r,   'R',   lc(b.r,   'r'))   +
+        pill(b.h,   'H',   lc(b.h,   'h'))   +
+        pill(b.dbl, '2B',  lc(b.dbl, 'dbl')) +
+        pill(b.trp, '3B',  lc(b.trp, 'trp')) +
+        pill(b.hr,  'HR',  lc(b.hr,  'hr'))  +
+        pill(b.rbi, 'RBI', lc(b.rbi, 'rbi')) +
+        pill(b.sb,  'SB',  lc(b.sb,  'sb'))  +
+        pill(b.bb,  'BB',  lc(b.bb,  'bb'))  +
+        pill(b.k,   'K',   lcK(b))            +
+        `<div style="width:0.35rem;flex-shrink:0;"></div>` +
+        pill(b.ops, 'OPS', lcOps(b))          +
+      `</div>
+    </div>`;
+  });
+
+  const remaining = ranked.length - shown;
+  html += `<div class="load-more-bar">`;
+  if(remaining>0) html += `<div class="load-more-btn-group"><button class="load-more-btn" id="farm-load-more">Show next 10 ▾</button><button class="show-all-btn" id="farm-show-all">Show all</button></div>`;
+  html += `<span class="load-more-count">Showing ${slice.length} of ${ranked.length}</span></div>`;
+
+  el.innerHTML = html;
+  el._farmShown = {}; // reset after innerHTML wipe
+  el._farmShown[shownKey] = shown;
+
+  // Screenshot on header, CSV on controls row
+  const hdr = document.getElementById('hdr-farmtrends');
+  if(hdr){
+    const grp = document.createElement('div');
+    grp.className = 'section-header-btn-group';
+    grp.appendChild(screenshotBtn(farmTrendsScreenshotTitle()));
+    hdr.appendChild(grp);
+  }
+  const ctrlRow = document.getElementById('farm-controls-row');
+  if(ctrlRow){
+    const csvBtn = makeCsvBtn(exportFarmTrendsCsv);
+    csvBtn.style.marginLeft = 'auto';
+    ctrlRow.appendChild(csvBtn);
+  }
+
+  wireFarmControls();
+  const lmBtn = document.getElementById('farm-load-more');
+  if(lmBtn) lmBtn.addEventListener('click',()=>{
+    if(!el._farmShown) el._farmShown = {};
+    el._farmShown[shownKey] = (el._farmShown[shownKey]||10) + 10;
+    renderFarmTrendsPage();
+  });
+  const saBtn = document.getElementById('farm-show-all');
+  if(saBtn) saBtn.addEventListener('click',()=>{
+    if(!el._farmShown) el._farmShown = {};
+    el._farmShown[shownKey] = ranked.length;
+    renderFarmTrendsPage();
+  });
+}
+
+function wireFarmControls(){
+  document.querySelectorAll('#farmtrends .hottest-range-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const key = btn.dataset.range;
+      if(key===activeFarmRange) return;
+      activeFarmRange = key;
+      renderFarmTrendsPage();
+    });
+  });
+}
+
+// League selector modal — opens inline below controls row
+function openFarmLeagueSelector(){
+  // Toggle an inline dropdown
+  const existing = document.getElementById('farm-league-dropdown');
+  if(existing){ existing.remove(); return; }
+  const ctrlRow = document.getElementById('farm-controls-row');
+  if(!ctrlRow) return;
+  const dropdown = document.createElement('div');
+  dropdown.id = 'farm-league-dropdown';
+  dropdown.className = 'farm-league-dropdown';
+  MILB_LEAGUES.forEach(l => {
+    const btn = document.createElement('button');
+    btn.className = 'farm-league-option' + (farmTrendsLeague === l.key ? ' active' : '');
+    btn.textContent = l.label;
+    btn.addEventListener('click', ()=>{
+      farmTrendsLeague = l.key;
+      dropdown.remove();
+      renderFarmTrendsPage();
+    });
+    dropdown.appendChild(btn);
+  });
+  ctrlRow.insertAdjacentElement('afterend', dropdown);
+  // Close on outside tap
+  setTimeout(()=>{
+    document.addEventListener('click', function handler(e){
+      if(!dropdown.contains(e.target) && e.target.id !== 'farm-controls-row'){
+        dropdown.remove();
+        document.removeEventListener('click', handler);
+      }
+    });
+  }, 0);
+}
+
+// Load stats for one org across all four ranges
+async function loadFarmTrendsForOrg(teamAbbr){
+  const mlbTeamId = MLB_TEAM_ID_MAP[teamAbbr];
+  if(!mlbTeamId) return;
+
+  await ensureAffiliates();
+  const affiliateMap = miLBAffiliates[mlbTeamId] || {};
+  const affiliateIds = Object.entries(affiliateMap)
+    .map(([sportId, teamId]) => ({ sportId: parseInt(sportId), teamId }));
+
+  if(!affiliateIds.length) return;
+
+  const yr    = new Date().getFullYear();
+  const today = toYMD(new Date());
+
+  for(const cfg of FARM_RANGES){
+    const bucket = farmCacheBucket(teamAbbr, cfg.key);
+    if(bucket.loaded) continue;
+
+    try {
+      let startDate;
+      if(cfg.days === null){
+        startDate = `${yr}-03-20`;
+      } else {
+        const start = new Date(today+'T12:00:00');
+        start.setDate(start.getDate() - cfg.days);
+        startDate = toYMD(start);
+      }
+      const statType  = cfg.days === null ? 'season' : 'byDateRange';
+      const dateParam = statType === 'byDateRange' ? `&startDate=${startDate}&endDate=${today}` : '';
+
+      const levelResults = await Promise.all(affiliateIds.map(async ({ sportId, teamId }) => {
+        const url = `https://statsapi.mlb.com/api/v1/stats?stats=${statType}&group=hitting` +
+          `&gameType=R&season=${yr}&sportId=${sportId}&teamId=${teamId}` +
+          `&limit=200&offset=0&hydrate=person,team${dateParam}`;
+        try {
+          const r = await fetchWithTimeout(url, 12000);
+          const data = await r.json();
+          const splits = data?.stats?.[0]?.splits || [];
+          return { sportId, splits };
+        } catch(e){ return { sportId, splits: [] }; }
+      }));
+
+      // Dedup across levels — keep highest level for each player
+      const levelOrder = { 11:4, 12:3, 13:2, 14:1, 16:0 };
+      const playerMap  = {};
+      for(const { sportId, splits } of levelResults){
+        for(const sp of splits){
+          const pid = sp.player?.id;
+          if(!pid) continue;
+          const existing = playerMap[pid];
+          if(!existing || (levelOrder[sportId]||0) > (levelOrder[existing.sportId]||0)){
+            playerMap[pid] = { sportId, sp };
+          }
+        }
+      }
+
+      const players = Object.values(playerMap).map(({ sportId, sp }) => {
+        const s = sp.stat || {};
+        const p = sp.player || {};
+        const t = sp.team   || {};
+        const h   = s.hits || 0;
+        const ab  = s.atBats || 0;
+        const bb  = s.baseOnBalls || 0;
+        const hbp = s.hitByPitch  || 0;
+        const sf  = s.sacFlies    || 0;
+        const dbl = s.doubles  || 0;
+        const trp = s.triples  || 0;
+        const hr  = s.homeRuns || 0;
+        const pa  = s.plateAppearances || (ab + bb + hbp + sf);
+        const opsRaw = (() => {
+          const obp = (h+bb+hbp) / Math.max(ab+bb+hbp+sf,1);
+          const slg = (h+dbl+(trp*2)+(hr*3)) / Math.max(ab,1);
+          return obp+slg;
+        })();
+        return {
+          name:      p.fullName   || '?',
+          mlbId:     p.id         || null,
+          pos:       p.primaryPosition?.abbreviation || p.primaryPosition?.name || '?',
+          level:     SPORT_ID_LEVEL[sportId] || '?',
+          sportId,
+          teamName:  t.name       || '',
+          parentOrg: teamAbbr,
+          g:   s.gamesPlayed    || 0,
+          h, ab, pa,
+          r:   s.runs           || 0,
+          rbi: s.rbi            || 0,
+          hr,  dbl, trp,
+          sb:  s.stolenBases    || 0,
+          cs:  s.caughtStealing || 0,
+          bb,  hbp, k: s.strikeOuts || 0,
+          sf,
+          score:  calcCBR(s),
+          opsRaw,
+          ops: fmtOps(h, bb, hbp, ab, sf, dbl, trp, hr),
+        };
+      }).filter(p => p.pa > 0);
+
+      bucket.players = players;
+      bucket.loaded  = true;
+
+      if(activeFarmRange === cfg.key) renderFarmTrendsPage();
+    } catch(e){
+      if(e?.name==='AbortError') return;
+      console.warn(`Farm trends ${teamAbbr} ${cfg.key}:`, e);
+      farmCacheBucket(teamAbbr, cfg.key).loaded = true;
+    }
+  }
+  renderFarmTrendsPage();
+}
+
+// Load ALL 30 orgs — fires for uncached orgs only, updates progress
+async function loadFarmTrendsAllTeams(){
+  if(_farmAllTeamsLoading) return;
+  _farmAllTeamsLoading = true;
+
+  const allOrgs = Object.keys(MLB_TEAM_ID_MAP);
+  // Only fetch what isn't already cached for the active range
+  const needed = allOrgs.filter(org => !farmCacheBucket(org, activeFarmRange).loaded);
+  _farmAllTeamsProgress = { loaded: allOrgs.length - needed.length, total: allOrgs.length };
+  renderFarmTrendsPage();
+
+  // Load needed orgs in parallel batches of 6
+  const BATCH = 6;
+  for(let i = 0; i < needed.length; i += BATCH){
+    const batch = needed.slice(i, i + BATCH);
+    await Promise.all(batch.map(async org => {
+      await loadFarmTrendsForOrg(org);
+      _farmAllTeamsProgress.loaded++;
+      renderFarmTrendsPage();
+    }));
+  }
+
+  // Merge all orgs into the 'ALL' bucket for each range
+  for(const cfg of FARM_RANGES){
+    const allBucket = farmCacheBucket('ALL', cfg.key);
+    const merged = [];
+    for(const org of allOrgs){
+      merged.push(...farmCacheBucket(org, cfg.key).players);
+    }
+    allBucket.players = merged;
+    allBucket.loaded  = true;
+  }
+
+  _farmAllTeamsLoading = false;
+  _farmAllTeamsProgress = { loaded: 0, total: 0 };
+  renderFarmTrendsPage();
+}
+
+// Farm Trends CSV export
+function exportFarmTrendsCsv(){
+  const { ready, players } = farmTrendsDisplayData();
+  if(!ready || !players?.length){ alert('No data loaded for this filter yet.'); return; }
+
+  const teamLabel = farmTrendsTeam === 'ALL' ? 'all' : farmTrendsTeam;
+  const lgLabel   = farmTrendsLeague === 'ALL' ? 'all' : String(farmTrendsLeague);
+  const headers   = ['rank','name','mlbId','org','level','milb_team','pos','g','ab','pa','h','1b','2b','3b','hr','bb','hbp','sf','sb','cs','k','r','rbi','woba_computed','cbr_app','range'];
+  const rows = players.map((p,i)=>{
+    const h=p.h||0, dbl=p.dbl||0, trp=p.trp||0, hr=p.hr||0;
+    const bb=p.bb||0, hbp=p.hbp||0, sf=p.sf||0, ab=p.ab||0;
+    const sing = h-dbl-trp-hr;
+    const denom = ab+bb+sf+hbp;
+    const wobaN = denom>0 ? ((W_BB*bb+W_HBP*hbp+W_1B*sing+W_2B*dbl+W_3B*trp+W_HR*hr)/denom) : 0;
+    return [i+1, p.name, p.mlbId||'', p.parentOrg||'', p.level||'', p.teamName||'', p.pos||'',
+      p.g||0, ab, p.pa||0, h, sing, dbl, trp, hr, bb, hbp, sf,
+      p.sb||0, p.cs||0, p.k||0, p.r||0, p.rbi||0,
+      wobaN.toFixed(4), (p.score||0).toFixed(4),
+      FARM_RANGES.find(r=>r.key===activeFarmRange)?.label||activeFarmRange
+    ].join(',');
+  });
+  saveCsvString([headers.join(','),...rows].join('\n'),
+    `daily-diamonds-farm-trends-${teamLabel}-${lgLabel}-${activeFarmRange}.csv`);
+}
+
+
+// ── Farm All-Teams Modal ───────────────────────────────────────────────────
+
+function openFarmAllTeamsModal(){
+  let modal = document.getElementById('farm-all-teams-modal');
+  if(modal){ modal.remove(); }
+
+  modal = document.createElement('div');
+  modal.id = 'farm-all-teams-modal';
+  modal.className = 'team-sel-overlay';
+  modal.style.zIndex = '25000';
+
+  const inner = document.createElement('div');
+  inner.className = 'team-sel-inner';
+  inner.style.maxWidth = '340px';
+
+  inner.innerHTML = `<div class="team-sel-title">Download All Teams</div>
+  <div class="farm-modal-desc">Load farm system stats for all 30 MLB organizations. This makes up to 480 API calls and may take 30–60 seconds. Data is cached for the session.</div>
+  <div class="farm-league-btn-row">` +
+    MILB_LEAGUES.filter(l => l.key !== 'ALL').map(l =>
+      `<button class="farm-league-modal-btn${farmTrendsLeague===l.key?' active':''}" data-key="${l.key}">${l.label}</button>`
+    ).join('') +
+  `</div>
+  <div class="farm-league-btn-row">` +
+    `<button class="farm-league-modal-btn${farmTrendsLeague==='ALL'?' active':''}" data-key="ALL" style="width:100%">All Leagues</button>` +
+  `</div>
+  <button class="team-sel-all-pill farm-download-all-btn" id="farm-download-all-btn" style="width:100%;margin-top:0.75rem;font-size:0.85rem;padding:0.6rem;">
+    ◆ Download All Teams
+  </button>`;
+
+  inner.querySelectorAll && setTimeout(() => {
+    inner.querySelectorAll('.farm-league-modal-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        inner.querySelectorAll('.farm-league-modal-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const k = btn.dataset.key;
+        farmTrendsLeague = k === 'ALL' ? 'ALL' : parseInt(k);
+      });
+    });
+    const dlBtn = inner.querySelector('#farm-download-all-btn');
+    if(dlBtn) dlBtn.addEventListener('click', ()=>{
+      modal.remove();
+      farmTrendsTeam = 'ALL';
+      loadFarmTrendsAllTeams();
+      renderFarmTrendsPage();
+      updateIndicator(currentPage);
+    });
+  }, 0);
+
+  modal.appendChild(inner);
+  modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
+
+  // Wire league buttons after DOM insertion
+  modal.querySelectorAll('.farm-league-modal-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      modal.querySelectorAll('.farm-league-modal-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const k = btn.dataset.key;
+      farmTrendsLeague = k === 'ALL' ? 'ALL' : parseInt(k);
+    });
+  });
+  const dlBtn = modal.querySelector('#farm-download-all-btn');
+  if(dlBtn) dlBtn.addEventListener('click', ()=>{
+    modal.remove();
+    farmTrendsTeam = 'ALL';
+    loadFarmTrendsAllTeams();
+    renderFarmTrendsPage();
+    updateIndicator(currentPage);
+  });
+}
+
+// ── milb-level-badge + Farm Trends controls CSS ────────────────────────────
+(function injectMiLBStyles(){
+  const style = document.createElement('style');
+  style.textContent = `
+    .milb-level-badge {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      background: var(--surface3);
+      color: var(--accent);
+      border: 1px solid var(--border2);
+      border-radius: 0.25rem;
+      padding: 0.1rem 0.32rem;
+      flex-shrink: 0;
+    }
+    .farm-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.5rem;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .farm-team-pill, .farm-league-pill {
+      flex: 1 1 0;
+      min-width: 0;
+      text-align: center;
+      font-size: 0.72rem;
+      padding: 0.2rem 0.4rem;
+    }
+    .farm-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0.5rem;
+      background: var(--surface);
+    }
+    .farm-progress-bar-wrap {
+      flex: 1;
+      height: 4px;
+      background: var(--surface3);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .farm-progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.3s;
+    }
+    .farm-progress-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--chalk3);
+      white-space: nowrap;
+    }
+    .farm-league-dropdown {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 0 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+    }
+    .farm-league-option {
+      flex: 1 0 30%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--chalk2);
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 0.5rem 0.25rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .farm-league-option.active {
+      background: var(--surface3);
+      color: var(--accent);
+    }
+    .farm-league-option:active { background: var(--surface3); }
+    .farm-modal-desc {
+      font-size: 0.72rem;
+      color: var(--chalk3);
+      line-height: 1.5;
+      margin-bottom: 0.75rem;
+      padding: 0 0.25rem;
+    }
+    .farm-league-btn-row {
+      display: flex;
+      gap: 0.3rem;
+      margin-bottom: 0.3rem;
+    }
+    .farm-league-modal-btn {
+      flex: 1;
+      background: var(--surface3);
+      border: 1px solid var(--border2);
+      color: var(--chalk2);
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 0.4rem 0.2rem;
+      border-radius: 4px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .farm-league-modal-btn.active {
+      background: var(--surface2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .farm-download-all-btn {
+      background: var(--accent);
+      color: var(--bg);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .farm-download-all-btn:active { background: var(--accent2); }
+  `;
+  document.head.appendChild(style);
+})();
+
 // Always shown at startup. Pre-selects saved team from localStorage if available.
 // loadDay() runs in parallel immediately; team card pages use null-guard until confirmed.
 
@@ -5277,6 +6643,8 @@ function wirePlayTaps(containerId){
     hottestTeamFilter = pendingTeam;
     coldestTeamFilter = pendingTeam;
     hitRanksTeam   = pendingTeam;
+    prospectsTeamFilter = pendingTeam;
+    farmTrendsTeam = pendingTeam;
     overlay.classList.add('hidden');
     updateIndicator(currentPage);
 
@@ -5293,6 +6661,14 @@ function wirePlayTaps(containerId){
     renderHottestPage();
     renderColdestPage();
     renderHitRanksPage();
+    // Re-render prospects and farm trends with new team
+    if(changed || !prev){
+      _prospectsLoaded = false;
+      // Farm trends: the new team's cache may not exist yet — trigger a load
+      loadFarmTrendsForOrg(pendingTeam);
+    }
+    renderProspectsPage();
+    renderFarmTrendsPage();
   });
 
   renderOnboardingGrid();
