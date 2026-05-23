@@ -5152,6 +5152,9 @@ async function loadDay(){
   const date = selectedDate;
   if(!date) return;
 
+  // Dismiss any open play modal — navigating dates while modal is open would leave it stranded
+  closePlayModal();
+
   // Abort any in-flight requests from the previous navigation
   if(_navController) _navController.abort();
   _navController = new AbortController();
@@ -5483,6 +5486,7 @@ async function openPlayModal(playerName, gamePk, playerId, isPitcher, sourceCard
   const titled = fixSuffixes(playerName.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' '));
   m.name.textContent = titled + ' Videos';
   m.list.innerHTML = '<li style="color:var(--chalk3);padding:0.5rem 0;list-style:none">Loading plays…</li>';
+  m.overlay.style.display = ''; // clear inline style so CSS class takes over
   m.overlay.classList.add('open');
 
   // Lazy-fetch full live feed — cached in _liveFeedCache by gamePk
@@ -5608,7 +5612,9 @@ function _renderPlayModalContent(m, titled, plays, isPitcher){
 }
 function closePlayModal(){
   const m = getPlayModal();
-  if(m.overlay) m.overlay.classList.remove('open');
+  if(!m.overlay) return;
+  m.overlay.classList.remove('open');
+  m.overlay.style.display = 'none'; // re-apply inline guard for next load
 }
 
 // Measure chrome height after fonts load so Nunito is active and layout is stable.
@@ -6907,6 +6913,14 @@ const _sc = document.getElementById('swipe-container');
 if(_sc) _sc.style.pointerEvents = '';
 loadDay();
 
+// ── bfcache restore handler ────────────────────────────────────────────────
+// Android Chrome PWA saves and restores DOM state when the app is backgrounded
+// and reopened. If the play modal was open when the user left, it would be
+// restored as open. pageshow with persisted:true fires on bfcache restoration.
+window.addEventListener('pageshow', e => {
+  if(e.persisted) closePlayModal();
+});
+
 // ── Logo context menu ──────────────────────────────────────────────────────
 (function initLogoMenu(){
   const menuBtn   = document.getElementById('logo-menu-btn');
@@ -6973,7 +6987,7 @@ loadDay();
 })();
 </script>
 <!-- Play video modal — must be direct child of body, outside any transformed container -->
-<div id="play-modal-overlay">
+<div id="play-modal-overlay" style="display:none">
   <div id="play-modal">
     <div class="play-modal-header">
       <span class="play-modal-name" id="play-modal-name"></span>
