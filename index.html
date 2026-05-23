@@ -581,7 +581,6 @@
   .hitranks-wrap {
     width: 100%;
     overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
   }
   .hitranks-table {
     border-collapse: collapse;
@@ -618,15 +617,6 @@
     text-transform: uppercase;
     white-space: nowrap;
     margin: 0 auto;
-  }
-  .hitranks-th-name {
-    font-family: 'Nunito', sans-serif;
-    font-weight: 900;
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--accent);
-    line-height: 1;
   }
   .hitranks-th-name {
     font-family: 'Nunito', sans-serif;
@@ -772,6 +762,11 @@
     padding: 0.6rem 0.7rem 0.65rem;
     margin-bottom: 0.5rem;
     animation: fadeUp 0.28s ease both;
+  }
+  /* Hover feedback — scoped to pointer:fine (mouse) so it never fires on touchscreens */
+  @media (pointer: fine) {
+    .rank-card:hover { background: var(--surface3); border-color: var(--border2); }
+    .rank-card.pitcher-card:hover { background: #433a27; border-color: #5a4f38; }
   }
   .rank-card.worst-card {
     /* intentionally matches base .rank-card — same look as Pitching/Starters */
@@ -1438,7 +1433,21 @@
     vertical-align: middle;
   }
 
-  .no-data {
+  .s-ppd { color: var(--chalk3); font-weight: 900; letter-spacing: 0.06em; }
+  .g-susp-inn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--chalk3);
+    letter-spacing: 0.03em;
+  }
+  .g-ppd-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    color: var(--chalk3);
+    letter-spacing: 0.08em;
+    min-width: 1.8rem;
+    text-align: right;
+  }
     text-align: center;
     padding: 2.5rem 1rem;
     color: var(--text2);
@@ -1690,6 +1699,128 @@
   @media (orientation: landscape) and (max-width: 1024px) {
     #landscape-overlay { display: flex; }
   }
+
+  /* ── MiLB / Farm Trends styles ── */
+  /* Previously injected via a JS IIFE — moved here to eliminate FOUC on the Farm Trends card */
+  .milb-level-badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    background: var(--surface3);
+    color: var(--accent);
+    border: 1px solid var(--border2);
+    border-radius: 0.25rem;
+    padding: 0.1rem 0.32rem;
+    flex-shrink: 0;
+  }
+  .farm-controls-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.5rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  .farm-team-pill, .farm-league-pill {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+    font-size: 0.72rem;
+    padding: 0.2rem 0.4rem;
+  }
+  .farm-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--surface);
+  }
+  .farm-progress-bar-wrap {
+    flex: 1;
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .farm-progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+  .farm-progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--chalk3);
+    white-space: nowrap;
+  }
+  .farm-league-dropdown {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 0 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .farm-league-option {
+    flex: 1 0 30%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--chalk2);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 0.5rem 0.25rem;
+    cursor: pointer;
+    text-align: center;
+  }
+  .farm-league-option.active {
+    background: var(--surface3);
+    color: var(--accent);
+  }
+  .farm-league-option:active { background: var(--surface3); }
+  .farm-modal-desc {
+    font-size: 0.72rem;
+    color: var(--chalk3);
+    line-height: 1.5;
+    margin-bottom: 0.75rem;
+    padding: 0 0.25rem;
+  }
+  .farm-league-btn-row {
+    display: flex;
+    gap: 0.3rem;
+    margin-bottom: 0.3rem;
+  }
+  .farm-league-modal-btn {
+    flex: 1;
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    color: var(--chalk2);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 0.4rem 0.2rem;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .farm-league-modal-btn.active {
+    background: var(--surface2);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .farm-download-all-btn {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .farm-download-all-btn:active { background: var(--accent2); }
 </style>
 </head>
 <body>
@@ -1827,10 +1958,9 @@ const W_RBI        = 0.075;   // RBI (fantasy context; folded into wOBA numerato
 // ── Safe base64 encode/decode for arbitrary UTF-8 strings ─────────────────
 // Replaces deprecated btoa(unescape(encodeURIComponent(s))) pattern.
 const b64Encode = s => {
-  const bytes = new TextEncoder().encode(s);
-  let bin = '';
-  bytes.forEach(b => { bin += String.fromCharCode(b); });
-  return btoa(bin);
+  // Array.from avoids the O(n²) string concatenation of the forEach approach
+  // while staying compatible with all target browsers (no spread limit on large arrays)
+  return btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(''));
 };
 const b64Decode = s => {
   const bin = atob(s);
@@ -1883,10 +2013,25 @@ const TEAM_GRID_ORDER = [
   'HOU','LAA','ATH','SEA','TEX',
 ];
 
-// Currently selected team for the Team card — null until onboarding confirmed
-// Initialized from localStorage (dd_favorite_team) on startup
-// localStorage wrapper — falls back to sessionStorage on content:// URIs where
-// localStorage is blocked by Android's WebView security model.
+// MLB team abbreviation → MLB Stats API teamId map.
+// Co-located with TEAM_COLORS / TEAM_NICKNAMES / TEAM_GRID_ORDER so all
+// team-keyed constants are in one place and easy to audit together.
+const MLB_TEAM_ID_MAP = {
+  ARI:109, ATL:144, BAL:110, BOS:111, CHC:112, CWS:145, CIN:113, CLE:114,
+  COL:115, DET:116, HOU:117, KC:118, LAA:108, LAD:119, MIA:146, MIL:158,
+  MIN:142, NYM:121, NYY:147, ATH:133, PHI:143, PIT:134, SD:135, SF:137,
+  SEA:136, STL:138, TB:139, TEX:140, TOR:141, WSH:120,
+};
+
+// ── Storage wrapper ────────────────────────────────────────────────────────
+// ddStore: falls back to sessionStorage when localStorage is blocked.
+// localStorage is blocked on Android WebView content:// URIs (file-based PWA installs).
+// In that case, ddStore resolves to sessionStorage, which means:
+//   - The saved favorite team is lost when the tab/app is closed.
+//   - Onboarding will re-show on every cold launch until the user installs via HTTPS.
+//   - Chadwick and Statcast caches will also be session-only (no 7-day/6-hour TTL benefit).
+// This is an intentional graceful degradation — the app remains fully functional,
+// just without persistence. Users on HTTPS installs always get localStorage.
 const ddStore = (() => {
   try {
     localStorage.setItem('__dd_test__', '1');
@@ -1900,20 +2045,26 @@ const ddStore = (() => {
 const DD_FAV_KEY = 'dd_favorite_team';
 let selectedTeam = ddStore.getItem(DD_FAV_KEY) || null;
 
-// Team filter for Hottest card — defaults to saved favorite, falls back to 'ALL'
-let hottestTeamFilter = ddStore.getItem(DD_FAV_KEY) || 'ALL';
-
-// Team filter for Coldest card — defaults to saved favorite, falls back to 'ALL'
-let coldestTeamFilter = ddStore.getItem(DD_FAV_KEY) || 'ALL';
-
-// Team filter for HitRanks card — null until onboarding confirmed
-let hitRanksTeam = ddStore.getItem(DD_FAV_KEY) || null;
+// Per-card team filters: initialized from saved favorite on every cold launch / PTR.
+// These are intentionally NOT persisted individually to ddStore — only DD_FAV_KEY
+// (the saved favorite) persists. Changing team on Hottest/Coldest/HitRanks does NOT
+// change the saved favorite; only the onboarding confirm and "Change Saved Favorite"
+// menu item do that. Prospects ↔ FarmTrends sync each other but not the stored favorite.
+let hottestTeamFilter   = selectedTeam || 'ALL';
+let coldestTeamFilter   = selectedTeam || 'ALL';
+let hitRanksTeam        = selectedTeam || null;
+let prospectsTeamFilter = selectedTeam || null;
+let farmTrendsTeam      = selectedTeam || 'ALL';
 // HitRanks sort state — default season rank ascending (rank 1 = best at top)
 let hitRanksSortKey = 'season';
 let hitRanksSortDir = 1; // 1 = ascending rank (best first)
 
-// Statcast season leaderboard cache — session-scoped (never reset on date change)
-let hitRankStatcastCache = null; // null = not fetched yet; [] = fetched (may be empty)
+// Statcast season leaderboard cache — session-scoped (never reset on date change).
+// Sentinel values:
+//   null  → not yet fetched (initial state; triggers a fetch on first access)
+//   {}    → fetched but empty or errored (no rows / parse failed / HTTP error)
+//   { rows, ranks } → successfully loaded; downstream checks sc.ranks for truthiness
+let hitRankStatcastCache = null;
 
 // Track the last date that was fully loaded — used to avoid clearing range caches on PTR
 let _lastLoadedDate = null;
@@ -2076,37 +2227,22 @@ function renderTeamGrid(mode){
     pill.style.color      = c[1];
     pill.textContent      = abbr;
     pill.addEventListener('click', () => {
-      if(mode === 'team'){
-        selectedTeam = abbr;
-        closeTeamSelector();
-        renderTeam(cachedAllBatters, cachedAllPitchers);
-        updateIndicator(currentPage);
-      } else if(mode === 'hottest'){
-        hottestTeamFilter = abbr;
-        closeTeamSelector();
-        renderHottestPage();
-      } else if(mode === 'coldest'){
-        coldestTeamFilter = abbr;
-        closeTeamSelector();
-        renderColdestPage();
-      } else if(mode === 'hitranks'){
-        hitRanksTeam = abbr;
-        closeTeamSelector();
-        renderHitRanksPage();
-        updateIndicator(currentPage);
-      } else if(mode === 'prospects'){
-        prospectsTeamFilter = abbr;
-        _prospectsLoaded = false;
-        closeTeamSelector();
-        renderProspectsPage();
-        updateIndicator(currentPage);
-      } else if(mode === 'farmtrends'){
-        farmTrendsTeam = abbr;
-        closeTeamSelector();
-        loadFarmTrendsForOrg(abbr);
-        renderFarmTrendsPage();
-        updateIndicator(currentPage);
-      }
+      // Dispatch table — maps mode to: [setState fn, renderFn, updateIndicator?]
+      const dispatch = {
+        team:       [() => { selectedTeam = abbr; },                              () => { renderTeam(cachedAllBatters, cachedAllPitchers); updateIndicator(currentPage); }],
+        hottest:    [() => { hottestTeamFilter = abbr; },                         renderHottestPage],
+        coldest:    [() => { coldestTeamFilter = abbr; },                         renderColdestPage],
+        hitranks:   [() => { hitRanksTeam = abbr; },                              () => { renderHitRanksPage(); updateIndicator(currentPage); }],
+        prospects:  [() => { prospectsTeamFilter = abbr; _prospectsLoaded = false;
+                              farmTrendsTeam = abbr; loadFarmTrendsForOrg(abbr); },() => { renderProspectsPage(); renderFarmTrendsPage(); updateIndicator(currentPage); }],
+        farmtrends: [() => { farmTrendsTeam = abbr; prospectsTeamFilter = abbr;
+                              loadFarmTrendsForOrg(abbr); },                       () => { renderFarmTrendsPage(); renderProspectsPage(); updateIndicator(currentPage); }],
+      };
+      const entry = dispatch[mode];
+      if(!entry) return;
+      entry[0]();
+      closeTeamSelector();
+      entry[1]();
     });
     grid.appendChild(pill);
   });
@@ -2137,25 +2273,10 @@ function renderTeamGrid(mode){
   grid.appendChild(allPill);
 }
 
-function openTeamSelector(){
-  renderTeamGrid('team');
-  teamSelOverlay.classList.remove('hidden');
-}
-
-function openHottestTeamSelector(){
-  renderTeamGrid('hottest');
-  teamSelOverlay.classList.remove('hidden');
-}
-
-function openColdestTeamSelector(){
-  renderTeamGrid('coldest');
-  teamSelOverlay.classList.remove('hidden');
-}
-
-function openHitRanksTeamSelector(){
-  renderTeamGrid('hitranks');
-  teamSelOverlay.classList.remove('hidden');
-}
+function openTeamSelector(){        openTeamSelectorForMode('team');        }
+function openHottestTeamSelector(){ openTeamSelectorForMode('hottest');     }
+function openColdestTeamSelector(){ openTeamSelectorForMode('coldest');     }
+function openHitRanksTeamSelector(){ openTeamSelectorForMode('hitranks');   }
 
 function closeTeamSelector(){
   teamSelOverlay.classList.add('hidden');
@@ -2171,9 +2292,11 @@ const CARD_LABELS       = ['🏆 Standings','⚾ Scores','⚡ Hitters','💪 Sta
 const CARD_LABELS_SHORT = ['Standings','Scores','Hitters','Starters','Relievers','Shelled','Team','Hottest','Coldest','HitRanks','Prospects','Farm Trends'];
 
 // Returns the current team card label (nickname) for the nav bar center
+// Returns the Team card nav label — full nickname for center, same for neighbor (no short form needed)
 function teamCardLabel(){ return selectedTeam ? (TEAM_NICKNAMES[selectedTeam] || selectedTeam) : 'Team'; }
-// Returns the short label for neighbor display — nickname (falls back to 'Team')
-function teamCardLabelShort(){ return selectedTeam ? (TEAM_NICKNAMES[selectedTeam] || selectedTeam) : 'Team'; }
+// Identical to teamCardLabel — both return the nickname. Kept as a separate reference
+// because updateIndicator calls them by distinct names for center vs neighbor slots.
+const teamCardLabelShort = teamCardLabel;
 // HitRanks nav label — abbreviation + HitRanks
 function hitRanksCardLabel(){ return hitRanksTeam ? `${hitRanksTeam} HitRanks` : 'HitRanks'; }
 function hitRanksCardLabelShort(){ return 'HitRanks'; }
@@ -2184,6 +2307,20 @@ pages.forEach((p, i) => { p.style.transform = `translateX(${(i-1) * 100}vw)`; })
 
 // Reposition pages on resize
 window.addEventListener('resize', () => prePosition(currentPage));
+
+// Arrow key navigation — desktop convenience (ignored when typing in inputs)
+document.addEventListener('keydown', (e) => {
+  if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if(e.key === 'ArrowRight') shiftPage(1);
+  else if(e.key === 'ArrowLeft') shiftPage(-1);
+});
+
+function shiftPage(dir){
+  const n = pages.length;
+  const next = mod(currentPage + dir, n);
+  goToPage(next, dir);
+  updateIndicator(next, dir);
+}
 
 function updateIndicator(idx, dir=0){
   const n = pages.length;
@@ -2237,7 +2374,9 @@ function prePosition(idx){
       p.style.transform = 'translateX(300vw)';
     }
   });
-  // Force reflow on ALL pages so transforms apply before transitions re-enable
+  // Reading offsetWidth forces a synchronous reflow, committing the transforms
+  // above before transitions are re-enabled. The `void` suppresses "unused expression"
+  // linter warnings — the side-effect (reflow) is the entire point of the read.
   pages.forEach(p => void p.offsetWidth);
   // Re-enable transitions on all pages
   pages.forEach(p => { p.style.transition = ''; });
@@ -2264,7 +2403,8 @@ function goToPage(idx, dir=0){
       p.style.transform = 'translateX(300vw)';
     }
   });
-  // Force reflow so the above transforms are committed before transitions fire
+  // Force reflow so the above transforms are committed before transitions fire.
+  // See prePosition comment for why void is used here.
   pages.forEach(p => void p.offsetWidth);
   // Re-enable transitions, then animate
   pages.forEach(p => { p.style.transition = ''; });
@@ -2343,7 +2483,9 @@ container.addEventListener('touchend', e => {
   if(!swipeLocked && !swipeBlocked && isHorizontal){
     swipeLocked = true;
     const dir = dx < 0 ? 1 : -1;
-    goToPage(currentPage + dir, dir);
+    const next = mod(currentPage + dir, pages.length);
+    goToPage(next, dir);
+    updateIndicator(next, dir);
   }
   // PTR detection (async)
   if(ptrActive){
@@ -2354,10 +2496,19 @@ container.addEventListener('touchend', e => {
       ptrEl.classList.remove('ready');
       ptrEl.style.height = '3rem';
       ptrLabel.textContent = 'Refreshing…';
-      loadDay().then(() => {
+      const resetPtr = () => {
         ptrEl.classList.remove('visible','ready','refreshing');
         ptrEl.style.height = '0';
-      });
+      };
+      // loadDay() aborts any in-flight load and starts fresh — guard before .then()
+      // in case a future early-return path ever restores a non-Promise return value.
+      const p = loadDay();
+      if(p && typeof p.then === 'function'){
+        p.then(resetPtr);
+      } else {
+        // Already loading — reset the PTR indicator immediately
+        resetPtr();
+      }
     } else {
       ptrEl.classList.remove('visible','ready');
       ptrEl.style.height = '0';
@@ -2384,7 +2535,22 @@ container.addEventListener('touchmove', e => {
 }, { passive: false });
 
 // Detect iOS (Safari on iPhone/iPad) — link.download is blocked on iOS
-const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+// Detect iOS (Safari/Chrome on iPhone/iPad) — link.download is blocked on iOS WebKit.
+// No MSStream check needed — that was an IE11 workaround from 2014, IE is long gone.
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+// Close button injected into every iOS save page.
+// In PWA standalone mode there is no browser chrome (no back button, no tab bar),
+// so without this the user has no way to dismiss the tab and return to the app.
+// window.close() works for tabs opened via window.open() from the same origin.
+const IOS_CLOSE_BTN =
+  '<button onclick="window.close()" style="' +
+    'position:fixed;top:env(safe-area-inset-top,12px);right:12px;' +
+    'background:#e8c96a;color:#1c1a17;border:none;border-radius:8px;' +
+    'font-family:sans-serif;font-weight:bold;font-size:15px;' +
+    'padding:8px 16px;cursor:pointer;z-index:9999;' +
+    '-webkit-tap-highlight-color:transparent' +
+  '">✕ Close</button>';
 
 // Save a CSV string cross-platform. On iOS Safari, link.download on Blob URLs
 // is silently blocked — open as a data: URI in a new tab instead.
@@ -2393,9 +2559,16 @@ function saveCsvString(csv, filename) {
     const dataUri = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
     const w = window.open('');
     if (w) {
+      // document.write is used intentionally here: the window was pre-opened
+      // synchronously during the user gesture (see iosPreOpenTab), and we need
+      // to inject a full HTML page into it. URL.createObjectURL + link.download
+      // is silently blocked by iOS Safari for Blob URLs opened from a new window.
+      // This is the only reliable cross-iOS approach as of iOS 17.
       w.document.write(
-        '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
-        '<title>' + filename + '</title></head><body style="margin:0;background:#111;padding:1rem;font-family:sans-serif;color:#aaa">' +
+        '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+        '<title>' + filename + '</title></head>' +
+        '<body style="margin:0;background:#111;padding:1rem;padding-top:calc(env(safe-area-inset-top,12px) + 56px);font-family:sans-serif;color:#aaa">' +
+        IOS_CLOSE_BTN +
         '<p style="font-size:14px;margin-bottom:12px">Tap ↑ Share → Save to Files to save <strong style="color:#e8c96a">' + filename + '</strong></p>' +
         '<a href="' + dataUri + '" style="display:inline-block;font-size:14px;padding:10px 18px;background:#e8c96a;color:#1c1a17;border-radius:8px;text-decoration:none;font-weight:bold">Open CSV</a>' +
         '</body></html>'
@@ -2421,8 +2594,9 @@ function saveCsvString(csv, filename) {
 function triggerBtnFlash(btn) {
   if (!btn) return;
   btn.classList.remove('btn-flash-diamond');
-  // Force reflow so removing+adding the class restarts the animation
-  void btn.offsetWidth;
+  // Reading offsetWidth forces a synchronous reflow so removing+re-adding the class
+  // always restarts the CSS animation, even on rapid double-taps.
+  const _reflow = btn.offsetWidth; // eslint-disable-line no-unused-vars
   btn.classList.add('btn-flash-diamond');
   btn.addEventListener('animationend', () => btn.classList.remove('btn-flash-diamond'), { once: true });
 }
@@ -2449,10 +2623,14 @@ function saveCanvasAsPng(canvas, filename, preOpenedTab) {
     const w = preOpenedTab;
     if (!w) return; // popup was blocked — alert already shown in iosPreOpenTab
     const dataUrl = canvas.toDataURL('image/png');
+    // document.write used intentionally — see saveCsvString comment.
+    // The canvas data URL is injected as an <img> for long-press → Save to Photos.
     w.document.write(
-      '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
       '<title>' + filename + '</title></head>' +
-      '<body style="margin:0;background:#111;display:flex;flex-direction:column;align-items:center;padding:1rem;font-family:sans-serif;color:#aaa">' +
+      '<body style="margin:0;background:#111;display:flex;flex-direction:column;align-items:center;' +
+        'padding:1rem;padding-top:calc(env(safe-area-inset-top,12px) + 56px);font-family:sans-serif;color:#aaa">' +
+      IOS_CLOSE_BTN +
       '<p style="font-size:14px;margin-bottom:12px;text-align:center">Long-press the image below,<br>then tap <strong style="color:#e8c96a">Save to Photos</strong></p>' +
       '<img src="' + dataUrl + '" style="max-width:100%;border-radius:8px">' +
       '</body></html>'
@@ -2505,9 +2683,10 @@ const CHADWICK_TTL_MS    = 7 * 24 * 60 * 60 * 1000; // 7 days in ms
 // Fetch chadwick-slim.json (served from your Vercel deployment), parse into maps.
 // Cached in localStorage with a 7-day TTL — survives cold PWA launches.
 async function fetchBrefIds(){
-  // Try localStorage cache first
+  // Use ddStore (which falls back to sessionStorage on Android WebView where
+  // localStorage is blocked) so caching works consistently across all platforms.
   try {
-    const raw = localStorage.getItem(CHADWICK_CACHE_KEY);
+    const raw = ddStore.getItem(CHADWICK_CACHE_KEY);
     if(raw){
       const { ts, b, m, f } = JSON.parse(raw);
       if(Date.now() - ts < CHADWICK_TTL_MS){
@@ -2529,15 +2708,17 @@ async function fetchBrefIds(){
       if(entry.m) brefMinorsMap[mlbam] = entry.m;
       if(entry.f) fgMap[mlbam]         = entry.f;
     }
-    // Persist to localStorage with timestamp
+    // Persist with timestamp — ddStore handles the localStorage/sessionStorage fallback
     try {
-      localStorage.setItem(CHADWICK_CACHE_KEY, JSON.stringify({
+      ddStore.setItem(CHADWICK_CACHE_KEY, JSON.stringify({
         ts: Date.now(),
         b: {...brefMap},
         m: {...brefMinorsMap},
         f: {...fgMap},
       }));
-    } catch(e){}
+    } catch(e){
+      console.warn('fetchBrefIds: cache write failed (storage full?)', e);
+    }
   } catch(e){
     // Silent failure — player links degrade gracefully to search URLs
     console.warn('fetchBrefIds failed:', e);
@@ -2616,30 +2797,49 @@ function fmtP(name, st){
 
 // ── MLB API ────────────────────────────────────────────────────────────────
 const fetchWithTimeout = (url, ms=15000, externalSignal=null) => {
-  // Dual-mechanism timeout: AbortController + Promise.race fallback.
-  // iOS Safari has had bugs where AbortController signals are silently ignored,
-  // leaving fetches hung indefinitely. Promise.race guarantees a rejection.
+  // Dual-mechanism timeout: AbortController (cancels the fetch network request) +
+  // Promise.race fallback (guards against iOS < 17 AbortController bugs where
+  // the signal fires but the fetch promise never settles).
+  // Both mechanisms fire at exactly `ms` — the race timeout is the fallback, not
+  // a delayed backup. On compliant browsers AbortController wins; on broken ones
+  // the race timeout ensures we always reject within the deadline.
   const ctrl = new AbortController();
   const tid = setTimeout(() => ctrl.abort(), ms);
-  // Combine timeout signal with optional navigation-level abort signal
   const signal = (externalSignal && typeof AbortSignal.any === 'function')
     ? AbortSignal.any([ctrl.signal, externalSignal])
     : ctrl.signal;
   const fetchPromise = fetch(url, { signal }).finally(() => clearTimeout(tid));
   const timeoutPromise = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error(`Request timed out after ${ms}ms: ${url}`)), ms + 500)
+    setTimeout(() => reject(new Error(`Request timed out after ${ms}ms: ${url}`)), ms)
   );
   return Promise.race([fetchPromise, timeoutPromise]);
 };
 const fetchSchedule=async (date, sig)=>{
+  // hydrate=probablePitcher is needed for scheduled games' pitcher display.
+  // It is wastefully returned for completed/live games too, but the MLB Stats API
+  // does not support per-status conditional hydrates in a single call.
   const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${date}&gameType=R&hydrate=team,probablePitcher`, 15000, sig);
   const d=await r.json();
   return (d.dates||[]).flatMap(x=>x.games||[]);
 };
-const fetchFeed=async (pk, sig)=>{
+// Lightweight boxscore fetch — used for initial stats render (~40 KB vs ~1.5 MB for live feed).
+// Does not include play-by-play or pitch counts. Used in the first render pass.
+const fetchBoxscore=async (pk, sig)=>{
+  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/game/${pk}/boxscore`, 15000, sig);
+  return r.json();
+};
+
+// Full live feed fetch — play-by-play, pitch counts, video play data (~1-2 MB per game).
+// Fetched lazily when the play modal opens for a specific player.
+const fetchLiveFeed=async (pk, sig)=>{
   const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1.1/game/${pk}/feed/live`, 15000, sig);
   return r.json();
 };
+
+// Session cache for full live feed data — keyed by gamePk (number).
+// Populated lazily on first play modal open. Never cleared during a session.
+// Prevents re-fetching the same 1–2 MB feed if the modal is opened multiple times.
+const _liveFeedCache = {};
 const fetchPitcherStats=async (id, sig)=>{
   const yr=new Date().getFullYear();
   const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/people/${id}?hydrate=stats(group=pitching,type=season,season=${yr}),pitchHand`, 15000, sig);
@@ -2657,47 +2857,35 @@ const fetchPitcherStats=async (id, sig)=>{
 };
 
 // ── Batting order ──────────────────────────────────────────────────────────
-function getBattingOrders(feed){
-  const seen={away:new Set(),home:new Set()};
-  const order={away:[],home:[]};
-  for(const p of(feed?.liveData?.plays?.allPlays||[])){
-    const s=p.about.isTopInning?'away':'home';
-    const id=p.matchup?.batter?.id;
-    if(id&&!seen[s].has(id)){ seen[s].add(id); order[s].push(id); }
-  }
+// Derives batting order from the boxscore battingOrder array (available in /boxscore).
+// Falls back to allPlays walk if battingOrder is absent (live feed path).
+function getBattingOrders(bxTeams, allPlays){
+  // Primary: use battingOrder arrays from boxscore teams object
   const o={away:{},home:{}};
-  ['away','home'].forEach(s=>order[s].forEach((id,i)=>{o[s][id]=i+1;}));
+  ['away','home'].forEach(side=>{
+    const arr = bxTeams?.[side]?.battingOrder || [];
+    if(arr.length){
+      arr.forEach((id,i)=>{ o[side][id]=i+1; });
+      return;
+    }
+    // Fallback: walk allPlays sequence (live feed only)
+    const seen=new Set(), order=[];
+    for(const p of(allPlays||[])){
+      if(p.about?.isTopInning !== (side==='away')) continue;
+      const id=p.matchup?.batter?.id;
+      if(id&&!seen.has(id)){ seen.add(id); order.push(id); }
+    }
+    order.forEach((id,i)=>{ o[side][id]=i+1; });
+  });
   return o;
 }
 
-// ── Extract stats ──────────────────────────────────────────────────────────
-function extractAll(feed,orders){
-  const gs  =feed?.gameData?.status?.abstractGameState||'Unknown';
-  const det =feed?.gameData?.status?.detailedState||'';
-  const awayA=feed?.gameData?.teams?.away?.abbreviation||'???';
-  const homeA=feed?.gameData?.teams?.home?.abbreviation||'???';
-  const ls  =feed?.liveData?.linescore||{};
-  const gi  ={gs,det,awayA,homeA,
-    awayR:ls?.teams?.away?.runs??'?',
-    homeR:ls?.teams?.home?.runs??'?',
-    awayW:feed?.gameData?.teams?.away?.record?.wins??null,
-    awayL:feed?.gameData?.teams?.away?.record?.losses??null,
-    homeW:feed?.gameData?.teams?.home?.record?.wins??null,
-    homeL:feed?.gameData?.teams?.home?.record?.losses??null,
-    inning:ls?.currentInning||null,
-    top:ls?.isTopInning,outs:ls?.outs??null,
-    gamePk:feed?.gameData?.game?.pk||null};
-
-  const dec=feed?.liveData?.decisions||{};
-  const winId=dec?.winner?.id,loseId=dec?.loser?.id,saveId=dec?.save?.id;
-  const batters=[],pitchers=[];
-  const box=feed?.liveData?.boxscore?.teams||{};
-
-  // Single pass over allPlays: build player→video plays map AND tally pitch counts.
-  const gamePk=feed?.gameData?.game?.pk||null;
-  const playerPlays={}; // id → [{playId, label, group, inning, isTop, outs, runners}]
+// ── Extract plays from a full live feed (lazy — called only on modal open) ─
+// Returns playerPlays map: playerId → [{playId, label, group, inning, isTop, outs, runners}]
+// and pitchCounts map: pitcherId → totalPitches
+function extractPlaysFromFeed(feed){
+  const playerPlays={};
   const pitchCounts={};
-  // group: 'batting' | 'running' | 'fielding-out' | 'fielding-safe'
   const addPlay=(id, playId, label, group, inning, isTop, outs, runners)=>{
     if(!id||!playId) return;
     if(!UUID_RE.test(playId)) return;
@@ -2705,31 +2893,21 @@ function extractAll(feed,orders){
     if(!playerPlays[id].some(x=>x.playId===playId))
       playerPlays[id].push({playId, label, group: group||'batting', inning: inning||1, isTop: !!isTop, outs: outs||0, runners: runners||[false,false,false]});
   };
-  // Rolling pre-play runner state: [first, second, third] booleans.
-  // Seeded from matchup.postOn* of the previous play.
   let prevRunners = [false, false, false];
-  // Runner event strings include the base: "Stolen Base 2B", "Caught Stealing 3B",
-  // "Pickoff 1B", "Pickoff Caught Stealing 2B" — use startsWith for matching
   const BATTER_SHOW = new Set([
     'Single','Double','Triple','Home Run',
     'Sac Fly','Sac Bunt','Hit By Pitch',
   ]);
   const runnerEventMatches = e => e.startsWith('Stolen Base') || e.startsWith('Caught Stealing') || e.startsWith('Pickoff');
   for(const play of(feed?.liveData?.plays?.allPlays||[])){
-    // ── Pitch count tally ──
     const pid=play?.matchup?.pitcher?.id;
     if(pid) pitchCounts[pid]=(pitchCounts[pid]||0)+(play?.pitchIndex||[]).length;
-
-    // ── Video plays ──
     const isScoring=play?.about?.isScoringPlay||false;
     const events=play?.playEvents||[];
-    // Inning state — outs BEFORE the play (play.about.outs is pre-play count)
     const inn=play?.about?.inning||1;
     const isTopInn=play?.about?.isTopInning??true;
     const outsB4=play?.about?.outs??0;
-    // Pre-play runner state carried from previous play's postOn* fields
     const runnersB4 = prevRunners;
-    // Find the last pitch/pitch-like event with a UUID — used for batter credit
     const termEvt=events.slice().reverse().find(e=>e.playId&&e.playId.includes('-')&&e.type==='pitch')||null;
     const pId=termEvt?.playId||null;
     const batterId=play?.matchup?.batter?.id;
@@ -2737,15 +2915,9 @@ function extractAll(feed,orders){
     const event=play?.result?.event||'';
     const desc=play?.result?.description||event;
     const label=desc;
-    // Batter credit: meaningful PA outcomes or scoring plays
     if(batterId&&pId&&(BATTER_SHOW.has(event)||isScoring)){
       addPlay(batterId, pId, label, 'batting', inn, isTopInn, outsB4, runnersB4);
     }
-    // Runner plays — SB, CS, Pickoff — no restrictions, all runner events get a video.
-    // From debug output we know:
-    // - Stolen Base: action event has detailsEvent match but NO playId. UUID is on the
-    //   pitch event that immediately precedes the action event in playEvents[].
-    // - Pickoff: there is a dedicated type:'pickoff' event that HAS a playId — use that.
     for(const r of(play?.runners||[])){
       const rId=r?.details?.runner?.id;
       const rEvt=r?.details?.event||'';
@@ -2756,44 +2928,26 @@ function extractAll(feed,orders){
       let rPlayId = r?.details?.playId || null;
       if(!rPlayId){
         if(isPickoff){
-          // Pickoff: dedicated type:'pickoff' playEvent carries the UUID
           const pickoffEvt = events.find(e => e.type === 'pickoff' && e.playId && e.playId.includes('-'));
           rPlayId = pickoffEvt?.playId || null;
         }
         if(!rPlayId){
-          // Stolen Base (and fallback for Pickoff): find the action event whose
-          // detailsEvent matches, then take the playId from the pitch immediately before it.
           const actionIdx = events.findIndex(e =>
             e.type === 'action' &&
             (e.details?.event||'').startsWith(rEvt.split(' ')[0])
           );
           if(actionIdx > 0){
-            // Walk backwards from actionIdx to find the nearest preceding pitch with a UUID
             for(let i = actionIdx - 1; i >= 0; i--){
-              if(events[i].playId && events[i].playId.includes('-')){
-                rPlayId = events[i].playId;
-                break;
-              }
+              if(events[i].playId && events[i].playId.includes('-')){ rPlayId = events[i].playId; break; }
             }
           }
-          // Last resort: the terminal pitch UUID for this at-bat
           if(!rPlayId) rPlayId = pId;
         }
       }
       if(rPlayId) addPlay(rId, rPlayId, rLabel, 'running', inn, isTopInn, outsB4, runnersB4);
     }
-    // Fielding plays — hard contact (EV > 90, LA between -5 and 30 degrees)
-    // ── Fielding plays ────────────────────────────────────────────────────
-    // OUT_EVENTS: plays that result in an out (fielding-out group)
-    // anything else with hit contact = batter reached (fielding-safe group)
-    const OUT_EVENTS = new Set([
-      'field_out','force_out','grounded_into_double_play','double_play',
-      'triple_play','sac_fly','sac_bunt','fielders_choice_out','fielders_choice',
-    ]);
-    const REACH_EVENTS = new Set([
-      'single','double','triple','field_error','error',
-      'fielders_choice','catcher_interf',
-    ]);
+    const OUT_EVENTS = new Set(['field_out','force_out','grounded_into_double_play','double_play','triple_play','sac_fly','sac_bunt','fielders_choice_out','fielders_choice']);
+    const REACH_EVENTS = new Set(['single','double','triple','field_error','error','fielders_choice','catcher_interf']);
     const hitEvt=events.slice().reverse().find(e=>e.hitData)||null;
     const ev=hitEvt?.hitData?.launchSpeed??null;
     const la=hitEvt?.hitData?.launchAngle??null;
@@ -2802,66 +2956,30 @@ function extractAll(feed,orders){
     const resultEventType=play?.result?.eventType||'';
     const isOut = OUT_EVENTS.has(resultEventType);
     const isSafe = REACH_EVENTS.has(resultEventType);
-
-    // Determine whether this contact is an interesting fielding play.
-    // Tier 1 — Hard line drives / grounders: EV > 85, LA -6°–36°
-    //   Exclude popups (trajectory==='popup') unless EV > 85 AND dist > 225
-    // Tier 2 — Deep flies turned into outs: EV > 85, LA > 25°, dist >= 300
-    // Tier 3 — Soft contact charging plays: EV < 80
-    //   Ground ball (traj==='ground_ball') AND LA < -10
-    //   OR line_drive/fly_ball/popup with dist 150–225 ft
-    //   EXCEPT: line drives that result in a single with dist 150–225 (routine catchable LD)
     let isFieldingPlay = false;
     if(ev !== null && la !== null && event !== 'Home Run'){
       const isPopup = traj === 'popup';
-      // Tier 1
-      if(ev > 85 && la >= -6 && la <= 36){
-        if(!(isPopup && (dist === null || dist <= 225))){
-          isFieldingPlay = true;
-        }
-      }
-      // Tier 2 — deep fly
-      if(ev > 85 && la > 25 && dist !== null && dist >= 300){
-        isFieldingPlay = true;
-      }
-      // Tier 3 — soft contact
+      if(ev > 85 && la >= -6 && la <= 36){ if(!(isPopup && (dist === null || dist <= 225))){ isFieldingPlay = true; } }
+      if(ev > 85 && la > 25 && dist !== null && dist >= 300){ isFieldingPlay = true; }
       if(ev < 80){
         if(traj === 'ground_ball' && la < -10) isFieldingPlay = true;
-        if((traj === 'line_drive' || traj === 'fly_ball' || traj === 'popup') &&
-           dist !== null && dist >= 150 && dist <= 225){
-          // Filter: routine line drive that drops in for a single
-          if(!(traj === 'line_drive' && resultEventType === 'single')){
-            isFieldingPlay = true;
-          }
+        if((traj === 'line_drive' || traj === 'fly_ball' || traj === 'popup') && dist !== null && dist >= 150 && dist <= 225){
+          if(!(traj === 'line_drive' && resultEventType === 'single')){ isFieldingPlay = true; }
         }
       }
     }
-
-    // Multi-fielder complex plays — interesting regardless of EV/LA criteria.
-    // Threshold: 3+ fielders credited (any mix of assists + putouts).
-    // Exclude standard infield groundball DPs: 4-6-3, 5-4-3, 6-4-3 (two assists + 1B putout).
     const allCreditsForComplex = (play?.runners||[]).flatMap(r=>r?.credits||[]);
     const totalCredits = allCreditsForComplex.length;
     if(!isFieldingPlay && pId && totalCredits >= 3){
-      const assistPositions = allCreditsForComplex
-        .filter(c=>c?.credit==='f_assist')
-        .map(c=>c?.position?.abbreviation||'');
-      const putoutPositions = allCreditsForComplex
-        .filter(c=>c?.credit==='f_putout')
-        .map(c=>c?.position?.abbreviation||'');
-      // Standard DP pattern: exactly 2 assists + 1 putout at 1B (4-6-3, 5-4-3, 6-4-3)
-      const isStandardDP = assistPositions.length === 2 &&
-        putoutPositions.length === 1 &&
-        putoutPositions[0] === '1B' &&
-        (resultEventType === 'grounded_into_double_play' || resultEventType === 'double_play');
+      const assistPositions = allCreditsForComplex.filter(c=>c?.credit==='f_assist').map(c=>c?.position?.abbreviation||'');
+      const putoutPositions = allCreditsForComplex.filter(c=>c?.credit==='f_putout').map(c=>c?.position?.abbreviation||'');
+      const isStandardDP = assistPositions.length === 2 && putoutPositions.length === 1 && putoutPositions[0] === '1B' && (resultEventType === 'grounded_into_double_play' || resultEventType === 'double_play');
       if(!isStandardDP) isFieldingPlay = true;
     }
-
     if(isFieldingPlay && pId){
       const fieldGroup = (isOut || !isSafe) ? 'fielding-out' : 'fielding-safe';
       const allCredits = (play?.runners||[]).flatMap(r=>r?.credits||[]);
       const hasAssist = allCredits.some(c=>c?.credit==='f_assist');
-      // Fielder cards: putout credits
       for(const credit of allCredits){
         const fielderId=credit?.player?.id;
         const creditType=credit?.credit||'';
@@ -2870,19 +2988,55 @@ function extractAll(feed,orders){
         if(fielderPos==='1B' && hasAssist) continue;
         addPlay(fielderId, pId, label, fieldGroup, inn, isTopInn, outsB4, runnersB4);
       }
-      // Pitcher cards: all contact plays behind them
       if(pitcherId) addPlay(pitcherId, pId, label, fieldGroup, inn, isTopInn, outsB4, runnersB4);
     }
-
-    // Advance rolling pre-play runner state using this play's post-play matchup fields
-    prevRunners = [
-      !!(play?.matchup?.postOnFirst),
-      !!(play?.matchup?.postOnSecond),
-      !!(play?.matchup?.postOnThird),
-    ];
+    prevRunners = [!!(play?.matchup?.postOnFirst),!!(play?.matchup?.postOnSecond),!!(play?.matchup?.postOnThird)];
   }
+  return { playerPlays, pitchCounts };
+}
 
-  for(const[sk,side]of Object.entries(box)){
+// ── Extract stats from boxscore + linescore data ───────────────────────────
+// boxData: response from /game/{pk}/boxscore
+// lineData: response from /game/{pk}/linescore
+// schedGame: the schedule entry for this game (has team abbreviations, record, gamePk)
+// playerPlays: optional map from extractPlaysFromFeed (empty on first render)
+// pitchCounts: optional map from extractPlaysFromFeed (empty on first render)
+function extractAll(boxData, lineData, schedGame, playerPlays, pitchCounts){
+  playerPlays = playerPlays || {};
+  pitchCounts = pitchCounts || {};
+
+  const awayA_raw = schedGame?.teams?.away?.team?.abbreviation || boxData?.teams?.away?.team?.abbreviation || '???';
+  const homeA_raw = schedGame?.teams?.home?.team?.abbreviation || boxData?.teams?.home?.team?.abbreviation || '???';
+  const awayA = awayA_raw==='AZ'?'ARI':awayA_raw==='OAK'?'ATH':awayA_raw;
+  const homeA = homeA_raw==='AZ'?'ARI':homeA_raw==='OAK'?'ATH':homeA_raw;
+
+  const gs  = schedGame?.status?.abstractGameState || '???';
+  const det = schedGame?.status?.detailedState || '';
+  const ls  = lineData || {};
+  const gi  = {gs, det, awayA, homeA,
+    awayR: ls?.teams?.away?.runs ?? '?',
+    homeR: ls?.teams?.home?.runs ?? '?',
+    awayW: schedGame?.teams?.away?.leagueRecord?.wins ?? null,
+    awayL: schedGame?.teams?.away?.leagueRecord?.losses ?? null,
+    homeW: schedGame?.teams?.home?.leagueRecord?.wins ?? null,
+    homeL: schedGame?.teams?.home?.leagueRecord?.losses ?? null,
+    inning: ls?.currentInning || null,
+    top: ls?.isTopInning, outs: ls?.outs ?? null,
+    gamePk: schedGame?.gamePk || null,
+    isSuspended: (schedGame?.status?.detailedState||'').includes('Suspended'),
+  };
+
+  const dec = boxData?.info ? {} : {};  // decisions not in boxscore endpoint
+  // Decisions are in the boxscore under topicResponsibilities — use note fields
+  // The boxscore has a `decisions` key at the top level in some API versions.
+  const decisions = boxData?.decisions || {};
+  const winId=decisions?.winner?.id, loseId=decisions?.loser?.id, saveId=decisions?.save?.id;
+
+  const batters=[], pitchers=[];
+  const bxTeams = boxData?.teams || {};
+  const orders = getBattingOrders(bxTeams, null);
+
+  for(const[sk,side]of Object.entries(bxTeams)){
     const rawAbbr=sk==='away'?awayA:homeA;
     const abbr=rawAbbr==='AZ'?'ARI':rawAbbr==='OAK'?'ATH':rawAbbr;
     const pls=side.players||{};
@@ -2902,25 +3056,19 @@ function extractAll(feed,orders){
             const cs=bs.caughtStealing??0,sf=bs.sacFlies??0;
             const tob=h+bb+hbp;
             if(ab||bb||hbp){
-              const sing=h-dbl-trp-hr;
               const sac_=bs.sacBunts??0;
-              const denom=ab+bb+sf+hbp;
               const pa_=ab+bb+hbp+sf+sac_;
-              // Weighted PA: AB×1.0, BB×1.0, (HBP+SF+SacBunt)×0.75
-              const wPA_=ab+bb+(hbp+sf+sac_)*0.75;
-              // Enriched wOBA: SB/CS/R/RBI folded into numerator
-              const woba_=denom>0
-                ?(W_BB*bb+W_HBP*hbp+W_1B*sing+W_2B*dbl+W_3B*trp+W_HR*hr
-                  +W_SB*sb+W_CS*cs+W_R*r+W_RBI*rbi)/denom
-                :0;
-              // CBR = FanGraphs wRC formula with wPA
-              let score=(((woba_-LG_WOBA)/WOBA_SCALE)+LG_R_PER_PA)*wPA_;
-              // Single-game bonuses
-              if(h>0&&h===ab)    score += 0.25; // perfect contact
-              if((hr+sb) > 1)    score += 0.25; // power+speed combo
-              if(tob > 4)        score += 0.25; // high on-base
+              let score = calcCBR({
+                hits: h, atBats: ab, baseOnBalls: bb, hitByPitch: hbp,
+                homeRuns: hr, doubles: dbl, triples: trp,
+                stolenBases: sb, caughtStealing: cs, sacFlies: sf,
+                runs: r, rbi, sacBunts: sac_,
+              });
+              if(h>0&&h===ab)    score += 0.25;
+              if((hr+sb) > 1)    score += 0.25;
+              if(tob > 4)        score += 0.25;
               batters.push({name:pd?.person?.fullName||'?',pos,team:abbr,slot,mlbId:id,
-                h,ab,pa:pa_,r,rbi,bb,k,hr,dbl,trp,sb,cs,hbp,sf,tob,woba:woba_,gi,score,
+                h,ab,pa:pa_,r,rbi,bb,k,hr,dbl,trp,sb,cs,hbp,sf,tob,gi,score,
                 plays:playerPlays[id]||[]});
             }
           }
@@ -2943,46 +3091,22 @@ function extractAll(feed,orders){
           const isQS=trueIP>=6&&er<=3;
           const isWin=id===winId,isLoss=id===loseId,isSave=id===saveId;
           const isHold=holds>0,isBS=blownSaves>0;
-          const br=h+bb+hbp,bri=trueIP>0?br/trueIP:99;
 
-          // IP: SP gets +1/IP, RP gets +1.5/IP
           let good = isSP ? trueIP * 1 : trueIP * 1.5;
-
-          // SP extra IP bonus: +1 for each IP above 4.0
           if(isSP && trueIP > 4) good += (trueIP - 4);
-
-          // ER: 0 ER bonus for SP only (+3), must have thrown 4+ IP, then -2 per ER for everyone
           if(er===0 && isSP && trueIP >= 4) good += 3;
           good -= er * 2;
-
-          // K and BB — different weights for SP vs RP
-          if(isSP){
-            good += k * 1.0;
-            good -= bb * 1.0;
-          } else {
-            good += k * 1.5;
-            good -= bb * 1.0;
-          }
-
-          // K bonuses
+          if(isSP){ good += k * 1.0; good -= bb * 1.0; } else { good += k * 1.5; good -= bb * 1.0; }
           if(k>=8) good+=4;
           if(!isSP && k>=4) good+=3;
-
-          // Outcome bonuses
           if(isQS)  good += isSP ? 5 : 4;
-          if(isWin) good += 2;  // both SP and RP
+          if(isWin) good += 2;
           if(isSave) good += isSP ? 0 : 2.5;
           if(isHold) good += isSP ? 0 : 1.5;
-
-          // Pitch count bonuses (stack): +1 if >=90, +2 more if >100
           if(np >= 90) good += 1;
           if(np > 100) good += 2;
-
-          // Hit/BB bonuses — SP requires 4+ IP to qualify
           if(h===0 &&  isSP && trueIP >= 4) good+=5;
           if(bb===0 &&  isSP && trueIP >= 4) good+=3;
-
-          // Penalties — SP and RP have different weights for H, HBP, WP
           good -= h    * (isSP ? 0.75 : 1.0);
           good -= hbp  * (isSP ? 0.75 : 1.0);
           good -= wp   * (isSP ? 0.75 : 1.0);
@@ -3006,6 +3130,62 @@ function extractAll(feed,orders){
   return{batters,pitchers,gi};
 }
 
+// ── LEGACY: kept for reference — not called by any current code path ────────
+// Previously used when feed/live was the only fetch path.
+function _legacyExtractAll_UNUSED(feed,orders){
+  const gs  =feed?.gameData?.status?.abstractGameState||'Unknown';
+  const det =feed?.gameData?.status?.detailedState||'';
+  const awayA=feed?.gameData?.teams?.away?.abbreviation||'???';
+  const homeA=feed?.gameData?.teams?.home?.abbreviation||'???';
+  const ls  =feed?.liveData?.linescore||{};
+  const gi  ={gs,det,awayA,homeA,
+    awayR:ls?.teams?.away?.runs??'?',
+    homeR:ls?.teams?.home?.runs??'?',
+    awayW:feed?.gameData?.teams?.away?.record?.wins??null,
+    awayL:feed?.gameData?.teams?.away?.record?.losses??null,
+    homeW:feed?.gameData?.teams?.home?.record?.wins??null,
+    homeL:feed?.gameData?.teams?.home?.record?.losses??null,
+    inning:ls?.currentInning||null,
+    top:ls?.isTopInning,outs:ls?.outs??null,
+    gamePk:feed?.gameData?.game?.pk||null};
+  const dec=feed?.liveData?.decisions||{};
+  const winId=dec?.winner?.id,loseId=dec?.loser?.id,saveId=dec?.save?.id;
+  const batters=[],pitchers=[];
+  const box=feed?.liveData?.boxscore?.teams||{};
+  // (play extraction was inline here — now moved to extractPlaysFromFeed)
+  const playerPlays={},pitchCounts={};
+  for(const[sk,side]of Object.entries(box)){
+    const rawAbbr=sk==='away'?awayA:homeA;
+    const abbr=rawAbbr==='AZ'?'ARI':rawAbbr==='OAK'?'ATH':rawAbbr;
+    const pls=side.players||{};
+    const ord=orders[sk]||{};
+    for(const[,pd]of Object.entries(pls)){
+      const bs=pd?.stats?.batting;
+      if(bs){
+        const id=pd?.person?.id,slot=ord[id];
+        if(slot){
+          const pos=pd?.allPositions?.[0]?.abbreviation||pd?.position?.abbreviation||'?';
+          if(pos!=='P'){
+            const h=bs.hits??0,ab=bs.atBats??0,r=bs.runs??0,rbi=bs.rbi??0;
+            const bb=bs.baseOnBalls??0,k=bs.strikeOuts??0,hr=bs.homeRuns??0;
+            const dbl=bs.doubles??0,trp=bs.triples??0,sb=bs.stolenBases??0,hbp=bs.hitByPitch??0;
+            const cs=bs.caughtStealing??0,sf=bs.sacFlies??0;
+            const tob=h+bb+hbp;
+            if(ab||bb||hbp){
+              const sac_=bs.sacBunts??0;
+              const pa_=ab+bb+hbp+sf+sac_;
+              let score = calcCBR({hits:h,atBats:ab,baseOnBalls:bb,hitByPitch:hbp,homeRuns:hr,doubles:dbl,triples:trp,stolenBases:sb,caughtStealing:cs,sacFlies:sf,runs:r,rbi,sacBunts:sac_});
+              if(h>0&&h===ab) score+=0.25; if((hr+sb)>1) score+=0.25; if(tob>4) score+=0.25;
+              batters.push({name:pd?.person?.fullName||'?',pos,team:abbr,slot,mlbId:id,h,ab,pa:pa_,r,rbi,bb,k,hr,dbl,trp,sb,cs,hbp,sf,tob,gi,score,plays:playerPlays[id]||[]});
+            }
+          }
+        }
+      }
+    }
+  }
+  return{batters,pitchers,gi};
+}
+
 // ── Stat pill & divider ────────────────────────────────────────────────────
 const pill=(v,l,c='')=>
   `<div class="stat-pill"><div class="stat-val ${c}">${v}</div><div class="stat-lbl">${l}</div></div>`;
@@ -3015,6 +3195,132 @@ const sdiv=`<div class="sdiv"></div>`;
 // Used by the team selector so switching teams re-filters without a full reload.
 let cachedAllBatters = [];
 let cachedAllPitchers = [];
+
+// ── Shared render helpers ──────────────────────────────────────────────────
+
+// Returns the CSS animation-delay inline style for staggered card entry.
+// Caps at index 9 (0.36s) so load-more cards don't get excessive delays.
+function animDelay(i){ return `animation-delay:${Math.min(i,9)*.04}s`; }
+
+// Builds the load-more bar HTML common to all paginated cards.
+// idPrefix: 'batting' | 'pitching' | 'relief' | 'worst' | 'team' | etc.
+// shown: number of items currently visible. total: full list length.
+function loadMoreBarHtml(idPrefix, shown, total){
+  const remaining = total - shown;
+  let h = `<div class="load-more-bar">`;
+  if(remaining > 0){
+    h += `<div class="load-more-btn-group">` +
+      `<button class="load-more-btn" id="${idPrefix}-load-more">Show next 10 ▾</button>` +
+      `<button class="show-all-btn" id="${idPrefix}-show-all">Show all</button>` +
+      `</div>`;
+  }
+  h += `<span class="load-more-count">Showing ${shown} of ${total}</span></div>`;
+  return h;
+}
+
+// Wires load-more and show-all buttons after innerHTML is written.
+// onMore: callback when "Show next 10" is tapped.
+// onAll:  callback when "Show all" is tapped.
+// A requestAnimationFrame cooldown prevents rapid double-taps from firing
+// multiple re-renders on quickly-discarded DOM elements.
+function wireLoadMore(idPrefix, onMore, onAll){
+  const guard = (fn) => {
+    let pending = false;
+    return () => {
+      if(pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; fn(); });
+    };
+  };
+  const btn = document.getElementById(`${idPrefix}-load-more`);
+  if(btn) btn.addEventListener('click', guard(onMore));
+  const btnAll = document.getElementById(`${idPrefix}-show-all`);
+  if(btnAll) btnAll.addEventListener('click', guard(onAll));
+}
+
+// Returns the 10-pill batter stat-line HTML string.
+// Used by Hitters card, Team card (batters), and Prospects card — all share identical pill logic.
+// b must have: h, ab, r, dbl, trp, hr, rbi, sb, hbp, bb, k
+function batterStatLine(b, extraClass=''){
+  const st = b; // field names are already normalised (h, ab, etc.)
+  return `<div class="stat-line${extraClass?' '+extraClass:''}">` +
+    pill(`${st.h??0}/${st.ab??0}`, 'H/AB', (st.h??0)>=3?'hi':(st.h??0)===0?'dim':'') +
+    pill(st.r??0,   'R',   (st.r??0)>0?'med':'dim') +
+    pill(st.dbl??0, '2B',  (st.dbl??0)>0?'med':'dim') +
+    pill(st.trp??0, '3B',  (st.trp??0)>0?'hi':'dim') +
+    pill(st.hr??0,  'HR',  (st.hr??0)>0?'hi':'dim') +
+    pill(st.rbi??0, 'RBI', (st.rbi??0)>0?'med':'dim') +
+    pill(st.sb??0,  'SB',  (st.sb??0)>0?'med':'dim') +
+    pill(st.hbp??0, 'HBP', (st.hbp??0)>0?'med':'dim') +
+    pill(st.bb??0,  'BB',  (st.bb??0)>0?'med':'dim') +
+    pill(st.k??0,   'K',   (st.k??0)>=3?'lo':(st.k??0)>=2?'med':'dim') +
+    `</div>`;
+}
+
+// Renders a pitcher rank-card HTML string.
+// opts: { rank, isMiLB, extraBadgeHtml, showPitchCount }
+//   rank           — display rank number
+//   extraBadgeHtml — HTML for level badge + team badge (goes in card-top-right after playerBadges)
+//   showPitchCount — whether to include the PIT pill (MLB Starters card = true, others = false)
+//   badgeFn        — playerBadges or milbPlayerBadges (default: playerBadges)
+function renderPitcherCard(p, rank, opts){
+  const { extraBadgeHtml='', showPitchCount=false, badgeFn=playerBadges } = opts || {};
+  // All pitcher cards show active camera — plays load lazily on first modal open.
+  // MiLB prospect pitchers (no gamePk) show camera dimmed since no Savant videos exist.
+  const hasPk = !!(p.gamePk || p.gi?.gamePk);
+  const playsAttr = hasPk
+    ? ` data-game-pk="${p.gamePk||p.gi?.gamePk||''}" data-player-id="${p.mlbId||''}" data-player-name="${san(p.name)}" data-is-pitcher="1"`
+    : '';
+  return `<div class="rank-card pitcher-card${hasPk?' has-plays':''}"${playsAttr} style="${animDelay(rank-1)}">
+    <div class="card-top">
+      <div class="rank-num">${rank}</div>
+      <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
+      <div class="card-top-right">${badgeFn(p.name, p.mlbId)}${camIcon(hasPk)}${extraBadgeHtml}</div>
+    </div>
+    <div class="card-meta">${san(p.isSP?'SP':'RP')}${DOT}${p._metaStr||''}</div>
+    ${pitchStatLine(p, showPitchCount, hasPk?'play-trigger':'')}
+    ${pitchBadges(p)}
+  </div>`;
+}
+
+// Opens the shared team selector overlay for any mode.
+// Replaces openTeamSelector, openHottestTeamSelector, openColdestTeamSelector,
+// openHitRanksTeamSelector, openProspectsTeamSelector, openFarmTrendsTeamSelector.
+function openTeamSelectorForMode(mode){
+  renderTeamGrid(mode);
+  teamSelOverlay.classList.remove('hidden');
+}
+
+// Wire all trigger-pill buttons injected via innerHTML.
+// Buttons carry a data-trigger-mode attribute instead of inline onclick.
+// Call this after any el.innerHTML write that includes trigger pills.
+// container: a DOM element or document
+function wireTriggerPills(container){
+  (container || document).querySelectorAll('[data-trigger-mode]').forEach(btn => {
+    const mode = btn.dataset.triggerMode;
+    btn.addEventListener('click', (e) => {
+      if(mode === 'farm-league'){
+        openFarmLeagueSelector(e);
+      } else {
+        openTeamSelectorForMode(mode);
+      }
+    });
+  });
+}
+
+// Resets selectedDate to today, updates header label and calendar state, then
+// navigates to the requested page and reloads data.
+// Extracted from the ctx-scores and ctx-standings click handlers.
+function goToToday(pageIdx, dir){
+  closePlayModal();
+  const today = new Date();
+  selectedDate = toYMD(today);
+  calYear  = today.getFullYear();
+  calMonth = today.getMonth();
+  document.getElementById('date-trigger-label').textContent = fmtDateShort(selectedDate);
+  goToPage(pageIdx, dir);
+  loadDay();
+}
 
 // Animation delay: Math.min(i,9)*.04s caps stagger at 0.36s max — prevents
 // long delays when load-more reveals cards beyond the initial 10.
@@ -3050,12 +3356,7 @@ function _writeBattersCsv(rows, filename){
   const lines = rows.map((b, i) => {
     const sing = (b.h||0) - (b.dbl||0) - (b.trp||0) - (b.hr||0);
     // woba may already be stored; fall back to recomputing from components
-    const woba = b.woba != null ? b.woba : (() => {
-      const denom = (b.ab||0) + (b.bb||0) + (b.sf||0) + (b.hbp||0);
-      return denom > 0
-        ? (W_BB*(b.bb||0) + W_HBP*(b.hbp||0) + W_1B*sing + W_2B*(b.dbl||0) + W_3B*(b.trp||0) + W_HR*(b.hr||0)) / denom
-        : 0;
-    })();
+    const woba = b.woba != null ? b.woba : computeWoba(b);
     return [
       i + 1,
       b.name,
@@ -3093,33 +3394,19 @@ function renderBattingPage(){
   let html=sectionHeaderRow('Top 10 Hitters','batting');
   slice.forEach((b,i)=>{
     const gi=b.gi,mu=muStr(gi,b.team);
-    let stInner='';
-    stInner+=pill(`${b.h}/${b.ab}`,'H/AB',b.h>=3?'hi':b.h===0?'dim':'');
-    stInner+=pill(b.r,  'R',   b.r>0?'med':'dim');
-    stInner+=pill(b.dbl,'2B',  b.dbl>0?'med':'dim');
-    stInner+=pill(b.trp,'3B',  b.trp>0?'hi':'dim');
-    stInner+=pill(b.hr, 'HR',  b.hr>0?'hi':'dim');
-    stInner+=pill(b.rbi,'RBI', b.rbi>0?'med':'dim');
-    stInner+=pill(b.sb, 'SB',  b.sb>0?'med':'dim');
-    stInner+=pill(b.hbp,'HBP', b.hbp>0?'med':'dim');
-    stInner+=pill(b.bb, 'BB',  b.bb>0?'med':'dim');
-    stInner+=pill(b.k,  'K',   b.k>=3?'lo':b.k>=2?'med':'dim');
-    const bHasPlays=b.plays?.length>0;
-    const bPlaysAttr=bHasPlays?` data-plays="${b64Encode(JSON.stringify(b.plays))}" data-player-name="${san(b.name)}"`:''
-    html+=`<div class="rank-card${bHasPlays?' has-plays':''}"${bPlaysAttr} style="animation-delay:${Math.min(i,9)*.04}s">
+    const bHasPlays=true; // always active — plays load lazily on first modal open
+    const bPlaysAttr=` data-game-pk="${b.gamePk||''}" data-player-id="${b.mlbId||''}" data-player-name="${san(b.name)}"`;
+    html+=`<div class="rank-card has-plays"${bPlaysAttr} style="${animDelay(i)}">
       <div class="card-top">
         <div class="rank-num">${i+1}</div>
         <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
-        <div class="card-top-right">${playerBadges(b.name, b.mlbId)}${camIcon(bHasPlays)}<div class="team-badge" style="${teamStyle(b.team)}">${b.team}</div></div>
+        <div class="card-top-right">${playerBadges(b.name, b.mlbId)}${camIcon(true)}<div class="team-badge" style="${teamStyle(b.team)}">${b.team}</div></div>
       </div>
       <div class="card-meta">${san(b.pos)}${DOT}${slotLabel(b.slot)}${DOT}${mu}</div>
-      <div class="stat-line${bHasPlays?' play-trigger':''}">${stInner}</div>
+      ${batterStatLine(b, 'play-trigger')}
     </div>`;
   });
-  const remaining = allSortedBatters.length - battersShown;
-  html += `<div class="load-more-bar">`;
-  if(remaining > 0) html += `<div class="load-more-btn-group"><button class="load-more-btn" id="batting-load-more">Show next 10 ▾</button><button class="show-all-btn" id="batting-show-all">Show all</button></div>`;
-  html += `<span class="load-more-count">Showing ${slice.length} of ${allSortedBatters.length}</span></div>`;
+  html += loadMoreBarHtml('batting', slice.length, allSortedBatters.length);
   el.innerHTML = html;
   const hdr = document.getElementById('hdr-batting');
   if(hdr){
@@ -3130,10 +3417,10 @@ function renderBattingPage(){
     hdr.appendChild(grp);
   }
   wirePlayTaps('batting');
-  const btn = document.getElementById('batting-load-more');
-  if(btn) btn.addEventListener('click', ()=>{ battersShown+=10; renderBattingPage(); });
-  const btnAll = document.getElementById('batting-show-all');
-  if(btnAll) btnAll.addEventListener('click', ()=>{ battersShown=allSortedBatters.length; renderBattingPage(); });
+  wireLoadMore('batting',
+    ()=>{ battersShown+=10; renderBattingPage(); },
+    ()=>{ battersShown=allSortedBatters.length; renderBattingPage(); }
+  );
 }
 
 function renderBatting(all){
@@ -3193,31 +3480,21 @@ function renderPitchingPage(){
   let html=sectionHeaderRow('Top 10 Starters','pitching');
   slice.forEach((p,i)=>{
     const gi=p.gi,mu=muStr(gi,p.team);
-    const pHasPlays=p.plays?.length>0;
-    const pPlaysAttr=pHasPlays?` data-plays="${b64Encode(JSON.stringify(p.plays))}" data-player-name="${san(p.name)}" data-is-pitcher="1"`:''
-    html+=`<div class="rank-card${pHasPlays?' has-plays':''}"${pPlaysAttr} style="animation-delay:${Math.min(i,9)*.04}s">
-      <div class="card-top">
-        <div class="rank-num">${i+1}</div>
-        <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
-        <div class="card-top-right">${playerBadges(p.name, p.mlbId)}${camIcon(pHasPlays)}<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div></div>
-      </div>
-      <div class="card-meta">${san(p.isSP?'SP':'RP')}${DOT}${mu}</div>
-      ${pitchStatLine(p,true,pHasPlays?'play-trigger':'')}
-      ${pitchBadges(p)}
-    </div>`;
+    p._metaStr = mu;
+    html += renderPitcherCard(p, i+1, {
+      extraBadgeHtml: `<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div>`,
+      showPitchCount: true,
+    });
   });
-  const remaining=Math.min(pitchersMax,allSortedPitchers.length)-pitchersShown;
-  html+=`<div class="load-more-bar">`;
-  if(remaining>0) html+=`<div class="load-more-btn-group"><button class="load-more-btn" id="pitching-load-more">Show next 10 ▾</button><button class="show-all-btn" id="pitching-show-all">Show all</button></div>`;
-  html+=`<span class="load-more-count">Showing ${slice.length} of ${Math.min(pitchersMax,allSortedPitchers.length)}</span></div>`;
+  html += loadMoreBarHtml('pitching', slice.length, Math.min(pitchersMax, allSortedPitchers.length));
   el.innerHTML=html;
   const hdrP = document.getElementById('hdr-pitching');
   if(hdrP) hdrP.appendChild(screenshotBtn('Top 10 Starters'));
-  const btn=document.getElementById('pitching-load-more');
-  if(btn) btn.addEventListener('click',()=>{pitchersShown+=10;renderPitchingPage();});
-  const btnAll=document.getElementById('pitching-show-all');
-  if(btnAll) btnAll.addEventListener('click',()=>{pitchersShown=allSortedPitchers.length;renderPitchingPage();});
   wirePlayTaps('pitching');
+  wireLoadMore('pitching',
+    ()=>{pitchersShown+=10;renderPitchingPage();},
+    ()=>{pitchersShown=allSortedPitchers.length;renderPitchingPage();}
+  );
 }
 
 function renderPitching(all){
@@ -3244,31 +3521,21 @@ function renderReliefPage(){
   let html=sectionHeaderRow('Top 10 Relievers','relief');
   slice.forEach((p,i)=>{
     const gi=p.gi,mu=muStr(gi,p.team);
-    const pHasPlays=p.plays?.length>0;
-    const pPlaysAttr=pHasPlays?` data-plays="${b64Encode(JSON.stringify(p.plays))}" data-player-name="${san(p.name)}" data-is-pitcher="1"`:'';
-    html+=`<div class="rank-card${pHasPlays?' has-plays':''}"${pPlaysAttr} style="animation-delay:${Math.min(i,9)*.04}s">
-      <div class="card-top">
-        <div class="rank-num">${i+1}</div>
-        <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
-        <div class="card-top-right">${playerBadges(p.name, p.mlbId)}${camIcon(pHasPlays)}<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div></div>
-      </div>
-      <div class="card-meta">RP${DOT}${mu}</div>
-      ${pitchStatLine(p,false,pHasPlays?'play-trigger':'')}
-      ${pitchBadges(p)}
-    </div>`;
+    p._metaStr = mu;
+    html += renderPitcherCard(p, i+1, {
+      extraBadgeHtml: `<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div>`,
+      showPitchCount: false,
+    });
   });
-  const remaining=Math.min(relieversMax,allSortedRelievers.length)-relieversShown;
-  html+=`<div class="load-more-bar">`;
-  if(remaining>0) html+=`<div class="load-more-btn-group"><button class="load-more-btn" id="relief-load-more">Show next 10 ▾</button><button class="show-all-btn" id="relief-show-all">Show all</button></div>`;
-  html+=`<span class="load-more-count">Showing ${slice.length} of ${Math.min(relieversMax,allSortedRelievers.length)}</span></div>`;
+  html += loadMoreBarHtml('relief', slice.length, Math.min(relieversMax, allSortedRelievers.length));
   el.innerHTML=html;
   const hdrR = document.getElementById('hdr-relief');
   if(hdrR) hdrR.appendChild(screenshotBtn('Top 10 Relievers'));
-  const btn=document.getElementById('relief-load-more');
-  if(btn) btn.addEventListener('click',()=>{relieversShown+=10;renderReliefPage();});
-  const btnAll=document.getElementById('relief-show-all');
-  if(btnAll) btnAll.addEventListener('click',()=>{relieversShown=allSortedRelievers.length;renderReliefPage();});
   wirePlayTaps('relief');
+  wireLoadMore('relief',
+    ()=>{relieversShown+=10;renderReliefPage();},
+    ()=>{relieversShown=allSortedRelievers.length;renderReliefPage();}
+  );
 }
 
 function renderRelief(all){
@@ -3294,31 +3561,21 @@ function renderWorstPage(){
   let html=sectionHeaderRow('Bottom 10 Pitchers','worst');
   slice.forEach((p,i)=>{
     const gi=p.gi,mu=muStr(gi,p.team);
-    const wHasPlays=p.plays?.length>0;
-    const wPlaysAttr=wHasPlays?` data-plays="${b64Encode(JSON.stringify(p.plays))}" data-player-name="${san(p.name)}" data-is-pitcher="1"`:''
-    html+=`<div class="rank-card worst-card${wHasPlays?' has-plays':''}"${wPlaysAttr} style="animation-delay:${Math.min(i,9)*.04}s">
-      <div class="card-top">
-        <div class="rank-num">${i+1}</div>
-        <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
-        <div class="card-top-right">${playerBadges(p.name, p.mlbId)}${camIcon(wHasPlays)}<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div></div>
-      </div>
-      <div class="card-meta">${san(p.isSP?'SP':'RP')}${DOT}${mu}</div>
-      ${pitchStatLine(p,false,wHasPlays?'play-trigger':'')}
-      ${pitchBadges(p)}
-    </div>`;
+    p._metaStr = mu;
+    html += renderPitcherCard(p, i+1, {
+      extraBadgeHtml: `<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div>`,
+      showPitchCount: false,
+    });
   });
-  const remaining=Math.min(worstMax,allSortedWorst.length)-worstShown;
-  html+=`<div class="load-more-bar">`;
-  if(remaining>0) html+=`<div class="load-more-btn-group"><button class="load-more-btn" id="worst-load-more">Show next 10 ▾</button><button class="show-all-btn" id="worst-show-all">Show all</button></div>`;
-  html+=`<span class="load-more-count">Showing ${slice.length} of ${Math.min(worstMax,allSortedWorst.length)}</span></div>`;
+  html += loadMoreBarHtml('worst', slice.length, Math.min(worstMax, allSortedWorst.length));
   el.innerHTML=html;
   const hdrW = document.getElementById('hdr-worst');
   if(hdrW) hdrW.appendChild(screenshotBtn('Bottom 10 Pitchers'));
-  const btn=document.getElementById('worst-load-more');
-  if(btn) btn.addEventListener('click',()=>{worstShown+=10;renderWorstPage();});
-  const btnAll=document.getElementById('worst-show-all');
-  if(btnAll) btnAll.addEventListener('click',()=>{worstShown=allSortedWorst.length;renderWorstPage();});
   wirePlayTaps('worst');
+  wireLoadMore('worst',
+    ()=>{worstShown+=10;renderWorstPage();},
+    ()=>{worstShown=allSortedWorst.length;renderWorstPage();}
+  );
 }
 
 function renderWorst(all){
@@ -3349,7 +3606,7 @@ function renderTeamPage(){
   // Centered double-size tappable team pill
   const c = TEAM_COLORS[selectedTeam] || ['#3d3828','#d6cfc0'];
   const triggerRow = `<div class="team-card-trigger-row">
-    <button class="team-trigger-pill" style="background:${c[0]};color:${c[1]};" onclick="openTeamSelector()" aria-label="Select team">
+    <button class="team-trigger-pill" style="background:${c[0]};color:${c[1]};" data-trigger-mode="team" aria-label="Select team">
       ${san(selectedTeam)}<span class="team-trigger-chevron">▾</span>
     </button>
   </div>`;
@@ -3358,6 +3615,7 @@ function renderTeamPage(){
     el.innerHTML=`${sectionHeaderRow(screenshotTitle,'cardinals')}${triggerRow}<div class="no-data">No ${san(nickname)} data for this date</div>`;
     const hdrC = document.getElementById('hdr-cardinals');
     if(hdrC) hdrC.appendChild(screenshotBtn(screenshotTitle));
+    wireTriggerPills(el);
     return;
   }
   const slice=allSortedTeam.slice(0,teamShown);
@@ -3365,47 +3623,25 @@ function renderTeamPage(){
   slice.forEach((p,i)=>{
     const gi=p.gi,mu=muStr(gi,p.team);
     if(p.type==='batter'){
-      let stInner='';
-      stInner+=pill(`${p.h}/${p.ab}`,'H/AB',p.h>=3?'hi':p.h===0?'dim':'');
-      stInner+=pill(p.r,  'R',   p.r>0?'med':'dim');
-      stInner+=pill(p.dbl,'2B',  p.dbl>0?'med':'dim');
-      stInner+=pill(p.trp,'3B',  p.trp>0?'hi':'dim');
-      stInner+=pill(p.hr, 'HR',  p.hr>0?'hi':'dim');
-      stInner+=pill(p.rbi,'RBI', p.rbi>0?'med':'dim');
-      stInner+=pill(p.sb, 'SB',  p.sb>0?'med':'dim');
-      stInner+=pill(p.hbp,'HBP', p.hbp>0?'med':'dim');
-      stInner+=pill(p.bb, 'BB',  p.bb>0?'med':'dim');
-      stInner+=pill(p.k,  'K',   p.k>=3?'lo':p.k>=2?'med':'dim');
-      const cHasPlays=p.plays?.length>0;
-      const cPlaysAttr=cHasPlays?` data-plays="${b64Encode(JSON.stringify(p.plays))}" data-player-name="${san(p.name)}"`:''
-      html+=`<div class="rank-card${cHasPlays?' has-plays':''}"${cPlaysAttr} style="animation-delay:${Math.min(i,9)*.04}s">
+      const cPlaysAttr=` data-game-pk="${p.gamePk||''}" data-player-id="${p.mlbId||''}" data-player-name="${san(p.name)}"`;
+      html+=`<div class="rank-card has-plays"${cPlaysAttr} style="${animDelay(i)}">
         <div class="card-top">
           <div class="rank-num">${i+1}</div>
           <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
-          <div class="card-top-right">${playerBadges(p.name, p.mlbId)}${camIcon(cHasPlays)}<div class="team-badge" style="${teamStyle(p.team)}">${san(p.team)}</div></div>
+          <div class="card-top-right">${playerBadges(p.name, p.mlbId)}${camIcon(true)}<div class="team-badge" style="${teamStyle(p.team)}">${san(p.team)}</div></div>
         </div>
         <div class="card-meta">${san(p.pos)}${DOT}${slotLabel(p.slot)}${DOT}${mu}</div>
-        <div class="stat-line${cHasPlays?' play-trigger':''}">${stInner}</div>
+        ${batterStatLine(p, 'play-trigger')}
       </div>`;
     } else {
-      const cpHasPlays=p.plays?.length>0;
-      const cpPlaysAttr=cpHasPlays?` data-plays="${b64Encode(JSON.stringify(p.plays))}" data-player-name="${san(p.name)}" data-is-pitcher="1"`:''
-      html+=`<div class="rank-card pitcher-card${cpHasPlays?' has-plays':''}"${cpPlaysAttr} style="animation-delay:${Math.min(i,9)*.04}s">
-        <div class="card-top">
-          <div class="rank-num">${i+1}</div>
-          <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
-          <div class="card-top-right">${playerBadges(p.name, p.mlbId)}${camIcon(cpHasPlays)}<div class="team-badge" style="${teamStyle(p.team)}">${san(p.team)}</div></div>
-        </div>
-        <div class="card-meta">${san(p.isSP?'SP':'RP')}${DOT}${mu}</div>
-        ${pitchStatLine(p,p.isSP,cpHasPlays?'play-trigger':'')}
-        ${pitchBadges(p)}
-      </div>`;
+      p._metaStr = mu;
+      html += renderPitcherCard(p, i+1, {
+        extraBadgeHtml: `<div class="team-badge" style="${teamStyle(p.team)}">${san(p.team)}</div>`,
+        showPitchCount: p.isSP,
+      });
     }
   });
-  const remaining=allSortedTeam.length-teamShown;
-  html+=`<div class="load-more-bar">`;
-  if(remaining>0) html+=`<div class="load-more-btn-group"><button class="load-more-btn" id="team-load-more">Show next 10 ▾</button><button class="show-all-btn" id="team-show-all">Show all</button></div>`;
-  html+=`<span class="load-more-count">Showing ${slice.length} of ${allSortedTeam.length}</span></div>`;
+  html += loadMoreBarHtml('team', slice.length, allSortedTeam.length);
   el.innerHTML=html;
   const hdrC = document.getElementById('hdr-cardinals');
   if(hdrC) hdrC.appendChild(screenshotBtn(screenshotTitle));
@@ -3413,38 +3649,52 @@ function renderTeamPage(){
   if(triggerRowEl){
     triggerRowEl.appendChild(makeCsvBtn(exportTeamBattersCsv));
   }
-  const btn=document.getElementById('team-load-more');
-  if(btn) btn.addEventListener('click',()=>{teamShown+=10;renderTeamPage();});
-  const btnAll=document.getElementById('team-show-all');
-  if(btnAll) btnAll.addEventListener('click',()=>{teamShown=allSortedTeam.length;renderTeamPage();});
+  wireTriggerPills(el);
   wirePlayTaps('cardinals');
+  wireLoadMore('team',
+    ()=>{teamShown+=10;renderTeamPage();},
+    ()=>{teamShown=allSortedTeam.length;renderTeamPage();}
+  );
 }
 
 // ── Render scores ──────────────────────────────────────────────────────────
 function renderScores(games){
   const el=document.getElementById('scores');
   if(!games.length){el.innerHTML='<div class="no-data">No games found</div>';return;}
-  const isFinal=g=>['Final','Game Over'].some(x=>(g.gi.gs+g.gi.det).includes(x));
-  const isLive =g=>['Live','In Progress'].some(x=>(g.gi.gs+g.gi.det).includes(x));
+  // isOther: explicitly PPD/cancelled from the otherOnly bucket
+  // isSuspended: suspended game that went through the boxscore path (has real score + inning)
+  const isOtherGame = g => !!(g.gi.isOther) || !!(g.gi.isSuspended) ||
+    ['Postponed','Cancelled'].some(k=>(g.gi.det||'').includes(k));
+  const isFinal=g=>!isOtherGame(g)&&['Final','Game Over'].some(x=>(g.gi.gs+g.gi.det).includes(x));
+  const isLive =g=>!isOtherGame(g)&&['Live','In Progress'].some(x=>(g.gi.gs+g.gi.det).includes(x));
+  const other=games.filter(isOtherGame);
   const final=games.filter(isFinal),live=games.filter(isLive);
-  const sched=games.filter(g=>!isFinal(g)&&!isLive(g));
+  const sched=games.filter(g=>!isFinal(g)&&!isLive(g)&&!isOtherGame(g));
   let html='';
   if(live.length){html+='<div class="section-label">Live</div>';live.forEach((g,i)=>html+=gCard(g,'live',i));}
   if(sched.length){html+='<div class="section-label">Scheduled<span class="std-day-label"> (all games CDT)</span></div>';sched.forEach((g,i)=>html+=gCard(g,'sched',i));}
   if(final.length){html+='<div class="section-label">Final</div>';final.forEach((g,i)=>html+=gCard(g,'final',i));}
+  if(other.length){html+='<div class="section-label">Other</div>';other.forEach((g,i)=>html+=gCard(g,'other',i));}
   el.innerHTML=html||'<div class="no-data">No games</div>';
 }
 
 function gCard(g,type,i){
   const gi=g.gi;
-  const aw=type==='final'&&gi.awayR>gi.homeR, hw=type==='final'&&gi.homeR>gi.awayR;
-  const sc=type==='final'?'s-final':type==='live'?'s-live':'s-sched';
-  const st=type==='final'?'FINAL':type==='live'?'● LIVE':'SCHEDULED';
+  const isOther = type==='other';
+  const isPpd   = isOther && !gi.isSuspended;  // postponed/cancelled — no score
+  const isSusp  = isOther && !!gi.isSuspended;  // suspended — has real score + inning
+  const aw=!isOther&&gi.awayR>gi.homeR, hw=!isOther&&gi.homeR>gi.awayR;
+  // For suspended, winner highlighting by score at suspension
+  const suspAw = isSusp && gi.awayR!=null && gi.homeR!=null && gi.awayR>gi.homeR;
+  const suspHw = isSusp && gi.awayR!=null && gi.homeR!=null && gi.homeR>gi.awayR;
+  const sc=type==='final'?'s-final':type==='live'?'s-live':isOther?'s-ppd':'s-sched';
+  const st=type==='final'?'FINAL':type==='live'?'● LIVE':isPpd?'PPD':'SUSP';
   let inn='';
   if(type==='live'&&gi.inning) inn=`<span class="g-inning">${gi.top?'TOP':'BOT'} ${ordinal(gi.inning)} · ${outsStr(gi.outs??0)}</span>`;
   if(type==='sched'&&gi.startTime) inn=`<span class="g-inning">${san(gi.startTime)}</span>`;
-  const awayScore = type==='sched'?'':( gi.awayR??'–');
-  const homeScore = type==='sched'?'':(gi.homeR??'–');
+  if(isSusp&&gi.inning) inn=`<span class="g-inning g-susp-inn">${ordinal(gi.inning)}</span>`;
+  const awayScore = (type==='sched'||isPpd) ? '' : (gi.awayR??'–');
+  const homeScore = (type==='sched'||isPpd) ? '' : (gi.homeR??'–');
   const fmtPitcher = raw => {
     if(!raw) return '';
     const [name, stats] = raw.split('|');
@@ -3455,26 +3705,34 @@ function gCard(g,type,i){
   const homePitcher = type==='sched' ? fmtPitcher(gi.homePitcher) : '';
   const awayPill = `<div class="g-team-pill" style="${teamStyle(gi.awayA)}"><div class="g-abbr">${san(gi.awayA)}</div>${gi.awayW!==null&&gi.awayL!==null?`<span class="g-rec">${gi.awayW}-${gi.awayL}</span>`:''}</div>`;
   const homePill = `<div class="g-team-pill" style="${teamStyle(gi.homeA)}"><div class="g-abbr">${san(gi.homeA)}</div>${gi.homeW!==null&&gi.homeL!==null?`<span class="g-rec">${gi.homeW}-${gi.homeL}</span>`:''}</div>`;
-  const dateParts = selectedDate.split('-'); // YYYY-MM-DD
-  const savantDate = `${parseInt(dateParts[1])}/${parseInt(dateParts[2])}/${dateParts[0]}`; // M/D/YYYY
-  const savantUrl = sanitizeUrl(gi.gamePk
-    ? type === 'sched'
-      ? `https://baseballsavant.mlb.com/preview?game_pk=${gi.gamePk}&game_date=${savantDate}&date=${savantDate}`
-      : `https://baseballsavant.mlb.com/gamefeed?date=${selectedDate.replace(/-/g,'/')}&gamePk=${gi.gamePk}&chartType=pitch&legendType=pitchName&playerType=pitcher&inning=&count=&pitchHand=&batSide=&descFilter=&ptFilter=&resultFilter=&hf=boxScore&sportId=1&liveAb=#${gi.gamePk}`
-    : 'https://baseballsavant.mlb.com/scoreboard');
-  return `<div class="game-card" style="animation-delay:${i*.04}s;cursor:pointer"
-    onclick="window.open('${savantUrl}','_blank')">
+  const dateParts = selectedDate.split('-');
+  const savantDate = `${parseInt(dateParts[1])}/${parseInt(dateParts[2])}/${dateParts[0]}`;
+  // PPD: no link. Suspended: link to Savant box (game was played). Others: normal.
+  const savantUrl = (isPpd) ? null : (gi.gamePk
+    ? sanitizeUrl(type === 'sched'
+        ? `https://baseballsavant.mlb.com/preview?game_pk=${gi.gamePk}&game_date=${savantDate}&date=${savantDate}`
+        : `https://baseballsavant.mlb.com/gamefeed?date=${selectedDate.replace(/-/g,'/')}&gamePk=${gi.gamePk}&chartType=pitch&legendType=pitchName&playerType=pitcher&inning=&count=&pitchHand=&batSide=&descFilter=&ptFilter=&resultFilter=&hf=boxScore&sportId=1&liveAb=#${gi.gamePk}`)
+    : null);
+  // PPD score slot — dim "PPD" label in place of score
+  const ppdLabel = `<div class="g-score g-ppd-label">PPD</div>`;
+  const awayScoreEl = isPpd ? ppdLabel : `<div class="g-score ${(aw||suspAw)?'winning':(hw||suspHw)?'losing':''}">${awayScore}</div>`;
+  const homeScoreEl = isPpd ? ppdLabel : `<div class="g-score ${(hw||suspHw)?'winning':(aw||suspAw)?'losing':''}">${homeScore}</div>`;
+  return `<div class="game-card" style="animation-delay:${i*.04}s;${isPpd?'opacity:0.6;':''}${savantUrl?'cursor:pointer;':''}"
+    ${savantUrl?`onclick="window.open('${savantUrl}','_blank')"`:''}>
     <div class="game-header"><span class="${sc}">${st}</span>${inn}</div>
     <div class="game-teams">
-      <div class="game-row">${awayPill}${awayPitcher}<div class="g-score ${aw?'winning':hw?'losing':''}">${awayScore}</div></div>
-      <div class="game-row">${homePill}${homePitcher}<div class="g-score ${hw?'winning':aw?'losing':''}">${homeScore}</div></div>
+      <div class="game-row">${awayPill}${awayPitcher}${awayScoreEl}</div>
+      <div class="game-row">${homePill}${homePitcher}${homeScoreEl}</div>
     </div>
   </div>`;
 }
 
 // ── Standings ──────────────────────────────────────────────────────────────
-// Team games played map — keyed by abbreviation, populated from standings data
-// Used by Hottest Season tab for per-player PA qualification threshold
+// teamGamesMap: keyed by team abbreviation → total games played (W+L).
+// Populated inside renderStandings() from live standings data.
+// Consumed by processHottestRange / processColdestRange to compute the season-tab
+// PA qualification threshold (teamGames × 2.5). Must be populated before
+// fetchAndRenderBoth fires its season range — standingsPromise ensures ordering.
 let teamGamesMap = {};
 
 const fetchStandings = async (sig) => {
@@ -3659,7 +3917,7 @@ async function takeScreenshot(title, cardsHtml, iosTab, sourceBtn){
   try {
     const canvas = await html2canvas(target, {
       backgroundColor: '#1c1a17',
-      scale: Math.min(window.devicePixelRatio || 2, 3),
+      scale: Math.max(2, Math.min(window.devicePixelRatio || 2, 3)),
       scrollX: 9999,
       scrollY: 0,
       width: screenW,
@@ -3830,13 +4088,26 @@ function sectionHeaderRow(labelText, pageId){
 }
 
 // ── Hottest Hitters (rolling 14-day window) ───────────────────────────────
-// ── Hottest Hitters (multi-range: 14 days, 30 days, Season) ──────────────
-const HOTTEST_RANGES = [
+// ── Shared range configuration — used by Hottest, Coldest, and Farm Trends ──
+// Single source of truth for the four range tabs.
+const RANGE_CONFIGS = [
   { key: '7d',     label: '7 Days',  days: 7   },
   { key: '14d',    label: '14 Days', days: 14  },
   { key: '30d',    label: '30 Days', days: 30  },
   { key: 'season', label: 'Season',  days: null },
 ];
+// Returns the MLB season start date string for a given year.
+// Update this each season (currently set for 2026).
+const SEASON_START_MMDD = '03-20';
+const seasonStartDate = (yr) => `${yr}-${SEASON_START_MMDD}`;
+
+// PA minimums for qualifying-player logic (Hottest/Coldest) and Farm Trends display.
+const RANGE_PA_MIN = { '7d': 10, '14d': 20, '30d': 50, 'season': null };
+
+// Convenience aliases so existing code that still references HOTTEST_RANGES / FARM_RANGES
+// continues to work without a name change throughout.
+const HOTTEST_RANGES = RANGE_CONFIGS;
+const FARM_RANGES    = RANGE_CONFIGS;
 // Per-range cached state
 const hottestData = {
   '7d':     { sorted: [], leaders: {}, shown: 10, loaded: false },
@@ -3882,16 +4153,23 @@ function calcCBR(s){
   return (((woba - LG_WOBA) / WOBA_SCALE) + LG_R_PER_PA) * wPA;
 }
 
-function fmtAvg(h, ab){ if(!ab) return '.000'; return '.'+String(Math.round((h/ab)*1000)).padStart(3,'0'); }
-function fmtObp(h, bb, hbp, ab, sf){
-  const n=h+bb+hbp, d=ab+bb+hbp+(sf||0);
-  if(!d) return '.000';
-  return '.'+String(Math.round((n/d)*1000)).padStart(3,'0');
-}
-function fmtSlg(h, dbl, trp, hr, ab){
-  if(!ab) return '.000';
-  const tb=h+dbl+(trp*2)+(hr*3);
-  return '.'+String(Math.round((tb/ab)*1000)).padStart(3,'0');
+// Compute raw wOBA numerator/denominator ratio from a short-form stat object.
+// Accepts the same short field names used in batter objects (h, ab, bb, hbp, sf, dbl, trp, hr).
+// Used by CSV exports — keeps wOBA calculation in one place alongside calcCBR.
+function computeWoba(b){
+  const h   = b.h   || 0;
+  const dbl = b.dbl || 0;
+  const trp = b.trp || 0;
+  const hr  = b.hr  || 0;
+  const bb  = b.bb  || 0;
+  const hbp = b.hbp || 0;
+  const sf  = b.sf  || 0;
+  const ab  = b.ab  || 0;
+  const sing = h - dbl - trp - hr;
+  const denom = ab + bb + sf + hbp;
+  return denom > 0
+    ? (W_BB*bb + W_HBP*hbp + W_1B*sing + W_2B*dbl + W_3B*trp + W_HR*hr) / denom
+    : 0;
 }
 function fmtOps(h, bb, hbp, ab, sf, dbl, trp, hr){
   const obp=( (h+bb+hbp) / Math.max(ab+bb+hbp+(sf||0),1) );
@@ -3911,12 +4189,17 @@ async function fetchRangeData(key, endDate, sig){
   const yr  = end.getFullYear();
   let startYMD;
   if(cfg.days === null){
-    startYMD = `${yr}-03-20`;
+    startYMD = seasonStartDate(yr);
   } else {
     const start = new Date(end);
     start.setDate(start.getDate() - cfg.days);
     startYMD = toYMD(start);
   }
+  // sortStat=plateAppearances returns the highest-PA players first, which is a
+  // reasonable set but not the final order. CBR re-sorting happens client-side
+  // in processHottestRange / processColdestRange. The server sort here is not
+  // relied upon for correctness — it acts as a rough pre-filter when the API
+  // returns fewer than limit=500 results due to the season being early.
   const url = `https://statsapi.mlb.com/api/v1/stats?stats=byDateRange&group=hitting&gameType=R` +
     `&startDate=${startYMD}&endDate=${endDate}&season=${yr}&limit=500&offset=0` +
     `&hydrate=person,team&sortStat=plateAppearances`;
@@ -3966,7 +4249,7 @@ function processHottestRange(key){
   const allPlayers = rangeCache[key];
   if(!allPlayers || !allPlayers.length) return;
 
-  const paMin = key==='7d' ? 10 : key==='14d' ? 20 : key==='30d' ? 50 : null;
+  const paMin = RANGE_PA_MIN[key];
   const qualifiedForLeaders = (p) => {
     if(key === 'season'){ const tg = teamGamesMap[p.team]||0; return tg>0 && p.pa>=tg*2.5; }
     return p.pa >= paMin;
@@ -4006,7 +4289,7 @@ function processColdestRange(key){
   const allPlayers = rangeCache[key];
   if(!allPlayers || !allPlayers.length) return;
 
-  const paMin = key==='7d' ? 10 : key==='14d' ? 20 : key==='30d' ? 50 : null;
+  const paMin = RANGE_PA_MIN[key];
   const qualified = (p) => {
     if(key === 'season'){ const tg = teamGamesMap[p.team]||0; return tg>0 && p.pa>=tg*2.5; }
     return p.pa >= paMin;
@@ -4105,8 +4388,13 @@ async function fetchAndRenderBoth(endDate, standingsPromise, sig, dailyData){
       console.error('Range season fetch error:', err);
       return; // don't cache on error
     }
-    // Cache past dates now that all ranges are fully loaded
+    // Cache past dates now that all ranges are fully loaded.
+    // Enforce FIFO eviction: drop the oldest entry if we've hit the cap.
     if(dailyData && !_dayCache.has(endDate)){
+      if(_dayCache.size >= _DAY_CACHE_MAX){
+        const oldestKey = _dayCache.keys().next().value;
+        _dayCache.delete(oldestKey);
+      }
       _dayCache.set(endDate, {
         ...dailyData,
         rangeCache: Object.assign({}, rangeCache),
@@ -4120,16 +4408,19 @@ async function fetchAndRenderBoth(endDate, standingsPromise, sig, dailyData){
   patchColdestBadges();
 }
 
-function patchHottestBadges(){
-  const d = hottestData[activeHottestRange];
-  if(!d.loaded) return;
-  const ids = d.sorted.map(p=>p.mlbId).filter(Boolean);
+// Shared badge patcher for Hottest and Coldest cards.
+// After Chadwick IDs are fetched, walks .rank-card elements in the named card
+// and replaces the .ext-badges span with fresh resolved links.
+// cardId: 'hottest' | 'coldest'
+// sortedPlayers: the data array for the active range (d.sorted)
+function patchRangeCardBadges(cardId, sortedPlayers){
+  if(!sortedPlayers || !sortedPlayers.length) return;
   fetchBrefIds().then(()=>{
-    document.querySelectorAll('#hottest .rank-card').forEach(card=>{
+    document.querySelectorAll(`#${cardId} .rank-card`).forEach(card=>{
       const nameEl = card.querySelector('.player-name');
       if(!nameEl) return;
       const currentName = nameEl.querySelector('.bref-link')?.textContent?.trim() || nameEl.textContent.trim();
-      const player = d.sorted.find(p=>p.name===currentName);
+      const player = sortedPlayers.find(p=>p.name===currentName);
       if(!player||!player.mlbId) return;
       const badgesEl = card.querySelector('.ext-badges');
       if(badgesEl){
@@ -4141,18 +4432,10 @@ function patchHottestBadges(){
   }).catch(()=>{});
 }
 
-function hottestRangeLabel(){
-  if(activeHottestRange==='7d')     return '7d';
-  if(activeHottestRange==='14d')    return '14d';
-  if(activeHottestRange==='30d')    return '30d';
-  return 'season';
-}
-
-function hottestScreenshotTitle(){
-  if(activeHottestRange==='7d')     return 'Top 10 Hitters · 7d';
-  if(activeHottestRange==='14d')    return 'Top 10 Hitters · 14d';
-  if(activeHottestRange==='30d')    return 'Top 10 Hitters · 30d';
-  return 'Top 10 Hitters · Season';
+function patchHottestBadges(){
+  const d = hottestData[activeHottestRange];
+  if(!d.loaded) return;
+  patchRangeCardBadges('hottest', d.sorted);
 }
 
 // ── Hottest CSV Export ─────────────────────────────────────────────────────
@@ -4183,37 +4466,26 @@ function exportHottestCsv(){
   ];
 
   const rows = all.map(p => {
-    const h   = p.h   || 0;
-    const dbl = p.dbl || 0;
-    const trp = p.trp || 0;
-    const hr  = p.hr  || 0;
-    const bb  = p.bb  || 0;
-    const hbp = p.hbp || 0;
-    const sf  = p.sf  || 0;
-    const ab  = p.ab  || 0;
-    const sing = h - dbl - trp - hr;
-    const denom = ab + bb + sf + hbp;
-    const wobaN = denom > 0
-      ? ((W_BB*bb + W_HBP*hbp + W_1B*sing + W_2B*dbl + W_3B*trp + W_HR*hr) / denom)
-      : 0;
+    const wobaN = computeWoba(p);
     const wobaStr = wobaN > 0 ? wobaN.toFixed(4) : '0.0000';
     const cbrStr = (p.score || 0).toFixed(4);
+    const sing = (p.h||0) - (p.dbl||0) - (p.trp||0) - (p.hr||0);
     return [
       p.csvRank,
       p.name,
       p.mlbId || '',
       p.team,
       p.g   || 0,
-      ab,
+      p.ab  || 0,
       p.pa  || 0,
-      h,
+      p.h   || 0,
       sing,
-      dbl,
-      trp,
-      hr,
-      bb,
-      hbp,
-      sf,
+      p.dbl || 0,
+      p.trp || 0,
+      p.hr  || 0,
+      p.bb  || 0,
+      p.hbp || 0,
+      p.sf  || 0,
       p.sb  || 0,
       p.cs  || 0,
       p.k   || 0,
@@ -4229,245 +4501,81 @@ function exportHottestCsv(){
   saveCsvString(csv, `daily-diamonds-hottest-${key}-${selectedDate || 'today'}.csv`);
 }
 
-function renderHottestPage(){
-  const el = document.getElementById('hottest');
-  const d  = hottestData[activeHottestRange];
+// ── Shared range page renderer ─────────────────────────────────────────────
+// Handles both Hottest and Coldest — they share the same structure with the
+// only differences being: sort direction, leader coloring, section title, and
+// whether a CSV export button is shown.
+// cfg: {
+//   cardId: 'hottest'|'coldest',
+//   data: hottestData|coldestData,
+//   activeRange: activeHottestRange|activeColdestRange,
+//   teamFilter: hottestTeamFilter|coldestTeamFilter,
+//   triggerMode: 'hottest'|'coldest',
+//   sectionTitle: string,
+//   rangeLabel: fn(),
+//   screenshotTitleFn: fn(),
+//   colorFn: (b, L, qualifies) => fn(val, stat) and fn(b) for K/OPS,
+//   onRangeChange: fn(key),
+//   csvBtn: boolean,
+// }
+function renderRangePage(cfg){
+  const { cardId, data, activeRange, teamFilter, triggerMode,
+          sectionTitle, rangeLabel, screenshotTitleFn,
+          colorFns, onRangeChange, csvBtn } = cfg;
+  const el = document.getElementById(cardId);
+  const d  = data[activeRange];
 
-  // Range selector HTML — always rendered at top
   const selectorHtml = `<div class="hottest-range-selector">` +
-    HOTTEST_RANGES.map((cfg,i) =>
-      `<button class="hottest-range-btn${activeHottestRange===cfg.key?' active':''}" data-range="${cfg.key}">${cfg.label}</button>` +
+    HOTTEST_RANGES.map((r,i) =>
+      `<button class="hottest-range-btn${activeRange===r.key?' active':''}" data-range="${r.key}">${r.label}</button>` +
       (i < HOTTEST_RANGES.length-1 ? `<span class="hottest-range-pipe">|</span>` : '')
     ).join('') +
   `</div>`;
 
-  // Team filter trigger pill — subtle when ALL, amber-bordered when team selected
-  const htc = hottestTeamFilter !== 'ALL' ? (TEAM_COLORS[hottestTeamFilter] || ['#3d3828','#d6cfc0']) : null;
-  const htPillStyle = htc
-    ? `background:${htc[0]};color:${htc[1]};`
+  const tc = teamFilter !== 'ALL' ? (TEAM_COLORS[teamFilter] || ['#3d3828','#d6cfc0']) : null;
+  const pillStyle = tc
+    ? `background:${tc[0]};color:${tc[1]};`
     : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const htPillLabel = hottestTeamFilter !== 'ALL' ? san(hottestTeamFilter) : 'ALL TEAMS';
+  const pillLabel = teamFilter !== 'ALL' ? san(teamFilter) : 'ALL TEAMS';
   const teamTriggerHtml = `<div class="hottest-team-trigger-row">
-    <button class="hottest-team-trigger-pill" style="${htPillStyle}" onclick="openHottestTeamSelector()" aria-label="Filter by team">
-      ${htPillLabel}<span class="team-trigger-chevron">▾</span>
+    <button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="${triggerMode}" aria-label="Filter by team">
+      ${pillLabel}<span class="team-trigger-chevron">▾</span>
     </button>
   </div>`;
 
+  const wireSel = () => wireRangeSelector(cardId, onRangeChange);
+
   if(!d.loaded){
     el.innerHTML = selectorHtml + teamTriggerHtml + '<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
-    wireHottestSelector();
-    return;
+    wireTriggerPills(el); wireSel(); return;
   }
-
   if(!d.sorted.length){
     el.innerHTML = selectorHtml + teamTriggerHtml + '<div class="no-data">No hitting data for this window</div>';
-    wireHottestSelector();
-    return;
+    wireTriggerPills(el); wireSel(); return;
   }
 
-  // Apply team filter — preserves original rank (index in d.sorted)
-  // filtered entries carry their original rank number
   const ranked = d.sorted.map((b, i) => ({ ...b, rank: i + 1 }));
-  const filtered = hottestTeamFilter === 'ALL'
-    ? ranked
-    : ranked.filter(b => b.team === hottestTeamFilter);
-
+  const filtered = teamFilter === 'ALL' ? ranked : ranked.filter(b => b.team === teamFilter);
   const displaySlice = filtered.slice(0, d.shown);
   const L = d.leaders;
 
-  const lc    = (val, stat) => (L[stat] !== undefined && val >= L[stat] && L[stat] > 0) ? 'hi' : '';
   const qualifies = (b) => {
-    if(activeHottestRange === 'season'){
+    if(activeRange === 'season'){
       const tg = teamGamesMap[b.team] || 0;
       return tg > 0 && b.pa >= tg * 2.5;
     }
-    return b.pa >= (L.paMin || 0);
+    return b.pa >= (L.paMin || L.hi?.paMin || 0);
   };
-  const lcK   = (b) => (L.k !== undefined && qualifies(b) && b.k <= L.k) ? 'hi' : '';
-  const lcOps = (b) => (L.ops !== undefined && qualifies(b) && b.opsRaw >= L.ops && L.ops > 0) ? 'hi' : '';
+
+  const { cc, ccK, ccOps } = colorFns(L, qualifies);
 
   let html = selectorHtml + teamTriggerHtml +
-    `<div class="section-header-row range-card-section-header" id="hdr-hottest">` +
-    `<div class="section-label">Top 10 Hitters<span class="std-day-label"> (${hottestRangeLabel()})</span></div>` +
+    `<div class="section-header-row range-card-section-header" id="hdr-${cardId}">` +
+    `<div class="section-label">${sectionTitle}<span class="std-day-label"> (${rangeLabel()})</span></div>` +
     `</div>`;
 
   displaySlice.forEach((b) => {
-    html += `<div class="rank-card" style="animation-delay:${Math.min(b.rank-1,9)*.04}s">
-      <div class="card-top">
-        <div class="rank-num">${b.rank}</div>
-        <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
-        <div class="card-top-right">${playerBadges(b.name, b.mlbId)}${camIcon(false)}<div class="team-badge" style="${teamStyle(b.team)}">${b.team}</div></div>
-      </div>
-      <div class="stat-line">` +
-        pill(b.g,   'G',   lc(b.g,   'g'))   +
-        pill(b.pa,  'PA',  lc(b.pa,  'pa'))  +
-        pill(b.r,   'R',   lc(b.r,   'r'))   +
-        pill(b.h,   'H',   lc(b.h,   'h'))   +
-        pill(b.dbl, '2B',  lc(b.dbl, 'dbl')) +
-        pill(b.trp, '3B',  lc(b.trp, 'trp')) +
-        pill(b.hr,  'HR',  lc(b.hr,  'hr'))  +
-        pill(b.rbi, 'RBI', lc(b.rbi, 'rbi')) +
-        pill(b.sb,  'SB',  lc(b.sb,  'sb'))  +
-        pill(b.bb,  'BB',  lc(b.bb,  'bb'))  +
-        pill(b.k,   'K',   lcK(b))            +
-        `<div style="width:0.35rem;flex-shrink:0;"></div>` +
-        pill(b.ops, 'OPS', lcOps(b))          +
-      `</div>
-    </div>`;
-  });
-
-  // Load-more: based on full filtered count
-  const filteredCap = filtered.length;
-  const remaining = filteredCap - displaySlice.length;
-  html += `<div class="load-more-bar">`;
-  if(remaining > 0) html += `<div class="load-more-btn-group"><button class="load-more-btn" id="hottest-load-more">Show next 10 ▾</button><button class="show-all-btn" id="hottest-show-all">Show all</button></div>`;
-  html += `<span class="load-more-count">Showing ${displaySlice.length} of ${filteredCap}</span></div>`;
-
-  el.innerHTML = html;
-  const hdrH = document.getElementById('hdr-hottest');
-  if(hdrH){
-    const grp = document.createElement('div');
-    grp.className = 'section-header-btn-group';
-    grp.appendChild(makeCsvBtn(exportHottestCsv));
-    grp.appendChild(screenshotBtn(hottestScreenshotTitle()));
-    hdrH.appendChild(grp);
-  }
-  const btn = document.getElementById('hottest-load-more');
-  if(btn) btn.addEventListener('click', ()=>{ d.shown+=10; renderHottestPage(); });
-  const btnAll = document.getElementById('hottest-show-all');
-  if(btnAll) btnAll.addEventListener('click', ()=>{ d.shown=filtered.length; renderHottestPage(); });
-  wireHottestSelector();
-}
-
-function wireHottestSelector(){
-  document.querySelectorAll('#hottest .hottest-range-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      const key = btn.dataset.range;
-      if(key === activeHottestRange) return;
-      activeHottestRange = key;
-      activeColdestRange = key;
-      renderHottestPage();
-      patchHottestBadges();
-      renderColdestPage();
-    });
-  });
-}
-
-// ── Coldest Hitters ────────────────────────────────────────────────────────
-const coldestData = {
-  '7d':     { sorted: [], leaders: {}, shown: 10, loaded: false },
-  '14d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
-  '30d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
-  'season': { sorted: [], leaders: {}, shown: 10, loaded: false },
-};
-let activeColdestRange = '7d';
-
-function patchColdestBadges(){
-  const d = coldestData[activeColdestRange];
-  if(!d.loaded) return;
-  const ids = d.sorted.map(p=>p.mlbId).filter(Boolean);
-  fetchBrefIds().then(()=>{
-    document.querySelectorAll('#coldest .rank-card').forEach(card=>{
-      const nameEl = card.querySelector('.player-name');
-      if(!nameEl) return;
-      const currentName = nameEl.querySelector('.bref-link')?.textContent?.trim() || nameEl.textContent.trim();
-      const player = d.sorted.find(p=>p.name===currentName);
-      if(!player||!player.mlbId) return;
-      const badgesEl = card.querySelector('.ext-badges');
-      if(badgesEl){
-        const fresh = document.createElement('span');
-        fresh.innerHTML = playerBadges(player.name, player.mlbId);
-        badgesEl.replaceWith(fresh.firstChild);
-      }
-    });
-  }).catch(()=>{});
-}
-
-function coldestRangeLabel(){
-  if(activeColdestRange==='7d')     return '7d';
-  if(activeColdestRange==='14d')    return '14d';
-  if(activeColdestRange==='30d')    return '30d';
-  return 'season';
-}
-
-function coldestScreenshotTitle(){
-  if(activeColdestRange==='7d')     return 'Bottom 10 Hitters · 7d';
-  if(activeColdestRange==='14d')    return 'Bottom 10 Hitters · 14d';
-  if(activeColdestRange==='30d')    return 'Bottom 10 Hitters · 30d';
-  return 'Bottom 10 Hitters · Season';
-}
-
-function renderColdestPage(){
-  const el = document.getElementById('coldest');
-  const d  = coldestData[activeColdestRange];
-
-  const selectorHtml = `<div class="hottest-range-selector">` +
-    HOTTEST_RANGES.map((cfg,i) =>
-      `<button class="hottest-range-btn${activeColdestRange===cfg.key?' active':''}" data-range="${cfg.key}">${cfg.label}</button>` +
-      (i < HOTTEST_RANGES.length-1 ? `<span class="hottest-range-pipe">|</span>` : '')
-    ).join('') +
-  `</div>`;
-
-  const ctc = coldestTeamFilter !== 'ALL' ? (TEAM_COLORS[coldestTeamFilter] || ['#3d3828','#d6cfc0']) : null;
-  const ctPillStyle = ctc
-    ? `background:${ctc[0]};color:${ctc[1]};`
-    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const ctPillLabel = coldestTeamFilter !== 'ALL' ? san(coldestTeamFilter) : 'ALL TEAMS';
-  const teamTriggerHtml = `<div class="hottest-team-trigger-row">
-    <button class="hottest-team-trigger-pill" style="${ctPillStyle}" onclick="openColdestTeamSelector()" aria-label="Filter by team">
-      ${ctPillLabel}<span class="team-trigger-chevron">▾</span>
-    </button>
-  </div>`;
-
-  if(!d.loaded){
-    el.innerHTML = selectorHtml + teamTriggerHtml + '<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
-    wireColdestSelector();
-    return;
-  }
-
-  if(!d.sorted.length){
-    el.innerHTML = selectorHtml + teamTriggerHtml + '<div class="no-data">No hitting data for this window</div>';
-    wireColdestSelector();
-    return;
-  }
-
-  const ranked = d.sorted.map((b, i) => ({ ...b, rank: i + 1 }));
-  const filtered = coldestTeamFilter === 'ALL'
-    ? ranked
-    : ranked.filter(b => b.team === coldestTeamFilter);
-
-  const displaySlice = filtered.slice(0, d.shown);
-  const L = d.leaders; // { hi, lo, paMin }
-
-  // Amber: highest in each stat (same as hottest)
-  const lcHi  = (val, stat) => (L.hi[stat] !== undefined && val >= L.hi[stat] && L.hi[stat] > 0) ? 'hi' : '';
-  const qualifies = (b) => {
-    if(activeColdestRange === 'season'){
-      const tg = teamGamesMap[b.team] || 0;
-      return tg > 0 && b.pa >= tg * 2.5;
-    }
-    return b.pa >= (L.paMin || 0);
-  };
-  const lcHiK   = (b) => (L.hi.k !== undefined && qualifies(b) && b.k <= L.hi.k) ? 'hi' : '';
-  const lcHiOps = (b) => (L.hi.ops !== undefined && qualifies(b) && b.opsRaw >= L.hi.ops && L.hi.ops > 0) ? 'hi' : '';
-
-  // Terracotta: lowest in each stat (worst)
-  const lcLo  = (val, stat) => (L.lo[stat] !== undefined && val <= L.lo[stat]) ? 'lo' : '';
-  const lcLoK   = (b) => (L.lo.k !== undefined && qualifies(b) && b.k >= L.lo.k) ? 'lo' : '';
-  const lcLoOps = (b) => (L.lo.ops !== undefined && qualifies(b) && b.opsRaw <= L.lo.ops) ? 'lo' : '';
-
-  // Combine: hi takes precedence over lo if both apply (edge case)
-  const cc = (val, stat) => lcHi(val, stat) || lcLo(val, stat);
-  const ccK   = (b) => lcHiK(b) || lcLoK(b);
-  const ccOps = (b) => lcHiOps(b) || lcLoOps(b);
-
-  let html = selectorHtml + teamTriggerHtml +
-    `<div class="section-header-row range-card-section-header" id="hdr-coldest">` +
-    `<div class="section-label">Bottom 10 Hitters<span class="std-day-label"> (${coldestRangeLabel()})</span></div>` +
-    `</div>`;
-
-  displaySlice.forEach((b) => {
-    html += `<div class="rank-card" style="animation-delay:${Math.min(b.rank-1,9)*.04}s">
+    html += `<div class="rank-card" style="${animDelay(b.rank-1)}">
       <div class="card-top">
         <div class="rank-num">${b.rank}</div>
         <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
@@ -4491,37 +4599,116 @@ function renderColdestPage(){
     </div>`;
   });
 
-  const filteredCap = filtered.length;
-  const remaining = filteredCap - displaySlice.length;
-  html += `<div class="load-more-bar">`;
-  if(remaining > 0) html += `<div class="load-more-btn-group"><button class="load-more-btn" id="coldest-load-more">Show next 10 ▾</button><button class="show-all-btn" id="coldest-show-all">Show all</button></div>`;
-  html += `<span class="load-more-count">Showing ${displaySlice.length} of ${filteredCap}</span></div>`;
-
+  html += loadMoreBarHtml(cardId, displaySlice.length, filtered.length);
   el.innerHTML = html;
-  const hdrC = document.getElementById('hdr-coldest');
-  if(hdrC) hdrC.appendChild(screenshotBtn(coldestScreenshotTitle()));
-  const btn = document.getElementById('coldest-load-more');
-  if(btn) btn.addEventListener('click', ()=>{ d.shown+=10; renderColdestPage(); });
-  const btnAll = document.getElementById('coldest-show-all');
-  if(btnAll) btnAll.addEventListener('click', ()=>{ d.shown=filtered.length; renderColdestPage(); });
-  wireColdestSelector();
+
+  const hdr = document.getElementById(`hdr-${cardId}`);
+  if(hdr){
+    const grp = document.createElement('div');
+    grp.className = 'section-header-btn-group';
+    if(csvBtn) grp.appendChild(makeCsvBtn(csvBtn));
+    grp.appendChild(screenshotBtn(screenshotTitleFn()));
+    hdr.appendChild(grp);
+  }
+  wireTriggerPills(el);
+  wireLoadMore(cardId,
+    ()=>{ d.shown+=10; cfg.renderFn(); },
+    ()=>{ d.shown=filtered.length; cfg.renderFn(); }
+  );
+  wireSel();
 }
 
-function wireColdestSelector(){
-  document.querySelectorAll('#coldest .hottest-range-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      const key = btn.dataset.range;
+function renderHottestPage(){
+  renderRangePage({
+    cardId: 'hottest',
+    data: hottestData,
+    activeRange: activeHottestRange,
+    teamFilter: hottestTeamFilter,
+    triggerMode: 'hottest',
+    sectionTitle: 'Top 10 Hitters',
+    rangeLabel: () => HOTTEST_RANGES.find(r=>r.key===activeHottestRange)?.key || activeHottestRange,
+    screenshotTitleFn: () => `Top 10 Hitters · ${HOTTEST_RANGES.find(r=>r.key===activeHottestRange)?.key || activeHottestRange}`,
+    colorFns: (L, qualifies) => {
+      const lc    = (val, stat) => (L[stat] !== undefined && val >= L[stat] && L[stat] > 0) ? 'hi' : '';
+      const lcK   = (b) => (L.k !== undefined && qualifies(b) && b.k <= L.k) ? 'hi' : '';
+      const lcOps = (b) => (L.ops !== undefined && qualifies(b) && b.opsRaw >= L.ops && L.ops > 0) ? 'hi' : '';
+      return { cc: lc, ccK: lcK, ccOps: lcOps };
+    },
+    onRangeChange: key => {
+      if(key === activeHottestRange) return;
+      activeHottestRange = key;
+      activeColdestRange = key;
+      renderHottestPage();
+      patchHottestBadges();
+      renderColdestPage();
+    },
+    csvBtn: exportHottestCsv,
+    renderFn: renderHottestPage,
+  });
+}
+
+function renderColdestPage(){
+  renderRangePage({
+    cardId: 'coldest',
+    data: coldestData,
+    activeRange: activeColdestRange,
+    teamFilter: coldestTeamFilter,
+    triggerMode: 'coldest',
+    sectionTitle: 'Bottom 10 Hitters',
+    rangeLabel: () => HOTTEST_RANGES.find(r=>r.key===activeColdestRange)?.key || activeColdestRange,
+    screenshotTitleFn: () => `Bottom 10 Hitters · ${HOTTEST_RANGES.find(r=>r.key===activeColdestRange)?.key || activeColdestRange}`,
+    colorFns: (L, qualifies) => {
+      const lcHi  = (val, stat) => (L.hi?.[stat] !== undefined && val >= L.hi[stat] && L.hi[stat] > 0) ? 'hi' : '';
+      const lcLo  = (val, stat) => (L.lo?.[stat] !== undefined && val <= L.lo[stat]) ? 'lo' : '';
+      const lcHiK = (b) => (L.hi?.k !== undefined && qualifies(b) && b.k <= L.hi.k) ? 'hi' : '';
+      const lcLoK = (b) => (L.lo?.k !== undefined && qualifies(b) && b.k >= L.lo.k) ? 'lo' : '';
+      const lcHiOps = (b) => (L.hi?.ops !== undefined && qualifies(b) && b.opsRaw >= L.hi.ops && L.hi.ops > 0) ? 'hi' : '';
+      const lcLoOps = (b) => (L.lo?.ops !== undefined && qualifies(b) && b.opsRaw <= L.lo.ops) ? 'lo' : '';
+      return {
+        cc:    (val, stat) => lcHi(val, stat) || lcLo(val, stat),
+        ccK:   (b) => lcHiK(b) || lcLoK(b),
+        ccOps: (b) => lcHiOps(b) || lcLoOps(b),
+      };
+    },
+    onRangeChange: key => {
       if(key === activeColdestRange) return;
       activeColdestRange = key;
       activeHottestRange = key;
       renderColdestPage();
       patchColdestBadges();
       renderHottestPage();
-    });
+    },
+    csvBtn: null,
+    renderFn: renderColdestPage,
   });
 }
 
-// ── HitRanks ───────────────────────────────────────────────────────────────
+// Remove now-unused standalone range-label and screenshot-title helpers.
+// Their logic now lives inline in the renderRangePage config objects above.
+
+// Shared range-selector wiring — used by renderRangePage and Farm Trends controls.
+// cardId: DOM id of the card container ('hottest' | 'coldest' | 'farmtrends')
+// onSelect(key): called when a new range button is tapped
+function wireRangeSelector(cardId, onSelect){
+  document.querySelectorAll(`#${cardId} .hottest-range-btn`).forEach(btn=>{
+    btn.addEventListener('click', ()=>{ onSelect(btn.dataset.range); });
+  });
+}
+
+// ── Coldest Hitters data ───────────────────────────────────────────────────
+const coldestData = {
+  '7d':     { sorted: [], leaders: {}, shown: 10, loaded: false },
+  '14d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
+  '30d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
+  'season': { sorted: [], leaders: {}, shown: 10, loaded: false },
+};
+let activeColdestRange = '7d';
+
+function patchColdestBadges(){
+  const d = coldestData[activeColdestRange];
+  if(!d.loaded) return;
+  patchRangeCardBadges('coldest', d.sorted);
+}
 
 // Column geometry — module-scope so both renderHitRanksPage and doHitRanksScreenshot can use them
 const HITRANKS_COL_W  = 44; // px, uniform for all data columns
@@ -4544,11 +4731,29 @@ const HITRANKS_COLS = [
   { key:'chase',    label:'Chase%',     group:'sc',   rankDir:-1 },
 ];
 
-// Fetch Savant custom leaderboard CSV (session-cached)
+const STATCAST_CACHE_KEY = 'dd_statcast_leaderboard_v1';
+const STATCAST_TTL_MS    = 6 * 60 * 60 * 1000; // 6 hours — leaderboard updates daily
+
+// Fetch Savant custom leaderboard CSV (session-cached in memory; also persisted
+// to ddStore with a 6-hour TTL so cold PWA launches skip the network fetch)
 async function fetchStatcastLeaderboard(){
   if(hitRankStatcastCache !== null) return hitRankStatcastCache;
+
+  // Check ddStore cache first
+  try {
+    const raw = ddStore.getItem(STATCAST_CACHE_KEY);
+    if(raw){
+      const { ts, payload } = JSON.parse(raw);
+      if(Date.now() - ts < STATCAST_TTL_MS){
+        hitRankStatcastCache = payload;
+        return hitRankStatcastCache;
+      }
+    }
+  } catch(e){}
+
   const year = new Date().getFullYear();
-  const selections = 'pa,bb_percent,xwoba,avg_best_speed,avg_hyper_speed,hard_hit_percent,whiff_percent,k_percent,oz_swing_percent,iz_contact_percent,exit_velocity_avg,launch_angle_avg,barrel_batted_rate,groundballs_percent,flyballs_percent,popups_percent,linedrives_percent,pull_percent,straightaway_percent,opposite_percent,sweet_spot_percent,xba,xslg,xobp,xiso,xbacon';
+  // Request only the 9 fields used by HitRanks — was 25 fields, 16 were parsed and discarded.
+  const selections = 'pa,bb_percent,xwoba,avg_hyper_speed,hard_hit_percent,whiff_percent,oz_swing_percent,sweet_spot_percent,launch_angle_avg';
   const url = `https://baseballsavant.mlb.com/leaderboard/custom?year=${year}&type=batter&filter=&min=1&selections=${selections}&csv=true`;
   try{
     const res = await fetchWithTimeout(url, 15000);
@@ -4608,6 +4813,13 @@ async function fetchStatcastLeaderboard(){
       chase:   rankStat('chase', -1),
     };
     hitRankStatcastCache = { rows, ranks };
+    // Persist to ddStore so the next cold launch skips this fetch
+    try {
+      ddStore.setItem(STATCAST_CACHE_KEY, JSON.stringify({
+        ts: Date.now(),
+        payload: hitRankStatcastCache,
+      }));
+    } catch(e){} // QuotaExceeded — graceful degradation, in-memory cache still works
     return hitRankStatcastCache;
   } catch(e){
     hitRankStatcastCache = {};
@@ -4713,7 +4925,7 @@ async function doHitRanksScreenshot(){
 
     const canvas = await html2canvas(target, {
       backgroundColor: '#1c1a17',
-      scale: Math.min(window.devicePixelRatio || 2, 3),
+      scale: Math.max(2, Math.min(window.devicePixelRatio || 2, 3)),
       scrollX: 9999,
       scrollY: 0,
       width: fullW,
@@ -4735,6 +4947,21 @@ async function doHitRanksScreenshot(){
 }
 
 
+// Factory that returns a rankBadgeHtml function pre-bound to a specific logMax.
+// Extracted from renderHitRanksPage so it is not recreated on every render call.
+// The screenshot function has its own inline intensity computation because it
+// reads ranks back from DOM text nodes and needs explicit inline styles for
+// html2canvas — it cannot share this CSS-class-based version.
+function makeRankBadgeFn(logMax){
+  return function rankBadgeHtml(rank){
+    if(rank === null) return `<td class="hr-dash">—</td>`;
+    const intensity = Math.max(0, 0.85 * (1 - Math.log(rank) / logMax));
+    const bgColor   = `rgba(240,232,208,${intensity.toFixed(3)})`; // --highlight
+    const textColor = intensity > 0.40 ? '#3d3420' : '#c0b8a8';   // dark on bright, chalk2 on dim
+    return `<span class="hr-badge" style="background:${bgColor};color:${textColor}">${rank}</span>`;
+  };
+}
+
 function renderHitRanksPage(){
   const el = document.getElementById('hitranks');
 
@@ -4745,7 +4972,7 @@ function renderHitRanksPage(){
     : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
   const pillLabel = hitRanksTeam ? san(hitRanksTeam) : 'Select Team';
   const triggerHtml = `<div class="hottest-team-trigger-row">
-    <button class="hottest-team-trigger-pill" style="${pillStyle}" onclick="openHitRanksTeamSelector()" aria-label="Filter by team">
+    <button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="hitranks" aria-label="Filter by team">
       ${pillLabel}<span class="team-trigger-chevron">▾</span>
     </button>
   </div>`;
@@ -4760,6 +4987,7 @@ function renderHitRanksPage(){
 
   if(!hitRanksTeam){
     el.innerHTML = headerHtml + triggerHtml + '<div class="no-data">Select a team to view rankings</div>';
+    wireTriggerPills(el);
     return;
   }
 
@@ -4767,6 +4995,7 @@ function renderHitRanksPage(){
   const seasonPool = rangeCache['season'];
   if(!seasonPool){
     el.innerHTML = headerHtml + triggerHtml + '<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>';
+    wireTriggerPills(el);
     return;
   }
 
@@ -4778,6 +5007,7 @@ function renderHitRanksPage(){
 
   if(!teamPlayers.length){
     el.innerHTML = headerHtml + triggerHtml + `<div class="no-data">No ${san(nickname)} batters meet the PA minimum (${Math.round(minPA)})</div>`;
+    wireTriggerPills(el);
     return;
   }
 
@@ -4831,15 +5061,8 @@ function renderHitRanksPage(){
     : (hottestData['season']?.sorted?.length || 450);
   const logMax = Math.log(poolSize);
 
-  // Returns inline style for a rank badge
-  // intensity = 0.85 * (1 - log(rank)/log(poolSize)), logarithmic curve
-  function rankBadgeHtml(rank){
-    if(rank === null) return `<td class="hr-dash">—</td>`;
-    const intensity = Math.max(0, 0.85 * (1 - Math.log(rank) / logMax));
-    const bgColor = `rgba(240,232,208,${intensity.toFixed(3)})`; // --highlight #f0e8d0
-    const textColor = intensity > 0.40 ? '#3d3420' : '#c0b8a8'; // dark on bright (top ~25), chalk2 on dim
-    return `<span class="hr-badge" style="background:${bgColor};color:${textColor}">${rank}</span>`;
-  }
+  // Build the badge renderer for this render pass (binds logMax)
+  const rankBadgeHtml = makeRankBadgeFn(logMax);
 
   // Build data rows
   let tbodyHtml = '';
@@ -4878,6 +5101,8 @@ function renderHitRanksPage(){
     if(stickyTd) stickyTd.style.background = i % 2 === 0 ? 'var(--surface)' : 'var(--surface2)';
   });
 
+  wireTriggerPills(el);
+
   // Wire screenshot button
   const scBtn = document.getElementById('hitranks-screenshot-btn');
   if(scBtn) scBtn.addEventListener('click', doHitRanksScreenshot);
@@ -4904,18 +5129,26 @@ function renderHitRanksPage(){
 }
 
 // ── Main loader ────────────────────────────────────────────────────────────
-let isLoading = false; // guard against concurrent loads
+// Concurrency is handled by two mechanisms that work together:
+//   1. debouncedLoadDay() — collapses rapid date-nav taps to a single call (400ms)
+//   2. _navController (AbortController) — aborts all in-flight fetches the moment a
+//      new loadDay() call starts, so the old load never renders stale data.
+// A simple isLoading boolean was removed because it blocked the abort mechanism:
+// when a load was in flight and the user changed dates, loadDay() would return early
+// instead of aborting the old load and starting fresh on the new date.
 let _navController = null; // AbortController for current navigation — aborted on next loadDay call
 
-// Date-keyed cache for past dates (today is never cached — data is live)
-// Stores: { allB, allP, allG, standingsData } per date string
+// Date-keyed cache for past dates (today is never cached — data is live).
+// Stores: { allB, allP, allG, standingsData, rangeCache, hottestData, coldestData }
+// Memory note: each entry contains deep copies of 4 range arrays (up to 500 players each).
+// Eviction: capped at _DAY_CACHE_MAX entries (FIFO). The oldest date is dropped when
+// a new entry would exceed the limit. 7 entries covers a full week of browsing.
 const _dayCache = new Map();
+const _DAY_CACHE_MAX = 7;
 
 async function loadDay(){
-  if(isLoading) return;
-  isLoading = true;
   const date = selectedDate;
-  if(!date){ isLoading=false; return; }
+  if(!date) return;
 
   // Abort any in-flight requests from the previous navigation
   if(_navController) _navController.abort();
@@ -4951,7 +5184,6 @@ async function loadDay(){
     renderHottestPage();
     renderColdestPage();
     renderHitRanksPage();
-    isLoading = false;
     return;
   }
 
@@ -4974,11 +5206,15 @@ async function loadDay(){
       coldestData[k].loaded = false;
     });
   }
-  // Always reset daily-scoped prospect data (date-dependent)
-  _prospectsLoaded = false;
-  _prospectsDate   = null;
-  _prospectsData   = [];
-  prospectsShown   = 10;
+  // Prospects are date-scoped — only reset when the date actually changes.
+  // PTR on the same date preserves already-loaded prospect data (same behaviour
+  // as Hottest/Coldest). Farm Trends cache is never cleared by loadDay at all.
+  if(dateChanged){
+    _prospectsLoaded = false;
+    _prospectsDate   = null;
+    _prospectsData   = [];
+    prospectsShown   = 10;
+  }
   // Farm Trends cache NEVER cleared by loadDay — only by team selector changes
   // or the "Download All Teams" action. dateChanged has no effect on it.
   ['batting','pitching','relief','worst','hottest','scores','standings'].forEach(id=>{
@@ -5008,26 +5244,80 @@ async function loadDay(){
       if(selectedTeam){
         document.getElementById('cardinals').innerHTML=`<div class="no-data">${msg}</div>`;
       }
-      isLoading=false; return;
+      return;
     }
+    // Postponed/cancelled games are excluded from playable — they never happened on this date.
+    // Suspended games ARE treated as playable — they started on this date and have a real score.
+    // The MLB API detailedState may be "Suspended (Rain)", "Game Suspended", etc.
+    const isCancelled  = g => ['Postponed','Cancelled'].some(k => (g.status?.detailedState||'').includes(k));
+    const isSuspended  = g => (g.status?.detailedState||'').includes('Suspended');
+
     const playable=sched.filter(g=>{
+      if(isCancelled(g)) return false;
+      // Suspended games are playable — they have a real linescore to display
+      if(isSuspended(g)) return true;
       const s=g.status?.abstractGameState||'',d=g.status?.detailedState||'';
       return['Final','Live','In Progress','Game Over'].some(x=>s.includes(x)||d.includes(x));
     });
     const pPks=new Set(playable.map(g=>g.gamePk));
-    const schedGames=sched.filter(g=>!pPks.has(g.gamePk));
+    // Postponed/cancelled games get their own bucket — excluded from schedGames
+    const otherGames=sched.filter(g=>isCancelled(g));
+    const otherPks=new Set(otherGames.map(g=>g.gamePk));
+    const schedGames=sched.filter(g=>!pPks.has(g.gamePk)&&!otherPks.has(g.gamePk));
 
-    // Collect all unique pitcher IDs to fetch in parallel
+    // Collect all unique pitcher IDs and fetch stats in a single bulk request.
+    // MLB Stats API supports comma-separated personIds: people?personIds=id1,id2,...
     const pitcherIds=new Set();
     schedGames.forEach(g=>{
       if(g.teams?.away?.probablePitcher?.id) pitcherIds.add(g.teams.away.probablePitcher.id);
       if(g.teams?.home?.probablePitcher?.id) pitcherIds.add(g.teams.home.probablePitcher.id);
     });
     const statsMap={};
-    await Promise.all([...pitcherIds].map(async id=>{
-      statsMap[id]=await fetchPitcherStats(id, sig).catch(()=>null);
-    }));
+    if(pitcherIds.size > 0){
+      try {
+        const yr=new Date().getFullYear();
+        const ids=[...pitcherIds].join(',');
+        const bulkR = await fetchWithTimeout(
+          `https://statsapi.mlb.com/api/v1/people?personIds=${ids}&hydrate=stats(group=pitching,type=season,season=${yr}),pitchHand`,
+          15000, sig
+        );
+        const bulkD = await bulkR.json();
+        for(const person of (bulkD?.people||[])){
+          const hand = person?.pitchHand?.code||'?';
+          const splits = person?.stats?.[0]?.splits||[];
+          const s = splits[0]?.stat||{};
+          statsMap[person.id]={
+            hand: hand==='L'?'LHP':'RHP',
+            w: s.wins??'?', l: s.losses??'?',
+            era: s.era??'-.--', whip: s.whip??'-.--',
+          };
+        }
+      } catch(e){
+        // Bulk fetch failed — fall back to individual fetches for resilience
+        await Promise.all([...pitcherIds].map(async id=>{
+          statsMap[id]=await fetchPitcherStats(id, sig).catch(()=>null);
+        }));
+      }
+    }
 
+    // Build other game objects (postponed/cancelled only — suspended games go through boxscore path)
+    const normAbbr = a => a==='AZ'?'ARI':a==='OAK'?'ATH':a;
+    const otherOnly = otherGames.map(g => ({gi:{
+      gs: g.status?.abstractGameState||'',
+      det: g.status?.detailedState||'',
+      awayA: normAbbr(g.teams?.away?.team?.abbreviation||'???'),
+      homeA: normAbbr(g.teams?.home?.team?.abbreviation||'???'),
+      awayW: g.teams?.away?.leagueRecord?.wins??null,
+      awayL: g.teams?.away?.leagueRecord?.losses??null,
+      homeW: g.teams?.home?.leagueRecord?.wins??null,
+      homeL: g.teams?.home?.leagueRecord?.losses??null,
+      awayR: null, homeR: null,
+      inning: null, top: null, outs: null,
+      gamePk: g.gamePk,
+      startTime: null,
+      awayPitcher: null, homePitcher: null,
+      isOther: true,   // PPD/Cancelled — no score, no link
+    }}));
     const schedOnly=schedGames.map(g=>{
       const awayId=g.teams?.away?.probablePitcher?.id;
       const homeId=g.teams?.home?.probablePitcher?.id;
@@ -5058,7 +5348,7 @@ async function loadDay(){
       allSortedTeam = []; teamShown = 10; renderTeamPage();
       // Coldest: show spinner (will be populated by fetchAndRenderBoth)
       document.getElementById('coldest').innerHTML='<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
-      renderScores(schedOnly);
+      renderScores([...schedOnly,...otherOnly]);
       const sdPromise = fetchStandings(sig).catch(()=>null);
       sdPromise.then(sd=>{ if(sd) renderStandings(sd); });
       fetchAndRenderBoth(date, sdPromise, sig, null);
@@ -5070,21 +5360,36 @@ async function loadDay(){
       });
       // Prospects loads independently — uses MiLB schedule, not MLB games
       if(prospectsTeamFilter) loadProspects(prospectsTeamFilter);
-      isLoading=false; return;
+      return;
     }
     const standingsPromise = fetchStandings(sig).catch(()=>null);
-    const [feeds] = await Promise.all([
-      Promise.all(playable.map(g=>fetchFeed(g.gamePk, sig).catch(()=>null))),
-      standingsPromise // still awaited here so standingsData is available below
+    // Fetch boxscore + linescore for each playable game (lightweight — no play-by-play).
+    // Both endpoints are ~40 KB each vs ~1.5 MB for feed/live, so all games render
+    // near-simultaneously. Full live feeds are fetched lazily on first play modal open.
+    const [boxResults] = await Promise.all([
+      Promise.all(playable.map(async g=>{
+        try {
+          const [bx, ls] = await Promise.all([
+            fetchBoxscore(g.gamePk, sig).catch(()=>null),
+            fetchWithTimeout(`https://statsapi.mlb.com/api/v1/game/${g.gamePk}/linescore`, 10000, sig).then(r=>r.json()).catch(()=>null),
+          ]);
+          return { bx, ls, schedGame: g };
+        } catch(e){ return null; }
+      })),
+      standingsPromise
     ]);
-    const standingsData = await standingsPromise; // already resolved, no extra round trip
-    let allB=[],allP=[],allG=[...schedOnly];
-    for(const feed of feeds){
-      if(!feed)continue;
-      const ord=getBattingOrders(feed);
-      const{batters,pitchers,gi}=extractAll(feed,ord);
+    const standingsData = await standingsPromise;
+    let allB=[],allP=[],allG=[...schedOnly,...otherOnly];
+    for(const result of boxResults){
+      if(!result||!result.bx)continue;
+      const{batters,pitchers,gi}=extractAll(result.bx, result.ls, result.schedGame, {}, {});
       allB.push(...batters);allP.push(...pitchers);allG.push({gi});
     }
+    // All cameras initially active — plays load lazily on modal open.
+    // _liveFeedCache populated on first tap; cameras update to correct state after load.
+    // Store gamePk on each player for lazy feed lookup.
+    allB.forEach(b=>{ b.gamePk = b.gi?.gamePk || null; b._playsLoaded = false; });
+    allP.forEach(p=>{ p.gamePk = p.gi?.gamePk || null; p._playsLoaded = false; });
     // Render immediately with names as plain text
     renderBatting(allB);
     renderPitching(allP);
@@ -5107,23 +5412,17 @@ async function loadDay(){
       renderHitRanksPage();
     });
 
-    // Prospects card — independent MiLB fetch, loads in parallel
-    if(prospectsTeamFilter) loadProspects(prospectsTeamFilter);
-
     // Record the date we just successfully loaded
     _lastLoadedDate = date;
 
     // Fetch Baseball Reference IDs, then patch name links in-place (no full re-render)
     fetchBrefIds().then(()=>{
-      // For each rendered player-name element, swap plain text → bref+fg links if IDs now available
       document.querySelectorAll('.rank-card').forEach(card => {
         const nameEl = card.querySelector('.player-name');
         if(!nameEl) return;
-        // Name is now a plain <span class="bref-link"> — read text directly
         const currentName = nameEl.querySelector('.bref-link')?.textContent?.trim() || nameEl.textContent.trim();
         const player = [...allB, ...allP].find(p => p.name === currentName);
         if(!player || !player.mlbId) return;
-        // Patch the ext-badges cluster in card-top-right with resolved IDs
         const badgesEl = card.querySelector('.ext-badges');
         if(badgesEl){
           const fresh = document.createElement('span');
@@ -5134,7 +5433,7 @@ async function loadDay(){
     }).catch(()=>{});
   }catch(err){
     // Silently ignore intentional navigation aborts — no error shown to user
-    if(err?.name === 'AbortError'){ isLoading = false; return; }
+    if(err?.name === 'AbortError') return;
     console.error(err);
     const errMsg = err?.message || 'Unknown error';
     const isTimeout = errMsg.toLowerCase().includes('timeout') || errMsg.toLowerCase().includes('timed out');
@@ -5152,8 +5451,6 @@ async function loadDay(){
     if(selectedTeam){
       document.getElementById('cardinals').innerHTML=retryHtml;
     }
-  } finally {
-    isLoading = false;
   }
 }
 
@@ -5173,12 +5470,73 @@ function fixSuffixes(name){
   return name.replace(SUFFIX_RE, s => s.toUpperCase());
 }
 
-function openPlayModal(playerName, plays, isPitcher){
+// openPlayModal — lazy-fetches the full live feed on first open for a given game.
+// gamePk: MLB game PK number
+// playerId: MLB player ID number
+// isPitcher: boolean
+// sourceCard: the .rank-card DOM element (for camera patch-back)
+async function openPlayModal(playerName, gamePk, playerId, isPitcher, sourceCard){
   const m = getPlayModal();
   if(!m.overlay) return;
   const titled = fixSuffixes(playerName.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' '));
   m.name.textContent = titled + ' Videos';
+  m.list.innerHTML = '<li style="color:var(--chalk3);padding:0.5rem 0;list-style:none">Loading plays…</li>';
+  m.overlay.classList.add('open');
 
+  // Lazy-fetch full live feed — cached in _liveFeedCache by gamePk
+  let feed = _liveFeedCache[gamePk] || null;
+  let extractedPlays = null; // populated during feed load, reused below
+
+  if(!feed){
+    try {
+      feed = await fetchLiveFeed(gamePk);
+      _liveFeedCache[gamePk] = feed;
+      // Extract plays once — patch all cards for this game, and keep for the opener
+      const { playerPlays } = extractPlaysFromFeed(feed);
+      extractedPlays = playerPlays;
+      document.querySelectorAll(`.rank-card[data-game-pk="${gamePk}"]`).forEach(card=>{
+        const pId = parseInt(card.dataset.playerId);
+        const hasPlays = !!(playerPlays[pId]?.length);
+        const cam = card.querySelector('.cam-icon svg');
+        if(cam){
+          const col = hasPlays ? 'var(--negative)' : 'var(--chalk3)';
+          cam.querySelectorAll('[stroke]').forEach(el=>el.setAttribute('stroke',col));
+          cam.querySelectorAll('[fill]:not([fill="none"])').forEach(el=>el.setAttribute('fill',col));
+        }
+        if(!hasPlays){
+          card.classList.remove('has-plays');
+          card.querySelectorAll('.stat-line.play-trigger').forEach(sl=>{
+            sl.classList.remove('play-trigger');
+          });
+        }
+        if(playerPlays[pId]?.length){
+          card.dataset.plays = b64Encode(JSON.stringify(playerPlays[pId]));
+        }
+      });
+    } catch(e){
+      m.list.innerHTML = '<li style="color:var(--negative);padding:0.5rem 0;list-style:none">Could not load play data. Try again later.</li>';
+      return;
+    }
+  }
+
+  // Re-read plays: from dataset (fastest, already stored on prior open),
+  // then from extracted map (first open), then re-extract as last resort.
+  let plays = [];
+  if(sourceCard?.dataset?.plays){
+    try { plays = JSON.parse(b64Decode(sourceCard.dataset.plays)); } catch(e){}
+  }
+  if(!plays.length && extractedPlays){
+    plays = extractedPlays[playerId] || [];
+  }
+  if(!plays.length){
+    const { playerPlays } = extractPlaysFromFeed(feed);
+    plays = playerPlays[playerId] || [];
+  }
+
+  _renderPlayModalContent(m, titled, plays, isPitcher);
+}
+
+function _renderPlayModalContent(m, titled, plays, isPitcher){
   // Build the inning prefix HTML for a play entry
   const innPrefix = ({inning, isTop, outs, runners}) => {
     const tb = isTop ? 't' : 'b';
@@ -5189,7 +5547,6 @@ function openPlayModal(playerName, plays, isPitcher){
     return `<span class="play-modal-inn">${tb}<span class="inn-num">${inning}</span> <span class="inn-num">${outs}</span>o ${baseStr}</span>- `;
   };
 
-  // Render one play as an <li>
   const isToday = selectedDate === toYMD(new Date());
   const renderLi = (play) => {
     const url = `https://baseballsavant.mlb.com/sporty-videos?playId=${play.playId}`;
@@ -5199,10 +5556,8 @@ function openPlayModal(playerName, plays, isPitcher){
     return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${innPrefix(play)}<span class="play-modal-desc">${san(play.label)}</span></a></li>`;
   };
 
-  // Chrono sort helper (plays are already in allPlays order, so inning/isTop/outs suffice)
   const chronoSort = arr => [...arr].sort((a,b)=>{
     if(a.inning !== b.inning) return a.inning - b.inning;
-    // top of inning before bottom
     if(a.isTop !== b.isTop) return a.isTop ? -1 : 1;
     return a.outs - b.outs;
   });
@@ -5212,8 +5567,13 @@ function openPlayModal(playerName, plays, isPitcher){
     html += `<div class="play-modal-group-header notice">Videos available ~6:00 a.m. Next Day</div>`;
   }
 
+  if(!plays.length){
+    html += `<div class="play-modal-group-header" style="color:var(--chalk3)">No tracked plays for this player today.</div>`;
+    m.list.innerHTML = html;
+    return;
+  }
+
   if(isPitcher){
-    // Pitcher grouping: Solid Plays (fielding-out) then Near Misses (fielding-safe)
     const solid  = chronoSort(plays.filter(p => p.group === 'fielding-out'));
     const misses = chronoSort(plays.filter(p => p.group === 'fielding-safe'));
     if(solid.length){
@@ -5225,7 +5585,6 @@ function openPlayModal(playerName, plays, isPitcher){
       html += misses.map(renderLi).join('');
     }
   } else {
-    // Batter grouping: Batting → Running → Fielding
     const batting  = chronoSort(plays.filter(p => p.group === 'batting'));
     const running  = chronoSort(plays.filter(p => p.group === 'running'));
     const fielding = chronoSort(plays.filter(p => p.group === 'fielding-out' || p.group === 'fielding-safe'));
@@ -5244,7 +5603,6 @@ function openPlayModal(playerName, plays, isPitcher){
   }
 
   m.list.innerHTML = html;
-  m.overlay.classList.add('open');
 }
 function closePlayModal(){
   const m = getPlayModal();
@@ -5271,16 +5629,14 @@ function wirePlayTaps(containerId){
   container.querySelectorAll('.stat-line.play-trigger').forEach(statLine=>{
     statLine.addEventListener('click', e=>{
       e.stopPropagation();
-      const card = statLine.closest('.rank-card[data-plays]');
+      const card = statLine.closest('.rank-card[data-game-pk]');
       if(!card) return;
-      let plays = [];
-      try{
-        plays = JSON.parse(b64Decode(card.dataset.plays||''));
-      } catch(err){ return; }
-      if(!plays.length) return;
-      const name = card.dataset.playerName||'';
+      const gamePk = parseInt(card.dataset.gamePk);
+      const playerId = parseInt(card.dataset.playerId);
+      const name = card.dataset.playerName || '';
       const isPitcher = card.dataset.isPitcher === '1';
-      openPlayModal(name, plays, isPitcher);
+      if(!gamePk || !playerId) return;
+      openPlayModal(name, gamePk, playerId, isPitcher, card);
     });
   });
 }
@@ -5288,16 +5644,37 @@ function wirePlayTaps(containerId){
 // ── Prospects & Farm Trends — Nav label helpers ───────────────────────────
 function prospectsCardLabel(){ return '🌱 Prospects'; }
 function prospectsCardLabelShort(){ return 'Prospects'; }
+// Both the full and short Farm Trends labels are the same string (no emoji in either)
 function farmTrendsCardLabel(){ return 'Farm Trends'; }
-function farmTrendsCardLabelShort(){ return 'Farm Trends'; }
+const farmTrendsCardLabelShort = farmTrendsCardLabel;
 
 // ── MiLB affiliate map — built dynamically at startup ─────────────────────
 // Keys: MLB parentOrgId (number) → { AAA, AA, 'A+', A } teamIds
 let miLBAffiliates = {}; // { 138: { 11: 235, 12: 440, 13: 443, 14: 279 }, … }
 let _affiliatesLoaded = false;
 
+const AFFILIATES_CACHE_KEY = 'dd_milb_affiliates_v1';
+const AFFILIATES_TTL_MS    = 24 * 60 * 60 * 1000; // 24 hours
+
 async function ensureAffiliates(){
   if(_affiliatesLoaded) return;
+
+  // Use ddStore so the cache works on Android WebView where localStorage may be blocked
+  try {
+    const raw = ddStore.getItem(AFFILIATES_CACHE_KEY);
+    if(raw){
+      const { ts, data } = JSON.parse(raw);
+      if(Date.now() - ts < AFFILIATES_TTL_MS){
+        // Restore: keys were stored as strings, convert back to numbers
+        for(const [orgId, levelMap] of Object.entries(data)){
+          miLBAffiliates[Number(orgId)] = levelMap;
+        }
+        _affiliatesLoaded = true;
+        return;
+      }
+    }
+  } catch(e){}
+
   try {
     const results = await Promise.all([11,12,13,14].map(async sportId => {
       const r = await fetchWithTimeout(
@@ -5316,6 +5693,15 @@ async function ensureAffiliates(){
       }
     }
     _affiliatesLoaded = true;
+
+    // Persist to ddStore with timestamp
+    try {
+      ddStore.setItem(AFFILIATES_CACHE_KEY, JSON.stringify({
+        ts: Date.now(),
+        data: miLBAffiliates,
+      }));
+    } catch(e){}
+
   } catch(e){
     console.warn('ensureAffiliates failed:', e);
   }
@@ -5373,6 +5759,9 @@ function dedupMiLBSplits(rows){
 }
 
 // ── Fetch MiLB stats for one player across all levels, deduped ───────────
+// LEGACY: This function was used by an earlier Prospects implementation.
+// loadProspects() now reads stats directly from boxscore feeds.
+// Retained for reference; not called by any current code path.
 async function fetchMiLBStats(playerId, statType, group, season, startDate, endDate){
   const dateParams = statType === 'byDateRange'
     ? `&startDate=${startDate}&endDate=${endDate}` : '';
@@ -5432,22 +5821,17 @@ function mergeMiLBHitting(rows){
 }
 
 // ── Prospect state ─────────────────────────────────────────────────────────
-let prospectsTeamFilter = ddStore.getItem(DD_FAV_KEY) || null;
+// prospectsTeamFilter declared earlier with other per-card filter variables
 let _prospectsLoaded = false;
 let _prospectsDate = null;
 let _prospectsData = []; // array of { prospect, statRows, merged, type }
 let prospectsShown = 10;
 
 // ── Farm Trends state ──────────────────────────────────────────────────────
-let farmTrendsTeam  = ddStore.getItem(DD_FAV_KEY) || 'ALL';
+// farmTrendsTeam declared earlier with other per-card filter variables
 let farmTrendsLeague = 'ALL'; // 'ALL' | 11 | 12 | 13 | 14 | 16
-const FARM_RANGES = [
-  { key: '7d',     label: '7 Days',  days: 7   },
-  { key: '14d',    label: '14 Days', days: 14  },
-  { key: '30d',    label: '30 Days', days: 30  },
-  { key: 'season', label: 'Season',  days: null },
-];
-// PA minimums per range tab — ~60% of Hottest minimums for 7/14/30; season unchanged
+// PA minimums per range tab for Farm Trends display — uses the shared RANGE_PA_MIN.
+// Farm uses ~60% of the MLB thresholds for 7/14/30; explicitly overridden here.
 const FARM_PA_MIN = { '7d': 7, '14d': 14, '30d': 30, 'season': null };
 
 const MILB_LEAGUES = [
@@ -5464,8 +5848,15 @@ const MILB_LEAGUES = [
 // players array contains all raw player records (unfiltered) for that org
 const farmTrendsOrgCache = {}; // { 'STL': { '7d': {players,loaded}, ... }, 'ALL': {...} }
 let activeFarmRange = '7d';
+// Tracks "shown" count per filter combination — keyed by `${teamKey}:${leagueKey}:${rangeKey}`.
+// Kept at module level (not on the DOM element) so it survives el.innerHTML rewrites.
+let farmTrendsShownMap = {};
 let _farmAllTeamsLoading = false;
 let _farmAllTeamsProgress = { loaded: 0, total: 0 };
+// Tracks which org abbreviations currently have an in-flight loadFarmTrendsForOrg call.
+// Prevents the team selector and the all-teams batch from running duplicate fetches
+// for the same org concurrently — last-write-wins races on farmTrendsOrgCache buckets.
+const _farmOrgLoading = new Set();
 
 // ── Prospects Card Render ──────────────────────────────────────────────────
 
@@ -5482,7 +5873,7 @@ function renderProspectsPage(){
   const triggerLabel = team || 'SET TEAM';
 
   const triggerHtml = `<div class="team-card-trigger-row" id="prospects-trigger-row">
-    <button class="team-trigger-pill" style="${triggerStyle}" onclick="openProspectsTeamSelector()" aria-label="Select favorite team">
+    <button class="team-trigger-pill" style="${triggerStyle}" data-trigger-mode="prospects" aria-label="Select favorite team">
       ${san(triggerLabel)}<span class="team-trigger-chevron">▾</span>
     </button>
   </div>`;
@@ -5495,15 +5886,15 @@ function renderProspectsPage(){
   if(!team){
     el.innerHTML = headerHtml + triggerHtml +
       '<div class="no-data">Select a team to view top prospects</div>';
-    wireProspectsTriggerBtns(el, null);
+    wireTriggerPills(el);
     return;
   }
 
   const list = PROSPECT_LISTS[team] || [];
-  if(!_prospectsLoaded || _prospectsDate !== selectedDate || _prospectsData.length === 0){
+  if(!_prospectsLoaded || _prospectsDate !== selectedDate){
     el.innerHTML = headerHtml + triggerHtml +
       '<div class="status-wrap"><div class="spinner"></div>Loading prospect game data…</div>';
-    wireProspectsTriggerBtns(el, null);
+    wireTriggerPills(el);
     loadProspects(team);
     return;
   }
@@ -5513,7 +5904,7 @@ function renderProspectsPage(){
   if(!displayed.length){
     el.innerHTML = headerHtml + triggerHtml +
       '<div class="no-data">No game data found for this date.</div>';
-    wireProspectsTriggerBtns(el, null);
+    wireTriggerPills(el);
     return;
   }
 
@@ -5563,9 +5954,7 @@ function renderProspectsPage(){
     const levelBadgeHtml = s?.level
       ? `<span class="milb-level-badge">${san(s.level)}</span>`
       : '';
-
-    // card-top-right: milbPlayerBadges + level badge + team badge
-    const topRight = `${milbPlayerBadges(p.name, p.id)}${levelBadgeHtml}<div class="team-badge" style="background:${tc2[0]};color:${tc2[1]}">${san(team)}</div>`;
+    const extraBadge = `${levelBadgeHtml}<div class="team-badge" style="background:${tc2[0]};color:${tc2[1]}">${san(team)}</div>`;
 
     if(isPit){
       // Pitcher meta: SP/RP · game score — matches Starters/Team card exactly
@@ -5576,11 +5965,10 @@ function renderProspectsPage(){
         const [w, f] = String(ipStr).split('.');
         return parseInt(w) + (parseInt(f||0) / 3);
       })();
-      // Build a pitcher object compatible with pitchStatLine / pitchBadges
+      // Build a pitcher object compatible with pitchStatLine / pitchBadges / renderPitcherCard
       const pitcherObj = {
-        isSP,
-        ipRaw,
-        trueIP: ipRaw,
+        name: p.name, mlbId: p.id,
+        isSP, ipRaw, trueIP: ipRaw,
         h:   s?.hits           || 0,
         er:  s?.earnedRuns     || 0,
         bb:  s?.baseOnBalls    || 0,
@@ -5595,55 +5983,44 @@ function renderProspectsPage(){
         isSave: (s?.saves||0)      > 0,
         isBS:   (s?.blownSaves||0) > 0,
         isQS:   isSP && ipRaw >= 6 && (s?.earnedRuns||0) <= 3,
+        plays: [],
+        _metaStr: s?.gameStr || '',
       };
-      // game string for meta line — same pattern as MLB pitcher cards
-      const gameStr = s?.gameStr || '';
-      html += `<div class="rank-card pitcher-card" style="animation-delay:${Math.min(i,9)*.04}s">
-        <div class="card-top">
-          <div class="rank-num">${i+1}</div>
-          <div class="player-name">${brefLink(p.name, p.id)}</div>
-          <div class="card-top-right">${topRight}</div>
-        </div>
-        <div class="card-meta">${san(isSP?'SP':'RP')}${DOT}${san(gameStr)}</div>
-        ${pitchStatLine(pitcherObj, isSP)}
-        ${pitchBadges(pitcherObj)}
-      </div>`;
+      html += renderPitcherCard(pitcherObj, i+1, {
+        extraBadgeHtml: extraBadge,
+        showPitchCount: false,
+        badgeFn: milbPlayerBadges,
+      });
     } else {
       const st = s || {};
+      // Normalise long field names to short names so batterStatLine can be shared
+      const bn = {
+        h: st.hits??0, ab: st.atBats??0, r: st.runs??0,
+        dbl: st.doubles??0, trp: st.triples??0, hr: st.homeRuns??0,
+        rbi: st.rbi??0, sb: st.stolenBases??0, hbp: st.hitByPitch??0,
+        bb: st.baseOnBalls??0, k: st.strikeOuts??0,
+      };
       // Batter meta: position · batting slot · game score — matches MLB batter cards
       const slotStr  = s?.battingSlot ? slotLabel(s.battingSlot) : '';
       const gameStr  = s?.gameStr || '';
       const metaParts = [san(posAbbr), slotStr, san(gameStr)].filter(Boolean);
       const metaLine  = metaParts.join(DOT);
-      html += `<div class="rank-card" style="animation-delay:${Math.min(i,9)*.04}s">
+      html += `<div class="rank-card" style="${animDelay(i)}">
         <div class="card-top">
           <div class="rank-num">${i+1}</div>
           <div class="player-name">${brefLink(p.name, p.id)}</div>
-          <div class="card-top-right">${topRight}</div>
+          <div class="card-top-right">${milbPlayerBadges(p.name, p.id)}${extraBadge}</div>
         </div>
         <div class="card-meta">${metaLine}</div>
-        <div class="stat-line">` +
-          pill(`${st.hits??0}/${st.atBats??0}`, 'H/AB', (st.hits??0)>=3?'hi':(st.hits??0)===0?'dim':'') +
-          pill(st.runs??0,         'R',   (st.runs??0)>0?'med':'dim') +
-          pill(st.doubles??0,      '2B',  (st.doubles??0)>0?'med':'dim') +
-          pill(st.triples??0,      '3B',  (st.triples??0)>0?'hi':'dim') +
-          pill(st.homeRuns??0,     'HR',  (st.homeRuns??0)>0?'hi':'dim') +
-          pill(st.rbi??0,          'RBI', (st.rbi??0)>0?'med':'dim') +
-          pill(st.stolenBases??0,  'SB',  (st.stolenBases??0)>0?'med':'dim') +
-          pill(st.hitByPitch??0,   'HBP', (st.hitByPitch??0)>0?'med':'dim') +
-          pill(st.baseOnBalls??0,  'BB',  (st.baseOnBalls??0)>0?'med':'dim') +
-          pill(st.strikeOuts??0,   'K',   (st.strikeOuts??0)>=3?'lo':(st.strikeOuts??0)>=2?'med':'dim') +
-        `</div>
+        ${batterStatLine(bn)}
       </div>`;
     }
   });
 
-  const remaining = mixed.length - slice.length;
-  html += `<div class="load-more-bar">`;
-  if(remaining > 0) html += `<div class="load-more-btn-group"><button class="load-more-btn" id="prospects-load-more">Show next 10 ▾</button><button class="show-all-btn" id="prospects-show-all">Show all</button></div>`;
-  html += `<span class="load-more-count">Showing ${slice.length} of ${mixed.length}</span></div>`;
+  html += loadMoreBarHtml('prospects', slice.length, mixed.length);
 
   el.innerHTML = html;
+  wireTriggerPills(el);
 
   // Screenshot button on header row
   const hdr = document.getElementById('hdr-prospects');
@@ -5654,19 +6031,10 @@ function renderProspectsPage(){
     hdr.appendChild(grp);
   }
 
-  wireProspectsTriggerBtns(el, mixed);
-  const lmBtn = document.getElementById('prospects-load-more');
-  if(lmBtn) lmBtn.addEventListener('click', ()=>{ prospectsShown+=10; renderProspectsPage(); });
-  const saBtn = document.getElementById('prospects-show-all');
-  if(saBtn) saBtn.addEventListener('click', ()=>{ prospectsShown=mixed.length; renderProspectsPage(); });
-}
-
-function wireProspectsTriggerBtns(el, mixed){
-  // Re-wire trigger row buttons injected via innerHTML
-  const triggerRow = el.querySelector('#prospects-trigger-row');
-  if(triggerRow){
-    // Already wired via onclick attr — no extra wiring needed
-  }
+  wireLoadMore('prospects',
+    ()=>{ prospectsShown+=10; renderProspectsPage(); },
+    ()=>{ prospectsShown=mixed.length; renderProspectsPage(); }
+  );
 }
 
 // Load prospect game data for the selected team and date
@@ -5856,7 +6224,9 @@ async function loadProspects(team){
           battingSlot:     gs.battingSlot,
           gameStr:         gs.gameStr,
         };
-        const isSP = merged.gamesStarted > 0 || (ip2o(merged.inningsPitched)/3) >= 3;
+        // MiLB SP rule: gamesStarted > 0 only — no IP fallback (differs from MLB extractAll).
+        // renderProspectsPage uses the same rule when building pitcherObj for display.
+        const isSP = merged.gamesStarted > 0;
         const trueIP = ip2o(merged.inningsPitched) / 3;
         let good = isSP ? trueIP * 1.0 : trueIP * 1.5;
         if(merged.earnedRuns === 0 && isSP && trueIP >= 4) good += 3;
@@ -5932,23 +6302,8 @@ async function loadProspects(team){
   }
 }
 
-// MLB team abbreviation → MLB Stats API teamId map
-const MLB_TEAM_ID_MAP = {
-  ARI:109, ATL:144, BAL:110, BOS:111, CHC:112, CWS:145, CIN:113, CLE:114,
-  COL:115, DET:116, HOU:117, KC:118, LAA:108, LAD:119, MIA:146, MIL:158,
-  MIN:142, NYM:121, NYY:147, ATH:133, PHI:143, PIT:134, SD:135, SF:137,
-  SEA:136, STL:138, TB:139, TEX:140, TOR:141, WSH:120,
-};
-
-function openProspectsTeamSelector(){
-  renderTeamGrid('prospects');
-  teamSelOverlay.classList.remove('hidden');
-}
-
-function openFarmTrendsTeamSelector(){
-  renderTeamGrid('farmtrends');
-  teamSelOverlay.classList.remove('hidden');
-}
+function openProspectsTeamSelector(){  openTeamSelectorForMode('prospects');  }
+function openFarmTrendsTeamSelector(){ openTeamSelectorForMode('farmtrends'); }
 
 // ── Farm Trends helpers ────────────────────────────────────────────────────
 
@@ -6069,10 +6424,10 @@ function renderFarmTrendsPage(){
     : '';
 
   const controlsHtml = `<div class="farm-controls-row" id="farm-controls-row">
-    <button class="hottest-team-trigger-pill farm-team-pill" style="${teamPillStyle}" onclick="openFarmTrendsTeamSelector()" aria-label="Filter by team">
+    <button class="hottest-team-trigger-pill farm-team-pill" style="${teamPillStyle}" data-trigger-mode="farmtrends" aria-label="Filter by team">
       ${teamPillLabel}<span class="team-trigger-chevron">▾</span>
     </button>
-    <button class="hottest-team-trigger-pill farm-league-pill" style="${leaguePillStyle}" onclick="openFarmLeagueSelector()" aria-label="Filter by league">
+    <button class="hottest-team-trigger-pill farm-league-pill" style="${leaguePillStyle}" data-trigger-mode="farm-league" aria-label="Filter by league">
       ${san(leaguePillLabel)}<span class="team-trigger-chevron">▾</span>
     </button>
   </div>`;
@@ -6082,25 +6437,25 @@ function renderFarmTrendsPage(){
   if(!ready){
     el.innerHTML = selectorHtml + controlsHtml + progressHtml +
       '<div class="status-wrap"><div class="spinner"></div>Fetching MiLB stats…</div>';
+    wireTriggerPills(el);
     wireFarmControls();
-    // Trigger load if needed
-    if(!isAllTeams && teamKey){
-      loadFarmTrendsForOrg(teamKey);
-    }
+    // NOTE: loadFarmTrendsForOrg is NOT called here. Render functions should be pure —
+    // network loading is triggered by loadDay(), the team selector, and the farm modal.
+    // Callers are responsible for ensuring data is loading before calling renderFarmTrendsPage.
     return;
   }
 
   if(!players || !players.length){
     el.innerHTML = selectorHtml + controlsHtml + progressHtml +
       '<div class="no-data">No MiLB hitting data for this filter/window</div>';
+    wireTriggerPills(el);
     wireFarmControls();
     return;
   }
 
   const shownKey = `${teamKey}:${leagueKey}:${activeFarmRange}`;
-  if(!el._farmShown) el._farmShown = {};
-  if(!el._farmShown[shownKey]) el._farmShown[shownKey] = 10;
-  const shown = el._farmShown[shownKey];
+  if(!farmTrendsShownMap[shownKey]) farmTrendsShownMap[shownKey] = 10;
+  const shown = farmTrendsShownMap[shownKey];
 
   const ranked = players.map((p,i) => ({...p, rank: i+1}));
   const slice  = ranked.slice(0, shown);
@@ -6120,7 +6475,7 @@ function renderFarmTrendsPage(){
     const orgBadge = b.parentOrg
       ? `<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${san(b.parentOrg)}</div>`
       : '';
-    html += `<div class="rank-card" data-card-type="farmtrends" style="animation-delay:${Math.min(b.rank-1,9)*.04}s">
+    html += `<div class="rank-card" data-card-type="farmtrends" style="${animDelay(b.rank-1)}">
       <div class="card-top">
         <div class="rank-num">${b.rank}</div>
         <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
@@ -6145,14 +6500,11 @@ function renderFarmTrendsPage(){
     </div>`;
   });
 
-  const remaining = ranked.length - shown;
-  html += `<div class="load-more-bar">`;
-  if(remaining>0) html += `<div class="load-more-btn-group"><button class="load-more-btn" id="farm-load-more">Show next 10 ▾</button><button class="show-all-btn" id="farm-show-all">Show all</button></div>`;
-  html += `<span class="load-more-count">Showing ${slice.length} of ${ranked.length}</span></div>`;
+  html += loadMoreBarHtml('farm', slice.length, ranked.length);
 
   el.innerHTML = html;
-  el._farmShown = {}; // reset after innerHTML wipe
-  el._farmShown[shownKey] = shown;
+  // Restore the shown count into farmTrendsShownMap (el.innerHTML wipe has no effect on it)
+  farmTrendsShownMap[shownKey] = shown;
 
   // Screenshot on header, CSV on controls row
   const hdr = document.getElementById('hdr-farmtrends');
@@ -6169,34 +6521,30 @@ function renderFarmTrendsPage(){
     ctrlRow.appendChild(csvBtn);
   }
 
+  wireTriggerPills(el);
   wireFarmControls();
-  const lmBtn = document.getElementById('farm-load-more');
-  if(lmBtn) lmBtn.addEventListener('click',()=>{
-    if(!el._farmShown) el._farmShown = {};
-    el._farmShown[shownKey] = (el._farmShown[shownKey]||10) + 10;
-    renderFarmTrendsPage();
-  });
-  const saBtn = document.getElementById('farm-show-all');
-  if(saBtn) saBtn.addEventListener('click',()=>{
-    if(!el._farmShown) el._farmShown = {};
-    el._farmShown[shownKey] = ranked.length;
-    renderFarmTrendsPage();
-  });
+  wireLoadMore('farm',
+    ()=>{
+      farmTrendsShownMap[shownKey] = (farmTrendsShownMap[shownKey]||10) + 10;
+      renderFarmTrendsPage();
+    },
+    ()=>{
+      farmTrendsShownMap[shownKey] = ranked.length;
+      renderFarmTrendsPage();
+    }
+  );
 }
 
 function wireFarmControls(){
-  document.querySelectorAll('#farmtrends .hottest-range-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      const key = btn.dataset.range;
-      if(key===activeFarmRange) return;
-      activeFarmRange = key;
-      renderFarmTrendsPage();
-    });
+  wireRangeSelector('farmtrends', key => {
+    if(key === activeFarmRange) return;
+    activeFarmRange = key;
+    renderFarmTrendsPage();
   });
 }
 
 // League selector modal — opens inline below controls row
-function openFarmLeagueSelector(){
+function openFarmLeagueSelector(openingEvent){
   // Toggle an inline dropdown
   const existing = document.getElementById('farm-league-dropdown');
   if(existing){ existing.remove(); return; }
@@ -6217,40 +6565,50 @@ function openFarmLeagueSelector(){
     dropdown.appendChild(btn);
   });
   ctrlRow.insertAdjacentElement('afterend', dropdown);
-  // Close on outside tap
-  setTimeout(()=>{
-    document.addEventListener('click', function handler(e){
-      if(!dropdown.contains(e.target) && e.target.id !== 'farm-controls-row'){
-        dropdown.remove();
-        document.removeEventListener('click', handler);
-      }
-    });
-  }, 0);
+  // Close on outside tap — compare against the opening event's target so the
+  // handler that runs on the same bubbling tick doesn't immediately close the dropdown.
+  // This is more reliable than setTimeout(0) which is not spec-guaranteed on iOS Safari.
+  const openingTarget = openingEvent?.target || null;
+  function outsideClickHandler(e){
+    if(e.target === openingTarget) return; // skip the event that opened us
+    if(!dropdown.contains(e.target)){
+      dropdown.remove();
+      document.removeEventListener('click', outsideClickHandler);
+    }
+  }
+  document.addEventListener('click', outsideClickHandler);
 }
 
-// Load stats for one org across all four ranges
+// Load stats for one org across all four ranges — all ranges fetched concurrently.
+// 7d renders as soon as it resolves; 14d/30d/season fill in progressively.
 async function loadFarmTrendsForOrg(teamAbbr){
   const mlbTeamId = MLB_TEAM_ID_MAP[teamAbbr];
   if(!mlbTeamId) return;
 
+  if(_farmOrgLoading.has(teamAbbr)) return;
+  _farmOrgLoading.add(teamAbbr);
+
+  try {
   await ensureAffiliates();
   const affiliateMap = miLBAffiliates[mlbTeamId] || {};
   const affiliateIds = Object.entries(affiliateMap)
     .map(([sportId, teamId]) => ({ sportId: parseInt(sportId), teamId }));
 
-  if(!affiliateIds.length) return;
+  if(!affiliateIds.length){ return; }
 
   const yr    = new Date().getFullYear();
   const today = toYMD(new Date());
 
-  for(const cfg of FARM_RANGES){
+  // All four ranges fetched concurrently — 7d promise resolves first in practice,
+  // but all four network requests are in flight simultaneously.
+  await Promise.all(FARM_RANGES.map(async cfg => {
     const bucket = farmCacheBucket(teamAbbr, cfg.key);
-    if(bucket.loaded) continue;
+    if(bucket.loaded) return;
 
     try {
       let startDate;
       if(cfg.days === null){
-        startDate = `${yr}-03-20`;
+        startDate = seasonStartDate(yr);
       } else {
         const start = new Date(today+'T12:00:00');
         start.setDate(start.getDate() - cfg.days);
@@ -6271,7 +6629,6 @@ async function loadFarmTrendsForOrg(teamAbbr){
         } catch(e){ return { sportId, splits: [] }; }
       }));
 
-      // Dedup across levels — keep highest level for each player
       const levelOrder = { 11:4, 12:3, 13:2, 14:1, 16:0 };
       const playerMap  = {};
       for(const { sportId, splits } of levelResults){
@@ -6329,14 +6686,21 @@ async function loadFarmTrendsForOrg(teamAbbr){
       bucket.players = players;
       bucket.loaded  = true;
 
+      // Render immediately as each range resolves — 7d first in practice
       if(activeFarmRange === cfg.key) renderFarmTrendsPage();
     } catch(e){
-      if(e?.name==='AbortError') return;
+      if(e?.name==='AbortError') throw e;
       console.warn(`Farm trends ${teamAbbr} ${cfg.key}:`, e);
       farmCacheBucket(teamAbbr, cfg.key).loaded = true;
     }
-  }
+  }));
   renderFarmTrendsPage();
+
+  } catch(e){
+    if(e?.name !== 'AbortError') console.warn('loadFarmTrendsForOrg:', e);
+  } finally {
+    _farmOrgLoading.delete(teamAbbr);
+  }
 }
 
 // Load ALL 30 orgs — fires for uncached orgs only, updates progress
@@ -6344,13 +6708,12 @@ async function loadFarmTrendsAllTeams(){
   if(_farmAllTeamsLoading) return;
   _farmAllTeamsLoading = true;
 
+  try {
   const allOrgs = Object.keys(MLB_TEAM_ID_MAP);
-  // Only fetch what isn't already cached for the active range
   const needed = allOrgs.filter(org => !farmCacheBucket(org, activeFarmRange).loaded);
   _farmAllTeamsProgress = { loaded: allOrgs.length - needed.length, total: allOrgs.length };
   renderFarmTrendsPage();
 
-  // Load needed orgs in parallel batches of 6
   const BATCH = 6;
   for(let i = 0; i < needed.length; i += BATCH){
     const batch = needed.slice(i, i + BATCH);
@@ -6372,9 +6735,13 @@ async function loadFarmTrendsAllTeams(){
     allBucket.loaded  = true;
   }
 
-  _farmAllTeamsLoading = false;
-  _farmAllTeamsProgress = { loaded: 0, total: 0 };
-  renderFarmTrendsPage();
+  } catch(e){
+    console.warn('loadFarmTrendsAllTeams error:', e);
+  } finally {
+    _farmAllTeamsLoading = false;
+    _farmAllTeamsProgress = { loaded: 0, total: 0 };
+    renderFarmTrendsPage();
+  }
 }
 
 // Farm Trends CSV export
@@ -6386,13 +6753,10 @@ function exportFarmTrendsCsv(){
   const lgLabel   = farmTrendsLeague === 'ALL' ? 'all' : String(farmTrendsLeague);
   const headers   = ['rank','name','mlbId','org','level','milb_team','pos','g','ab','pa','h','1b','2b','3b','hr','bb','hbp','sf','sb','cs','k','r','rbi','woba_computed','cbr_app','range'];
   const rows = players.map((p,i)=>{
-    const h=p.h||0, dbl=p.dbl||0, trp=p.trp||0, hr=p.hr||0;
-    const bb=p.bb||0, hbp=p.hbp||0, sf=p.sf||0, ab=p.ab||0;
-    const sing = h-dbl-trp-hr;
-    const denom = ab+bb+sf+hbp;
-    const wobaN = denom>0 ? ((W_BB*bb+W_HBP*hbp+W_1B*sing+W_2B*dbl+W_3B*trp+W_HR*hr)/denom) : 0;
+    const wobaN = computeWoba({h:p.h||0, dbl:p.dbl||0, trp:p.trp||0, hr:p.hr||0, bb:p.bb||0, hbp:p.hbp||0, sf:p.sf||0, ab:p.ab||0});
+    const sing  = (p.h||0) - (p.dbl||0) - (p.trp||0) - (p.hr||0);
     return [i+1, p.name, p.mlbId||'', p.parentOrg||'', p.level||'', p.teamName||'', p.pos||'',
-      p.g||0, ab, p.pa||0, h, sing, dbl, trp, hr, bb, hbp, sf,
+      p.g||0, p.ab||0, p.pa||0, p.h||0, sing, p.dbl||0, p.trp||0, p.hr||0, p.bb||0, p.hbp||0, p.sf||0,
       p.sb||0, p.cs||0, p.k||0, p.r||0, p.rbi||0,
       wobaN.toFixed(4), (p.score||0).toFixed(4),
       FARM_RANGES.find(r=>r.key===activeFarmRange)?.label||activeFarmRange
@@ -6432,25 +6796,6 @@ function openFarmAllTeamsModal(){
     ◆ Download All Teams
   </button>`;
 
-  inner.querySelectorAll && setTimeout(() => {
-    inner.querySelectorAll('.farm-league-modal-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        inner.querySelectorAll('.farm-league-modal-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const k = btn.dataset.key;
-        farmTrendsLeague = k === 'ALL' ? 'ALL' : parseInt(k);
-      });
-    });
-    const dlBtn = inner.querySelector('#farm-download-all-btn');
-    if(dlBtn) dlBtn.addEventListener('click', ()=>{
-      modal.remove();
-      farmTrendsTeam = 'ALL';
-      loadFarmTrendsAllTeams();
-      renderFarmTrendsPage();
-      updateIndicator(currentPage);
-    });
-  }, 0);
-
   modal.appendChild(inner);
   modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
   document.body.appendChild(modal);
@@ -6475,132 +6820,6 @@ function openFarmAllTeamsModal(){
 }
 
 // ── milb-level-badge + Farm Trends controls CSS ────────────────────────────
-(function injectMiLBStyles(){
-  const style = document.createElement('style');
-  style.textContent = `
-    .milb-level-badge {
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
-      background: var(--surface3);
-      color: var(--accent);
-      border: 1px solid var(--border2);
-      border-radius: 0.25rem;
-      padding: 0.1rem 0.32rem;
-      flex-shrink: 0;
-    }
-    .farm-controls-row {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.35rem 0.5rem;
-      background: var(--surface2);
-      border-bottom: 1px solid var(--border);
-    }
-    .farm-team-pill, .farm-league-pill {
-      flex: 1 1 0;
-      min-width: 0;
-      text-align: center;
-      font-size: 0.72rem;
-      padding: 0.2rem 0.4rem;
-    }
-    .farm-progress-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.25rem 0.5rem;
-      background: var(--surface);
-    }
-    .farm-progress-bar-wrap {
-      flex: 1;
-      height: 4px;
-      background: var(--surface3);
-      border-radius: 2px;
-      overflow: hidden;
-    }
-    .farm-progress-bar {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 2px;
-      transition: width 0.3s;
-    }
-    .farm-progress-label {
-      font-family: 'DM Mono', monospace;
-      font-size: 0.65rem;
-      color: var(--chalk3);
-      white-space: nowrap;
-    }
-    .farm-league-dropdown {
-      background: var(--surface2);
-      border: 1px solid var(--border2);
-      border-radius: 6px;
-      overflow: hidden;
-      margin: 0 0.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0;
-    }
-    .farm-league-option {
-      flex: 1 0 30%;
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid var(--border);
-      color: var(--chalk2);
-      font-family: 'Nunito', sans-serif;
-      font-weight: 800;
-      font-size: 0.78rem;
-      padding: 0.5rem 0.25rem;
-      cursor: pointer;
-      text-align: center;
-    }
-    .farm-league-option.active {
-      background: var(--surface3);
-      color: var(--accent);
-    }
-    .farm-league-option:active { background: var(--surface3); }
-    .farm-modal-desc {
-      font-size: 0.72rem;
-      color: var(--chalk3);
-      line-height: 1.5;
-      margin-bottom: 0.75rem;
-      padding: 0 0.25rem;
-    }
-    .farm-league-btn-row {
-      display: flex;
-      gap: 0.3rem;
-      margin-bottom: 0.3rem;
-    }
-    .farm-league-modal-btn {
-      flex: 1;
-      background: var(--surface3);
-      border: 1px solid var(--border2);
-      color: var(--chalk2);
-      font-family: 'Nunito', sans-serif;
-      font-weight: 800;
-      font-size: 0.78rem;
-      padding: 0.4rem 0.2rem;
-      border-radius: 4px;
-      cursor: pointer;
-      text-align: center;
-    }
-    .farm-league-modal-btn.active {
-      background: var(--surface2);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-    .farm-download-all-btn {
-      background: var(--accent);
-      color: var(--bg);
-      font-weight: 900;
-      letter-spacing: 0.05em;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .farm-download-all-btn:active { background: var(--accent2); }
-  `;
-  document.head.appendChild(style);
-})();
-
 // Always shown at startup. Pre-selects saved team from localStorage if available.
 // loadDay() runs in parallel immediately; team card pages use null-guard until confirmed.
 
@@ -6735,27 +6954,13 @@ loadDay();
   // Go to Today's Scores — reset date to today, reload, navigate
   document.getElementById('ctx-scores').addEventListener('click', () => {
     closeMenu();
-    closePlayModal();
-    const today = new Date();
-    selectedDate = toYMD(today);
-    calYear  = today.getFullYear();
-    calMonth = today.getMonth();
-    document.getElementById('date-trigger-label').textContent = fmtDateShort(selectedDate);
-    goToPage(1, 0);
-    loadDay();
+    goToToday(1, 0);
   });
 
   // Go to Today's Standings — reset date to today, reload, navigate
   document.getElementById('ctx-standings').addEventListener('click', () => {
     closeMenu();
-    closePlayModal();
-    const today = new Date();
-    selectedDate = toYMD(today);
-    calYear  = today.getFullYear();
-    calMonth = today.getMonth();
-    document.getElementById('date-trigger-label').textContent = fmtDateShort(selectedDate);
-    goToPage(0, -1);
-    loadDay();
+    goToToday(0, -1);
   });
 
   // Change Saved Favorite — re-show onboarding overlay
