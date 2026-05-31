@@ -3066,9 +3066,9 @@ function extractAll(boxData, lineData, schedGame, playerPlays, pitchCounts){
                 stolenBases: sb, caughtStealing: cs, sacFlies: sf,
                 runs: r, rbi, sacBunts: sac_,
               });
-              if(h>0&&h===ab)    score += 0.25;
-              if((hr+sb) > 1)    score += 0.25;
-              if(tob > 4)        score += 0.25;
+              if(h>0&&h===ab)           score += 0.20; // perfect contact
+              if(hr>=1&&(hr+sb)>1)      score += 0.20; // power+speed (HR required)
+              if(tob > 4)               score += 0.20; // high on-base
               batters.push({name:pd?.person?.fullName||'?',pos,team:abbr,slot,mlbId:id,
                 h,ab,pa:pa_,r,rbi,bb,k,hr,dbl,trp,sb,cs,hbp,sf,tob,gi,score,
                 plays:playerPlays[id]||[]});
@@ -3177,7 +3177,7 @@ function _legacyExtractAll_UNUSED(feed,orders){
               const sac_=bs.sacBunts??0;
               const pa_=ab+bb+hbp+sf+sac_;
               let score = calcCBR({hits:h,atBats:ab,baseOnBalls:bb,hitByPitch:hbp,homeRuns:hr,doubles:dbl,triples:trp,stolenBases:sb,caughtStealing:cs,sacFlies:sf,runs:r,rbi,sacBunts:sac_});
-              if(h>0&&h===ab) score+=0.25; if((hr+sb)>1) score+=0.25; if(tob>4) score+=0.25;
+              if(h>0&&h===ab) score+=0.20; if(hr>=1&&(hr+sb)>1) score+=0.20; if(tob>4) score+=0.20;
               batters.push({name:pd?.person?.fullName||'?',pos,team:abbr,slot,mlbId:id,h,ab,pa:pa_,r,rbi,bb,k,hr,dbl,trp,sb,cs,hbp,sf,tob,gi,score,plays:playerPlays[id]||[]});
             }
           }
@@ -4253,34 +4253,32 @@ function processHottestRange(key){
 
   const paMin = RANGE_PA_MIN[key];
   const qualifiedForLeaders = (p) => {
-    if(key === 'season'){ const tg = teamGamesMap[p.team]||0; return tg>0 && p.pa>=tg*2.5; }
+    if(key === 'season'){ const tg = teamGamesMap[p.team]||0; return tg>0 && p.pa>=tg*2.0; }
     return p.pa >= paMin;
   };
-  const qualQ = allPlayers.filter(qualifiedForLeaders);
+  // Gate the list itself by PA minimum — consistent with Coldest and Farm Trends.
+  // Previously only leader highlights were gated; sub-minimum PA players appeared in the list.
+  const pool = allPlayers.filter(qualifiedForLeaders);
+  if(!pool.length){ hottestData[key].sorted = []; hottestData[key].loaded = true; return; }
+  const qualQ = pool; // pool is already qualified
 
   const ldr = {
-    g:   Math.max(...allPlayers.map(p=>p.g)),
-    pa:  Math.max(...allPlayers.map(p=>p.pa)),
-    r:   Math.max(...allPlayers.map(p=>p.r)),
-    h:   Math.max(...allPlayers.map(p=>p.h)),
-    dbl: Math.max(...allPlayers.map(p=>p.dbl)),
-    trp: Math.max(...allPlayers.map(p=>p.trp)),
-    hr:  Math.max(...allPlayers.map(p=>p.hr)),
-    rbi: Math.max(...allPlayers.map(p=>p.rbi)),
-    sb:  Math.max(...allPlayers.map(p=>p.sb)),
-    bb:  Math.max(...allPlayers.map(p=>p.bb)),
+    g:   Math.max(...pool.map(p=>p.g)),
+    pa:  Math.max(...pool.map(p=>p.pa)),
+    r:   Math.max(...pool.map(p=>p.r)),
+    h:   Math.max(...pool.map(p=>p.h)),
+    dbl: Math.max(...pool.map(p=>p.dbl)),
+    trp: Math.max(...pool.map(p=>p.trp)),
+    hr:  Math.max(...pool.map(p=>p.hr)),
+    rbi: Math.max(...pool.map(p=>p.rbi)),
+    sb:  Math.max(...pool.map(p=>p.sb)),
+    bb:  Math.max(...pool.map(p=>p.bb)),
     k:   qualQ.length ? Math.min(...qualQ.map(p=>p.k))      : 0,
     ops: qualQ.length ? Math.max(...qualQ.map(p=>p.opsRaw)) : 0,
     paMin,
   };
 
-  const maxG = ldr.g || 1;
-  const players = allPlayers.map(p => {
-    const sortKey = p.score;
-    return { ...p, sortKey };
-  });
-
-  hottestData[key].sorted  = players.filter(p=>p.pa>0).sort((a,b)=>b.sortKey-a.sortKey).slice(0,500);
+  hottestData[key].sorted  = pool.map(p => ({ ...p, sortKey: p.score })).sort((a,b)=>b.sortKey-a.sortKey).slice(0,500);
   hottestData[key].leaders = ldr;
   hottestData[key].shown   = 10;
   hottestData[key].loaded  = true;
@@ -4293,7 +4291,7 @@ function processColdestRange(key){
 
   const paMin = RANGE_PA_MIN[key];
   const qualified = (p) => {
-    if(key === 'season'){ const tg = teamGamesMap[p.team]||0; return tg>0 && p.pa>=tg*2.5; }
+    if(key === 'season'){ const tg = teamGamesMap[p.team]||0; return tg>0 && p.pa>=tg*2.0; }
     return p.pa >= paMin;
   };
   const pool = allPlayers.filter(qualified);
@@ -4564,7 +4562,7 @@ function renderRangePage(cfg){
   const qualifies = (b) => {
     if(activeRange === 'season'){
       const tg = teamGamesMap[b.team] || 0;
-      return tg > 0 && b.pa >= tg * 2.5;
+      return tg > 0 && b.pa >= tg * 2.0;
     }
     return b.pa >= (L.paMin || L.hi?.paMin || 0);
   };
@@ -6366,9 +6364,19 @@ function farmTrendsDisplayData(){
     rawPlayers = rawPlayers.filter(p => p.sportId === leagueKey);
   }
 
-  // PA minimum
-  const paMin = FARM_PA_MIN[rangeKey];
-  const qualified = paMin !== null ? rawPlayers.filter(p => p.pa >= paMin) : rawPlayers;
+  // PA minimum — season uses games-played-based threshold (1.0x team games), others use FARM_PA_MIN.
+  // For season, each player is gated against their own MLB org's game count so all-teams
+  // mode applies a fair per-org threshold rather than a single proxy value.
+  let qualified;
+  if(rangeKey === 'season'){
+    qualified = rawPlayers.filter(p => {
+      const tg = teamGamesMap[p.parentOrg] || 0;
+      return tg > 0 && p.pa >= tg * 1.0;
+    });
+  } else {
+    const paMin = FARM_PA_MIN[rangeKey];
+    qualified = paMin !== null ? rawPlayers.filter(p => p.pa >= paMin) : rawPlayers;
+  }
 
   if(!qualified.length) return { ready: true, players: [] };
 
