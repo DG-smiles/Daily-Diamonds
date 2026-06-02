@@ -3712,7 +3712,7 @@ function gCard(g,type,i){
   const suspAw = isSusp && gi.awayR!=null && gi.homeR!=null && gi.awayR>gi.homeR;
   const suspHw = isSusp && gi.awayR!=null && gi.homeR!=null && gi.homeR>gi.awayR;
   const sc=type==='final'?'s-final':type==='live'?'s-live':isOther?'s-ppd':'s-sched';
-  const st=type==='final'?'FINAL':type==='live'?'● LIVE':isPpd?'PPD':'SUSP';
+  const st=type==='final'?'FINAL':type==='live'?'● LIVE':type==='sched'?'':isPpd?'PPD':'SUSP';
   let inn='';
   if(type==='live'&&gi.inning) inn=`<span class="g-inning">${gi.top?'TOP':'BOT'} ${ordinal(gi.inning)} · ${outsStr(gi.outs??0)}</span>`;
   if(type==='sched'&&gi.startTime) inn=`<span class="g-inning">${san(gi.startTime)}</span>`;
