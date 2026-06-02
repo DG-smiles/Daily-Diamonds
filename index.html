@@ -2783,10 +2783,13 @@ function patchMiLBBadges(){
     if(!nameEl) return;
     const name = nameEl.querySelector('.bref-link')?.textContent?.trim() || nameEl.textContent.trim();
     const badgesEl = card.querySelector('.ext-badges');
-    if(!badgesEl) return;
-    const fresh = document.createElement('span');
-    fresh.innerHTML = milbPlayerBadges(name, mlbId);
-    badgesEl.replaceWith(fresh.firstChild);
+    if(badgesEl){
+      const fresh = document.createElement('span');
+      fresh.innerHTML = milbPlayerBadges(name, mlbId);
+      badgesEl.replaceWith(fresh.firstChild);
+    }
+    // Remove any stray camera icon — MiLB cards never have video
+    card.querySelectorAll('.cam-icon').forEach(el => el.remove());
   });
 }
 function camIcon(hasPlays){
@@ -3291,7 +3294,7 @@ function renderPitcherCard(p, rank, opts){
   const hasPk = showCamera && !!(p.gamePk || p.gi?.gamePk);
   const playsAttr = hasPk
     ? ` data-game-pk="${p.gamePk||p.gi?.gamePk||''}" data-player-id="${p.mlbId||''}" data-player-name="${san(p.name)}" data-is-pitcher="1"`
-    : '';
+    : (p.mlbId ? ` data-player-id="${p.mlbId}"` : '');
   return `<div class="rank-card pitcher-card${hasPk?' has-plays':''}"${playsAttr} style="${animDelay(rank-1)}">
     <div class="card-top">
       <div class="rank-num">${rank}</div>
