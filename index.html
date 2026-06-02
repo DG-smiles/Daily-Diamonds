@@ -2087,8 +2087,8 @@ const fmtDateShort = ymd => {
   return `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]} ${+d}`;
 };
 const fmtIP = ip => {
-  const w=Math.floor(ip),f=ip-w;
-  return f<0.1?`${w}.0`:f<0.4?`${w}.1`:f<0.7?`${w}.2`:`${w+1}.0`;
+  const w=Math.floor(ip), f=ip-w;
+  return f<0.05?`${w}.0`:f<0.15?`${w}.1`:`${w}.2`;
 };
 const ordinal = n => n===1?'1ST':n===2?'2ND':n===3?'3RD':`${n}TH`;
 const outsStr = o => o===1?'1 OUT':o===2?'2 OUT':'0 OUT';
@@ -2733,6 +2733,9 @@ function brefLink(name, mlbId){
 }
 
 // MLB player badge cluster: BR · FG · SVT
+// FG badge only rendered when a confirmed FanGraphs ID exists in Chadwick.
+// The FanGraphs search fallback URL is broken — blank page — so we omit the
+// badge entirely rather than link to a dead end.
 function playerBadges(name, mlbId){
   const key   = mlbId ? String(mlbId) : null;
   const bbref = key ? brefMap[key] : null;
@@ -2742,17 +2745,17 @@ function playerBadges(name, mlbId){
   const brefUrl = bbref
     ? `https://www.baseball-reference.com/players/${bbref[0]}/${bbref}.shtml`
     : `https://www.baseball-reference.com/search/search.fcgi?search=${enc}`;
-  const fgUrl = fgId
-    ? `https://www.fangraphs.com/statss.aspx?playerid=${fgId}`
-    : `https://www.fangraphs.com/search?players=${enc}`;
   const svtUrl = mlbId
     ? `https://baseballsavant.mlb.com/savant-player/${mlbId}`
     : `https://baseballsavant.mlb.com/search`;
 
+  const fgBadge = fgId
+    ? `<span class="ext-pipe">|</span><a href="${sanitizeUrl(`https://www.fangraphs.com/statss.aspx?playerid=${fgId}`)}" target="_blank" rel="noopener noreferrer" class="ext-badge">FG</a>`
+    : '';
+
   return `<span class="ext-badges">` +
     `<a href="${sanitizeUrl(brefUrl)}" target="_blank" rel="noopener noreferrer" class="ext-badge">BR</a>` +
-    `<span class="ext-pipe">|</span>` +
-    `<a href="${sanitizeUrl(fgUrl)}"   target="_blank" rel="noopener noreferrer" class="ext-badge">FG</a>` +
+    fgBadge +
     `<span class="ext-pipe">|</span>` +
     `<a href="${sanitizeUrl(svtUrl)}"  target="_blank" rel="noopener noreferrer" class="ext-badge">SVT</a>` +
     `</span>`;
@@ -2769,7 +2772,23 @@ function milbPlayerBadges(name, mlbId){
     `</span>`;
 }
 
-// Build the camera icon — terracotta if player has video plays, dim gray otherwise
+// Patch BR badges on all currently-rendered MiLB cards (Prospects + Farm Trends).
+// Called after each render of those cards if Chadwick data is already loaded,
+// and also from the post-loadDay fetchBrefIds callback.
+function patchMiLBBadges(){
+  document.querySelectorAll('.rank-card[data-player-id]:not([data-game-pk])').forEach(card => {
+    const mlbId = parseInt(card.dataset.playerId);
+    if(!mlbId) return;
+    const nameEl = card.querySelector('.player-name');
+    if(!nameEl) return;
+    const name = nameEl.querySelector('.bref-link')?.textContent?.trim() || nameEl.textContent.trim();
+    const badgesEl = card.querySelector('.ext-badges');
+    if(!badgesEl) return;
+    const fresh = document.createElement('span');
+    fresh.innerHTML = milbPlayerBadges(name, mlbId);
+    badgesEl.replaceWith(fresh.firstChild);
+  });
+}
 function camIcon(hasPlays){
   const col = hasPlays ? 'var(--negative)' : 'var(--chalk3)';
   return `<span class="cam-icon"><svg width="16" height="14" viewBox="0 0 20 17" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -3266,10 +3285,10 @@ function batterStatLine(b, extraClass=''){
 //   showPitchCount — whether to include the PIT pill (MLB Starters card = true, others = false)
 //   badgeFn        — playerBadges or milbPlayerBadges (default: playerBadges)
 function renderPitcherCard(p, rank, opts){
-  const { extraBadgeHtml='', showPitchCount=false, badgeFn=playerBadges } = opts || {};
-  // All pitcher cards show active camera — plays load lazily on first modal open.
-  // MiLB prospect pitchers (no gamePk) show camera dimmed since no Savant videos exist.
-  const hasPk = !!(p.gamePk || p.gi?.gamePk);
+  const { extraBadgeHtml='', showPitchCount=false, badgeFn=playerBadges, showCamera=true } = opts || {};
+  // hasPk: only MLB cards with a real gamePk get a camera icon and play-trigger.
+  // showCamera: false suppresses the icon entirely (MiLB/Prospects cards).
+  const hasPk = showCamera && !!(p.gamePk || p.gi?.gamePk);
   const playsAttr = hasPk
     ? ` data-game-pk="${p.gamePk||p.gi?.gamePk||''}" data-player-id="${p.mlbId||''}" data-player-name="${san(p.name)}" data-is-pitcher="1"`
     : '';
@@ -3277,7 +3296,7 @@ function renderPitcherCard(p, rank, opts){
     <div class="card-top">
       <div class="rank-num">${rank}</div>
       <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
-      <div class="card-top-right">${badgeFn(p.name, p.mlbId)}${camIcon(hasPk)}${extraBadgeHtml}</div>
+      <div class="card-top-right">${badgeFn(p.name, p.mlbId)}${hasPk?camIcon(true):''}${extraBadgeHtml}</div>
     </div>
     <div class="card-meta">${san(p.isSP?'SP':'RP')}${DOT}${p._metaStr||''}</div>
     ${pitchStatLine(p, showPitchCount, hasPk?'play-trigger':'')}
@@ -4174,11 +4193,10 @@ function computeWoba(b){
     : 0;
 }
 function fmtOps(h, bb, hbp, ab, sf, dbl, trp, hr){
-  const obp=( (h+bb+hbp) / Math.max(ab+bb+hbp+(sf||0),1) );
-  const slg=( (h+dbl+(trp*2)+(hr*3)) / Math.max(ab,1) );
-  const val = obp + slg;
-  if(val >= 1) return '1.' + String(Math.round((val-1)*1000)).padStart(3,'0');
-  return '.' + String(Math.round(val*1000)).padStart(3,'0');
+  const obp = (h+bb+hbp) / Math.max(ab+bb+hbp+(sf||0), 1);
+  const slg = (h+dbl+(trp*2)+(hr*3)) / Math.max(ab, 1);
+  const s = (Math.round((obp + slg) * 1000) / 1000).toFixed(3);
+  return s.startsWith('0.') ? s.slice(1) : s;
 }
 
 // Shared raw player cache — one fetch per range, shared by both hottest and coldest
@@ -5420,6 +5438,7 @@ async function loadDay(){
 
     // Fetch Baseball Reference IDs, then patch name links in-place (no full re-render)
     fetchBrefIds().then(()=>{
+      // Pass 1: MLB cards — patch using playerBadges (BR + FG when available + SVT)
       document.querySelectorAll('.rank-card').forEach(card => {
         const nameEl = card.querySelector('.player-name');
         if(!nameEl) return;
@@ -5433,6 +5452,8 @@ async function loadDay(){
           badgesEl.replaceWith(fresh.firstChild);
         }
       });
+      // Pass 2: MiLB cards (Prospects + Farm Trends)
+      patchMiLBBadges();
     }).catch(()=>{});
   }catch(err){
     // Silently ignore intentional navigation aborts — no error shown to user
@@ -5996,6 +6017,7 @@ function renderProspectsPage(){
         extraBadgeHtml: extraBadge,
         showPitchCount: false,
         badgeFn: milbPlayerBadges,
+        showCamera: false,
       });
     } else {
       const st = s || {};
@@ -6011,7 +6033,7 @@ function renderProspectsPage(){
       const gameStr  = s?.gameStr || '';
       const metaParts = [san(posAbbr), slotStr, san(gameStr)].filter(Boolean);
       const metaLine  = metaParts.join(DOT);
-      html += `<div class="rank-card" style="${animDelay(i)}">
+      html += `<div class="rank-card" data-player-id="${p.id||''}" style="${animDelay(i)}">
         <div class="card-top">
           <div class="rank-num">${i+1}</div>
           <div class="player-name">${brefLink(p.name, p.id)}</div>
@@ -6041,6 +6063,7 @@ function renderProspectsPage(){
     ()=>{ prospectsShown+=10; renderProspectsPage(); },
     ()=>{ prospectsShown=mixed.length; renderProspectsPage(); }
   );
+  if(Object.keys(brefMinorsMap).length > 0) patchMiLBBadges();
 }
 
 // Load prospect game data for the selected team and date
@@ -6491,7 +6514,7 @@ function renderFarmTrendsPage(){
     const orgBadge = b.parentOrg
       ? `<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${san(b.parentOrg)}</div>`
       : '';
-    html += `<div class="rank-card" data-card-type="farmtrends" style="${animDelay(b.rank-1)}">
+    html += `<div class="rank-card" data-card-type="farmtrends" data-player-id="${b.mlbId||''}" style="${animDelay(b.rank-1)}">
       <div class="card-top">
         <div class="rank-num">${b.rank}</div>
         <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
@@ -6549,6 +6572,7 @@ function renderFarmTrendsPage(){
       renderFarmTrendsPage();
     }
   );
+  if(Object.keys(brefMinorsMap).length > 0) patchMiLBBadges();
 }
 
 function wireFarmControls(){
@@ -6636,7 +6660,7 @@ async function loadFarmTrendsForOrg(teamAbbr){
       const levelResults = await Promise.all(affiliateIds.map(async ({ sportId, teamId }) => {
         const url = `https://statsapi.mlb.com/api/v1/stats?stats=${statType}&group=hitting` +
           `&gameType=R&season=${yr}&sportId=${sportId}&teamId=${teamId}` +
-          `&limit=200&offset=0&hydrate=person,team${dateParam}`;
+          `&limit=200&offset=0&hydrate=person,team&sortStat=plateAppearances${dateParam}`;
         try {
           const r = await fetchWithTimeout(url, 12000);
           const data = await r.json();
@@ -6645,44 +6669,62 @@ async function loadFarmTrendsForOrg(teamAbbr){
         } catch(e){ return { sportId, splits: [] }; }
       }));
 
+      // Collect all rows per player across levels, then merge stats.
+      // A player moving through AAA -> AA -> A+ in the date window gets one row
+      // per level from the API — we sum them so their combined PA/stats appear.
+      // The highest level is used for display and league filtering.
       const levelOrder = { 11:4, 12:3, 13:2, 14:1, 16:0 };
-      const playerMap  = {};
+      const playerRows = {}; // pid -> [{ sportId, sp, level, teamName }]
       for(const { sportId, splits } of levelResults){
+        const levelLabel = SPORT_ID_LEVEL[sportId] || '?';
         for(const sp of splits){
           const pid = sp.player?.id;
           if(!pid) continue;
-          const existing = playerMap[pid];
-          if(!existing || (levelOrder[sportId]||0) > (levelOrder[existing.sportId]||0)){
-            playerMap[pid] = { sportId, sp };
-          }
+          if(!playerRows[pid]) playerRows[pid] = [];
+          playerRows[pid].push({
+            sportId,
+            sp,
+            stat:     sp.stat || {},
+            level:    levelLabel,
+            teamName: sp.team?.name || '',
+          });
         }
       }
 
-      const players = Object.values(playerMap).map(({ sportId, sp }) => {
-        const s = sp.stat || {};
-        const p = sp.player || {};
-        const t = sp.team   || {};
-        const h   = s.hits || 0;
-        const ab  = s.atBats || 0;
-        const bb  = s.baseOnBalls || 0;
-        const hbp = s.hitByPitch  || 0;
-        const sf  = s.sacFlies    || 0;
-        const dbl = s.doubles  || 0;
-        const trp = s.triples  || 0;
-        const hr  = s.homeRuns || 0;
+      const players = Object.entries(playerRows).map(([pid, rows]) => {
+        // Merge stats across all levels for this player
+        const merged = mergeMiLBHitting(rows);
+        if(!merged) return null;
+
+        // Highest-level row for identity fields (name, position, org badge)
+        const topRow = rows.slice().sort((a,b)=>(levelOrder[b.sportId]||0)-(levelOrder[a.sportId]||0))[0];
+        const p = topRow.sp.player || {};
+        const s = merged; // merged stat object uses long-form field names
+
+        const h   = s.hits         || 0;
+        const ab  = s.atBats       || 0;
+        const bb  = s.baseOnBalls  || 0;
+        const hbp = s.hitByPitch   || 0;
+        const sf  = s.sacFlies     || 0;
+        const dbl = s.doubles      || 0;
+        const trp = s.triples      || 0;
+        const hr  = s.homeRuns     || 0;
         const pa  = s.plateAppearances || (ab + bb + hbp + sf);
         const opsRaw = (() => {
           const obp = (h+bb+hbp) / Math.max(ab+bb+hbp+sf,1);
           const slg = (h+dbl+(trp*2)+(hr*3)) / Math.max(ab,1);
           return obp+slg;
         })();
+
         return {
-          name:      p.fullName   || '?',
-          mlbId:     p.id         || null,
+          name:      p.fullName || '?',
+          mlbId:     parseInt(pid),
           pos:       p.primaryPosition?.abbreviation || p.primaryPosition?.name || '?',
-          level:     SPORT_ID_LEVEL[sportId] || '?',
-          sportId,
-          teamName:  t.name       || '',
+          // level: highest level played; levels: e.g. "AAA+AA" if multi-level
+          level:     merged.level    || '?',
+          levels:    merged.levels   || merged.level || '?',
+          sportId:   topRow.sportId,
+          teamName:  merged.teamName || '',
           parentOrg: teamAbbr,
           g:   s.gamesPlayed    || 0,
           h, ab, pa,
@@ -6697,7 +6739,7 @@ async function loadFarmTrendsForOrg(teamAbbr){
           opsRaw,
           ops: fmtOps(h, bb, hbp, ab, sf, dbl, trp, hr),
         };
-      }).filter(p => p.pa > 0);
+      }).filter(p => p !== null && p.pa > 0);
 
       bucket.players = players;
       bucket.loaded  = true;
