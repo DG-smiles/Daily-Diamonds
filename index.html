@@ -904,14 +904,23 @@
     align-items: center;
     flex: 1;
     min-width: 0;
-    padding: 0 0.02rem;
+    padding: 0 0.05rem;
+  }
+  /* Wider flex for ERA/WHIP which have longer values (e.g. "10.80") */
+  .stat-pill-wide {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1.35;
+    min-width: 0;
+    padding: 0;
   }
   .stat-val {
     font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.1rem;
+    font-size: 1.0rem;
     line-height: 1;
     color: var(--chalk);
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
   }
   .stat-val.hi  { color: var(--accent); }
   .stat-val.lo  { color: var(--negative); }
@@ -933,6 +942,14 @@
     background: var(--border2);
     flex-shrink: 0;
     margin: 0 0.15rem;
+  }
+  /* Slim separator — used between ERA and WHIP, tighter margin */
+  .sdiv-sm {
+    width: 1px;
+    height: 1.4rem;
+    background: var(--border2);
+    flex-shrink: 0;
+    margin: 0 0.08rem;
   }
 
   /* ── BADGES ── */
@@ -1282,7 +1299,45 @@
     font-size: 0.58rem;
     color: #706860;
   }
-  /* ── LOAD MORE ── */
+  /* ── CARD TABS (Pitchers SP/RP/Shelled, Hitter Trends Hot/Cold, Team MLB/Minors) ── */
+  .card-tab-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 0.3rem 0.5rem 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.35rem;
+    background: var(--surface);
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .card-tab-btn {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.80rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: var(--chalk3);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card-tab-btn.active {
+    color: var(--accent);
+  }
+  .card-tab-pipe {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.80rem;
+    font-weight: 400;
+    color: var(--dim);
+    margin: 0 0.35rem;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  /* LOAD MORE */
   .hottest-range-selector {
     display: flex;
     align-items: center;
@@ -1911,18 +1966,11 @@
 </div>
 
 <div class="swipe-container" id="swipe-container" role="region" aria-label="Card viewer">
-  <div class="swipe-page" id="standings"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="scores"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="batting"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="pitching"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="relief"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="worst" style="padding-left:0.3rem;padding-right:0.3rem;"><div class="status-wrap">Loading…</div></div>
+  <div class="swipe-page" id="mlb"><div class="status-wrap">Loading…</div></div>
+  <div class="swipe-page" id="daysbest"><div class="status-wrap">Loading…</div></div>
+  <div class="swipe-page" id="trends"><div class="status-wrap">Loading…</div></div>
+  <div class="swipe-page" id="rankings"><div class="status-wrap">Loading…</div></div>
   <div class="swipe-page" id="cardinals"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="hottest"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="coldest"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="hitranks"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="prospects"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="farmtrends"><div class="status-wrap">Loading…</div></div>
 </div>
 
 <!-- Favorite Team Onboarding Overlay -->
@@ -2053,7 +2101,7 @@ let selectedTeam = ddStore.getItem(DD_FAV_KEY) || null;
 // change the saved favorite; only the onboarding confirm and "Change Saved Favorite"
 // menu item do that. Prospects ↔ FarmTrends sync each other but not the stored favorite.
 let hottestTeamFilter   = selectedTeam || 'ALL';
-let coldestTeamFilter   = selectedTeam || 'ALL';
+// coldestTeamFilter removed — Cold tab dropped in Chunk 1B
 let hitRanksTeam        = selectedTeam || null;
 let prospectsTeamFilter = selectedTeam || null;
 let farmTrendsTeam      = selectedTeam || 'ALL';
@@ -2061,12 +2109,29 @@ let farmTrendsTeam      = selectedTeam || 'ALL';
 let hitRanksSortKey = 'season';
 let hitRanksSortDir = 1; // 1 = ascending rank (best first)
 
+// ── Rankings card tab state ─────────────────────────────────────────────────
+let activeRankingsTab = 'hitters'; // 'hitters' | 'pitchers'
+// ranksTeam is the canonical team for both tabs — always use setRanksTeam() to update
+let ranksTeam = selectedTeam || null;
+function setRanksTeam(abbr){
+  ranksTeam    = abbr;
+  hitRanksTeam = abbr;  // keep HitRanks alias in sync
+}
+
+// PitcherRanks sort state
+let pitcherRanksSortKey = 'season';
+let pitcherRanksSortDir = 1;
+
 // Statcast season leaderboard cache — session-scoped (never reset on date change).
 // Sentinel values:
 //   null  → not yet fetched (initial state; triggers a fetch on first access)
 //   {}    → fetched but empty or errored (no rows / parse failed / HTTP error)
 //   { rows, ranks } → successfully loaded; downstream checks sc.ranks for truthiness
 let hitRankStatcastCache = null;
+// Pitcher Statcast leaderboard cache — same sentinel pattern as hitRankStatcastCache
+let pitcherStatcastCache = null;
+const PITCHER_STATCAST_CACHE_KEY = 'dd_pitcher_statcast_v1';
+const PITCHER_STATCAST_TTL_MS    = 6 * 60 * 60 * 1000;
 
 // Track the last date that was fully loaded — used to avoid clearing range caches on PTR
 let _lastLoadedDate = null;
@@ -2211,11 +2276,12 @@ function renderTeamGrid(mode){
   grid.innerHTML = '';
 
   // Determine current active value for this mode
-  const activeVal = mode === 'hottest'    ? hottestTeamFilter
-                  : mode === 'coldest'    ? coldestTeamFilter
-                  : mode === 'hitranks'   ? hitRanksTeam
-                  : mode === 'prospects'  ? prospectsTeamFilter
-                  : mode === 'farmtrends' ? farmTrendsTeam
+  const activeVal = mode === 'hottest'       ? trendsTeamFilter
+                  : mode === 'pitcherrange'   ? trendsTeamFilter
+                  : mode === 'hitranks'       ? ranksTeam
+                  : mode === 'pitcherranks'   ? ranksTeam
+                  : mode === 'prospects'      ? prospectsTeamFilter
+                  : mode === 'farmtrends'     ? trendsTeamFilter
                   : selectedTeam; // 'team'
 
   TEAM_GRID_ORDER.forEach(abbr => {
@@ -2229,16 +2295,20 @@ function renderTeamGrid(mode){
     pill.style.color      = c[1];
     pill.textContent      = abbr;
     pill.addEventListener('click', () => {
-      // Dispatch table — maps mode to: [setState fn, renderFn, updateIndicator?]
+      // Dispatch table — maps mode to: [setState fn, renderFn]
       const dispatch = {
-        team:       [() => { selectedTeam = abbr; },                              () => { renderTeam(cachedAllBatters, cachedAllPitchers); updateIndicator(currentPage); }],
-        hottest:    [() => { hottestTeamFilter = abbr; },                         renderHottestPage],
-        coldest:    [() => { coldestTeamFilter = abbr; },                         renderColdestPage],
-        hitranks:   [() => { hitRanksTeam = abbr; },                              () => { renderHitRanksPage(); updateIndicator(currentPage); }],
-        prospects:  [() => { prospectsTeamFilter = abbr; _prospectsLoaded = false;
-                              farmTrendsTeam = abbr; loadFarmTrendsForOrg(abbr); },() => { renderProspectsPage(); renderFarmTrendsPage(); updateIndicator(currentPage); }],
-        farmtrends: [() => { farmTrendsTeam = abbr; prospectsTeamFilter = abbr;
-                              loadFarmTrendsForOrg(abbr); },                       () => { renderFarmTrendsPage(); renderProspectsPage(); updateIndicator(currentPage); }],
+        team:       [() => { selectedTeam = abbr; prospectsTeamFilter = abbr; _prospectsLoaded = false; },
+                              () => { renderTeam(cachedAllBatters, cachedAllPitchers); routeRenderProspects(); updateIndicator(currentPage); }],
+        hottest:      [() => { setTrendsTeam(abbr); },                   renderHottestPage],
+        pitcherrange: [() => { setTrendsTeam(abbr); },                   () => { activeTrendsTab='arms'; renderTrendsPage(); }],
+        hitranks:     [() => { setRanksTeam(abbr); },                            () => { activeRankingsTab='hitters'; renderRankingsPage(); updateIndicator(currentPage); }],
+        pitcherranks: [() => { setRanksTeam(abbr); },                            () => { activeRankingsTab='pitchers'; renderRankingsPage(); updateIndicator(currentPage); }],
+        prospects:  [() => { prospectsTeamFilter = abbr; selectedTeam = abbr; _prospectsLoaded = false;
+                              loadFarmTrendsForOrg(abbr); loadFarmPitcherForOrg(abbr); },
+                              () => { routeRenderProspects(); renderTeam(cachedAllBatters, cachedAllPitchers); updateIndicator(currentPage); }],
+        farmtrends: [() => { setTrendsTeam(abbr);
+                              loadFarmTrendsForOrg(abbr); loadFarmPitcherForOrg(abbr); },
+                              () => { renderActiveMiLBTab(); updateIndicator(currentPage); }],
       };
       const entry = dispatch[mode];
       if(!entry) return;
@@ -2252,20 +2322,25 @@ function renderTeamGrid(mode){
   // ALL TEAMS pill
   const allPill = document.createElement('div');
   allPill.textContent = 'ALL TEAMS';
-  if(mode === 'team' || mode === 'hitranks' || mode === 'prospects'){
-    // Disabled for these modes
+  if(mode === 'team' || mode === 'hitranks' || mode === 'pitcherranks' || mode === 'prospects'){
     allPill.className = 'team-sel-all-pill';
     allPill.style.opacity = '0.3';
     allPill.style.pointerEvents = 'none';
-  } else if(mode === 'hottest' || mode === 'coldest'){
-    const allActive = (mode === 'hottest' ? hottestTeamFilter : coldestTeamFilter) === 'ALL';
+  } else if(mode === 'hottest'){
+    const allActive = trendsTeamFilter === 'ALL';
     allPill.className = 'team-sel-all-pill' + (allActive ? ' active' : '');
     allPill.addEventListener('click', () => {
-      if(mode === 'hottest'){ hottestTeamFilter = 'ALL'; closeTeamSelector(); renderHottestPage(); }
-      else { coldestTeamFilter = 'ALL'; closeTeamSelector(); renderColdestPage(); }
+      setTrendsTeam('ALL'); closeTeamSelector(); renderTrendsPage();
+    });
+  } else if(mode === 'pitcherrange'){
+    const allActive = trendsTeamFilter === 'ALL';
+    allPill.className = 'team-sel-all-pill' + (allActive ? ' active' : '');
+    allPill.addEventListener('click', () => {
+      setTrendsTeam('ALL'); closeTeamSelector();
+      activeTrendsTab = 'arms'; renderTrendsPage();
     });
   } else if(mode === 'farmtrends'){
-    const allActive = farmTrendsTeam === 'ALL';
+    const allActive = trendsTeamFilter === 'ALL';
     allPill.className = 'team-sel-all-pill' + (allActive ? ' active' : '');
     allPill.addEventListener('click', () => {
       closeTeamSelector();
@@ -2276,8 +2351,8 @@ function renderTeamGrid(mode){
 }
 
 function openTeamSelector(){        openTeamSelectorForMode('team');        }
-function openHottestTeamSelector(){ openTeamSelectorForMode('hottest');     }
-function openColdestTeamSelector(){ openTeamSelectorForMode('coldest');     }
+function openHottestTeamSelector(){ openTeamSelectorForMode('hottest'); }
+// openColdestTeamSelector removed — Cold tab dropped in Chunk 1B
 function openHitRanksTeamSelector(){ openTeamSelectorForMode('hitranks');   }
 
 function closeTeamSelector(){
@@ -2290,8 +2365,10 @@ teamSelOverlay.addEventListener('click', e => {
 });
 
 
-const CARD_LABELS       = ['🏆 Standings','⚾ Scores','⚡ Hitters','💪 Starters','🏹 Relievers','☠️ Shelled','🐦 Team','🔥 Hottest','🧊 Coldest','📊 HitRanks','🌱 Prospects','🌿 Farm Trends'];
-const CARD_LABELS_SHORT = ['Standings','Scores','Hitters','Starters','Relievers','Shelled','Team','Hottest','Coldest','HitRanks','Prospects','Farm Trends'];
+// Index map (10 cards):
+//  0 mlb  1 daysbest  2 trends  3 rankings  4 cardinals
+const CARD_LABELS       = ['⚾ MLB',"🏆 Day's Best",'🔥 Trends','📊 Rankings','🐦 Team'];
+const CARD_LABELS_SHORT = ['MLB',"Day's Best",'Trends','Rankings','Team'];
 
 // Returns the current team card label (nickname) for the nav bar center
 // Returns the Team card nav label — full nickname for center, same for neighbor (no short form needed)
@@ -2302,6 +2379,45 @@ const teamCardLabelShort = teamCardLabel;
 // HitRanks nav label — abbreviation + HitRanks
 function hitRanksCardLabel(){ return hitRanksTeam ? `${hitRanksTeam} HitRanks` : 'HitRanks'; }
 function hitRanksCardLabelShort(){ return 'HitRanks'; }
+// Rankings card nav label — shows team + active tab
+function rankingsCardLabel(){
+  const team = ranksTeam || '';
+  const tab  = activeRankingsTab === 'pitchers' ? 'PitcherRanks' : 'HitRanks';
+  return team ? `${team} ${tab}` : tab;
+}
+function rankingsCardLabelShort(){ return 'Rankings'; }
+
+// ── Card tab state ──────────────────────────────────────────────────────────
+// Each merged card tracks its active tab in a module-level variable.
+let activePitchersTab     = 'sp';       // legacy — now part of activeDaysBestTab
+let activeDaysBestTab     = 'hitters';  // 'hitters' | 'sp' | 'rp' | 'shelled'
+let activeMLBTab          = 'scores';   // 'scores' | 'standings'
+let activeHitterTrendsTab = 'hot';      // legacy alias — trends card hot tab
+let activeTeamTab         = 'mlb';      // 'mlb' | 'minors'
+
+// Center label shows active tab name; neighbor slots show "Trends"
+// (static — no dynamic tab label needed for Trends card)
+
+// renderTabRow(tabs, activeKey) — returns HTML string for the tab strip
+// tabs: [{ key, label }, ...]  activeKey: currently selected key
+function renderTabRow(tabs, activeKey){
+  let html = `<div class="card-tab-row">`;
+  tabs.forEach((t, i) => {
+    if(i > 0) html += `<span class="card-tab-pipe">|</span>`;
+    html += `<button class="card-tab-btn${activeKey === t.key ? ' active' : ''}" data-tab="${t.key}">${t.label}</button>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+// wireTabRow(containerId, onSelect) — attaches click listeners to .card-tab-btn
+function wireTabRow(containerId, onSelect){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  el.querySelectorAll('.card-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => onSelect(btn.dataset.tab));
+  });
+}
 const container = document.getElementById('swipe-container');
 const pages = document.querySelectorAll('.swipe-page');
 let currentPage = 1; // real index 0..n-1, starts on Scores
@@ -2328,25 +2444,17 @@ function updateIndicator(idx, dir=0){
   const n = pages.length;
   const prevIdx = ((idx - 1) + n) % n;
   const nextIdx = (idx + 1) % n;
-  const isTeamCard = idx === 6;
+  // Index map: 0=mlb  1=daysbest  2=trends  3=rankings  4=cardinals
+  const isTeamCard = idx === 4;
   const isCardinals = isTeamCard && selectedTeam === 'STL';
 
-  // Bird — only for STL
   document.getElementById('page-title-bird').classList.toggle('visible', isCardinals);
 
-  // Center title — dynamic for team card, hitranks, prospects, farmtrends
-  const centerLabel = idx === 6  ? teamCardLabel()
-                    : idx === 9  ? hitRanksCardLabel()
-                    : idx === 10 ? prospectsCardLabel()
-                    : idx === 11 ? farmTrendsCardLabel()
+  const centerLabel = idx === 4 ? teamCardLabel()
                     : CARD_LABELS[idx];
   document.getElementById('page-title-text').textContent = centerLabel;
 
-  // Neighbor labels — short form
-  const labelFor = i => i === 6  ? teamCardLabelShort()
-                      : i === 9  ? hitRanksCardLabelShort()
-                      : i === 10 ? prospectsCardLabelShort()
-                      : i === 11 ? farmTrendsCardLabelShort()
+  const labelFor = i => i === 4 ? teamCardLabelShort()
                       : CARD_LABELS_SHORT[i];
   document.getElementById('page-prev-title').textContent = labelFor(prevIdx);
   document.getElementById('page-next-title').textContent = labelFor(nextIdx);
@@ -2418,6 +2526,10 @@ function goToPage(idx, dir=0){
   pages[idx].style.transform = 'translateX(0vw)';
 
   updateIndicator(idx, dir);
+  // When navigating TO the Trends card, ensure the active tab renders correctly.
+  // This handles the case where background data loaded while on another card.
+  if(idx === 2){ setTimeout(() => renderTrendsPage(),   50); }
+  if(idx === 3){ setTimeout(() => renderRankingsPage(), 50); }
   // After transition completes, cleanly re-confirm all positions
   _prePositionTimer = setTimeout(() => prePosition(idx), 340);
 }
@@ -3213,7 +3325,11 @@ function _legacyExtractAll_UNUSED(feed,orders){
 // ── Stat pill & divider ────────────────────────────────────────────────────
 const pill=(v,l,c='')=>
   `<div class="stat-pill"><div class="stat-val ${c}">${v}</div><div class="stat-lbl">${l}</div></div>`;
+// pillWide — 1.35x flex for ERA/WHIP which have longer formatted values
+const pillWide=(v,l,c='')=>
+  `<div class="stat-pill-wide"><div class="stat-val ${c}">${v}</div><div class="stat-lbl">${l}</div></div>`;
 const sdiv=`<div class="sdiv"></div>`;
+const sdivSm=`<div class="sdiv-sm"></div>`;
 
 // Module-scope cache of the full batter/pitcher arrays from the last loadDay call.
 // Used by the team selector so switching teams re-filters without a full reload.
@@ -3349,8 +3465,7 @@ function goToToday(pageIdx, dir){
 // Animation delay: Math.min(i,9)*.04s caps stagger at 0.36s max — prevents
 // long delays when load-more reveals cards beyond the initial 10.
 // ── Render batting ─────────────────────────────────────────────────────────
-let allSortedBatters = [];
-let battersShown = 10;
+// State vars are declared in the Day's Best block above.
 
 // ── Daily Batters CSV export ───────────────────────────────────────────────
 // Exports all players in allSortedBatters (full list, not just shown slice).
@@ -3411,14 +3526,47 @@ function _writeBattersCsv(rows, filename){
   saveCsvString(csv, filename);
 }
 
-function renderBattingPage(){
-  const el=document.getElementById('batting');
-  if(!allSortedBatters.length){el.innerHTML='<div class="no-data">No batting data yet</div>';return;}
+const DAYSBEST_TABS = [
+  {key:'hitters', label:'Hitters'},
+  {key:'sp',      label:'SP'},
+  {key:'rp',      label:'RP'},
+  {key:'shelled', label:'Shelled'},
+];
+
+// renderDaysBestPage() — dispatches to the active tab within the daysbest card
+function renderDaysBestPage(){
+  if(activeDaysBestTab === 'hitters'){
+    _renderDaysBestHitters();
+  } else {
+    // sp/rp/shelled — delegate to pitcher renderer, target daysbest
+    activePitchersTab = activeDaysBestTab;
+    _renderDaysBestPitchers();
+  }
+}
+
+function _daysBestTabHtml(){
+  return renderTabRow(DAYSBEST_TABS, activeDaysBestTab);
+}
+function _wireDaysBestTab(){
+  wireTabRow('daysbest', t => {
+    activeDaysBestTab = t;
+    activePitchersTab = t;
+    battersShown = 10; pitchersShown = 10; relieversShown = 10; worstShown = 10;
+    renderDaysBestPage();
+  });
+}
+
+function _renderDaysBestHitters(){
+  const el = document.getElementById('daysbest');
+  const tabHtml = _daysBestTabHtml();
+  if(!allSortedBatters.length){
+    el.innerHTML = tabHtml + '<div class="no-data">No batting data yet</div>';
+    _wireDaysBestTab(); return;
+  }
   const slice = allSortedBatters.slice(0, battersShown);
-  let html=sectionHeaderRow('Top 10 Hitters','batting');
+  let html = tabHtml + sectionHeaderRow('Top 10 Hitters','daysbest');
   slice.forEach((b,i)=>{
-    const gi=b.gi,mu=muStr(gi,b.team);
-    const bHasPlays=true; // always active — plays load lazily on first modal open
+    const gi=b.gi, mu=muStr(gi,b.team);
     const bPlaysAttr=` data-game-pk="${b.gamePk||''}" data-player-id="${b.mlbId||''}" data-player-name="${san(b.name)}"`;
     html+=`<div class="rank-card has-plays"${bPlaysAttr} style="${animDelay(i)}">
       <div class="card-top">
@@ -3430,9 +3578,9 @@ function renderBattingPage(){
       ${batterStatLine(b, 'play-trigger')}
     </div>`;
   });
-  html += loadMoreBarHtml('batting', slice.length, allSortedBatters.length);
+  html += loadMoreBarHtml('daysbest', slice.length, allSortedBatters.length);
   el.innerHTML = html;
-  const hdr = document.getElementById('hdr-batting');
+  const hdr = document.getElementById('hdr-daysbest');
   if(hdr){
     const grp = document.createElement('div');
     grp.className = 'section-header-btn-group';
@@ -3440,18 +3588,62 @@ function renderBattingPage(){
     grp.appendChild(screenshotBtn('Top 10 Hitters'));
     hdr.appendChild(grp);
   }
-  wirePlayTaps('batting');
-  wireLoadMore('batting',
-    ()=>{ battersShown+=10; renderBattingPage(); },
-    ()=>{ battersShown=allSortedBatters.length; renderBattingPage(); }
+  _wireDaysBestTab();
+  wirePlayTaps('daysbest');
+  wireLoadMore('daysbest',
+    ()=>{ battersShown+=10; _renderDaysBestHitters(); },
+    ()=>{ battersShown=allSortedBatters.length; _renderDaysBestHitters(); }
   );
 }
 
+function _renderDaysBestPitchers(){
+  const el = document.getElementById('daysbest');
+  const tabHtml = _daysBestTabHtml();
+  const tab = activeDaysBestTab; // 'sp'|'rp'|'shelled'
+
+  const dataArr   = tab==='sp' ? allSortedPitchers : tab==='rp' ? allSortedRelievers : allSortedWorst;
+  const shownVar  = tab==='sp' ? ()=>pitchersShown  : tab==='rp' ? ()=>relieversShown  : ()=>worstShown;
+  const setShown  = tab==='sp' ? v=>{pitchersShown=v}  : tab==='rp' ? v=>{relieversShown=v}  : v=>{worstShown=v};
+  const maxVar    = tab==='sp' ? ()=>pitchersMax  : tab==='rp' ? ()=>relieversMax  : ()=>worstMax;
+  const title     = tab==='sp' ? 'Top 10 Starters' : tab==='rp' ? 'Top 10 Relievers' : 'Bottom 10 Pitchers';
+
+  if(!dataArr.length){
+    el.innerHTML = tabHtml + '<div class="no-data">No data yet</div>';
+    _wireDaysBestTab(); return;
+  }
+  const slice = dataArr.slice(0, shownVar());
+  const wrap = tab==='shelled' ? `<div style="padding-left:0.3rem;padding-right:0.3rem">` : '';
+  const wrapEnd = tab==='shelled' ? `</div>` : '';
+  let html = tabHtml + wrap + sectionHeaderRow(title,'daysbest');
+  slice.forEach((p,i)=>{
+    p._metaStr = muStr(p.gi, p.team);
+    html += renderPitcherCard(p, i+1, {
+      extraBadgeHtml: `<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div>`,
+      showPitchCount: tab==='sp',
+    });
+  });
+  html += loadMoreBarHtml('daysbest', slice.length, Math.min(maxVar(), dataArr.length));
+  html += wrapEnd;
+  el.innerHTML = html;
+  const hdr = document.getElementById('hdr-daysbest');
+  if(hdr) hdr.appendChild(screenshotBtn(title));
+  _wireDaysBestTab();
+  wirePlayTaps('daysbest');
+  wireLoadMore('daysbest',
+    ()=>{ setShown(shownVar()+10); _renderDaysBestPitchers(); },
+    ()=>{ setShown(dataArr.length); _renderDaysBestPitchers(); }
+  );
+}
+
+// renderBatting(all) — populates batters array and renders Hitters tab if active
 function renderBatting(all){
   allSortedBatters=[...all].sort((a,b)=>b.score-a.score);
   battersShown=10;
-  renderBattingPage();
+  if(activeDaysBestTab==='hitters') renderDaysBestPage();
 }
+
+// renderBattingPage — thin alias kept for any legacy call sites
+function renderBattingPage(){ activeDaysBestTab='hitters'; renderDaysBestPage(); }
 
 
 // Shared badge builder — always W · L · HLD · SV · BS · QS
@@ -3492,142 +3684,59 @@ function median(sorted){ // expects pre-sorted array of numbers
   return n%2===0?(sorted[mid-1]+sorted[mid])/2:sorted[mid];
 }
 
-// ── Render best pitching ───────────────────────────────────────────────────
-let allSortedPitchers = [];
-let pitchersShown = 10;
-let pitchersMax = 10;
-
-function renderPitchingPage(){
-  const el=document.getElementById('pitching');
-  if(!allSortedPitchers.length){el.innerHTML='<div class="no-data">No pitching data yet</div>';return;}
-  const slice=allSortedPitchers.slice(0,pitchersShown);
-  let html=sectionHeaderRow('Top 10 Starters','pitching');
-  slice.forEach((p,i)=>{
-    const gi=p.gi,mu=muStr(gi,p.team);
-    p._metaStr = mu;
-    html += renderPitcherCard(p, i+1, {
-      extraBadgeHtml: `<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div>`,
-      showPitchCount: true,
-    });
-  });
-  html += loadMoreBarHtml('pitching', slice.length, Math.min(pitchersMax, allSortedPitchers.length));
-  el.innerHTML=html;
-  const hdrP = document.getElementById('hdr-pitching');
-  if(hdrP) hdrP.appendChild(screenshotBtn('Top 10 Starters'));
-  wirePlayTaps('pitching');
-  wireLoadMore('pitching',
-    ()=>{pitchersShown+=10;renderPitchingPage();},
-    ()=>{pitchersShown=allSortedPitchers.length;renderPitchingPage();}
-  );
-}
-
-function renderPitching(all){
-  const qualified=[...all].sort((a,b)=>b.good-a.good);
-  // Median computed from ALL pitchers — same split point shared with Shelled
-  const goodScores=qualified.map(p=>p.good).sort((a,b)=>a-b);
-  const med=median(goodScores);
-  // Starters card: above-median SPs only
-  allSortedPitchers=qualified.filter(p=>p.good>=med&&p.isSP);
-  pitchersMax=allSortedPitchers.length;
-  pitchersShown=10;
-  renderPitchingPage();
-}
-
-// ── Render relievers (above-median RPs) ───────────────────────────────────
+// ── Day's Best card — Hitters / SP / RP / Shelled tabs ─────────────────────
+// State arrays populated by renderBatting() and renderPitchers()
+let allSortedBatters   = [];
+let allSortedPitchers  = [];
 let allSortedRelievers = [];
-let relieversShown = 10;
-let relieversMax = 10;
+let allSortedWorst     = [];
+let battersShown   = 10;
+let pitchersShown  = 10; let pitchersMax  = 10;
+let relieversShown = 10; let relieversMax = 10;
+let worstShown     = 10; let worstMax     = 10;
 
-function renderReliefPage(){
-  const el=document.getElementById('relief');
-  if(!allSortedRelievers.length){el.innerHTML='<div class=\"no-data\">No relief pitching data yet</div>';return;}
-  const slice=allSortedRelievers.slice(0,relieversShown);
-  let html=sectionHeaderRow('Top 10 Relievers','relief');
-  slice.forEach((p,i)=>{
-    const gi=p.gi,mu=muStr(gi,p.team);
-    p._metaStr = mu;
-    html += renderPitcherCard(p, i+1, {
-      extraBadgeHtml: `<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div>`,
-      showPitchCount: false,
-    });
-  });
-  html += loadMoreBarHtml('relief', slice.length, Math.min(relieversMax, allSortedRelievers.length));
-  el.innerHTML=html;
-  const hdrR = document.getElementById('hdr-relief');
-  if(hdrR) hdrR.appendChild(screenshotBtn('Top 10 Relievers'));
-  wirePlayTaps('relief');
-  wireLoadMore('relief',
-    ()=>{relieversShown+=10;renderReliefPage();},
-    ()=>{relieversShown=allSortedRelievers.length;renderReliefPage();}
-  );
+// renderPitchers(all) — populates pitcher arrays and renders active pitcher tab if active
+function renderPitchers(all){
+  const goodScores = all.map(p=>p.good).sort((a,b)=>a-b);
+  const med = median(goodScores);
+  allSortedPitchers  = [...all].filter(p => p.good >= med && p.isSP).sort((a,b) => b.good - a.good);
+  allSortedRelievers = [...all].filter(p => p.good >= med && !p.isSP).sort((a,b) => b.good - a.good);
+  allSortedWorst     = [...all].filter(p => p.good < med).sort((a,b) => a.good - b.good);
+  pitchersMax  = allSortedPitchers.length;
+  relieversMax = allSortedRelievers.length;
+  worstMax     = allSortedWorst.length;
+  pitchersShown = relieversShown = worstShown = 10;
+  if(activeDaysBestTab !== 'hitters') renderDaysBestPage();
 }
 
-function renderRelief(all){
-  const qualified=[...all].sort((a,b)=>b.good-a.good);
-  // Same median split as Starters/Shelled — above-median RPs only
-  const goodScores=qualified.map(p=>p.good).sort((a,b)=>a-b);
-  const med=median(goodScores);
-  allSortedRelievers=qualified.filter(p=>p.good>=med&&!p.isSP);
-  relieversMax=allSortedRelievers.length;
-  relieversShown=10;
-  renderReliefPage();
+// ── Team Card — merged MLB / Minors tabs ──────────────────────────────────
+// renderTeamPage() dispatches to the active tab.
+// activeTeamTab: 'mlb' | 'minors'
+
+function renderTeamPage(){
+  if(activeTeamTab === 'mlb'){
+    renderTeamMLBTab();
+  } else {
+    renderTeamMinorsTab();
+  }
 }
 
-
-let allSortedWorst = [];
-let worstShown = 10;
-let worstMax = 10;
-
-function renderWorstPage(){
-  const el=document.getElementById('worst');
-  if(!allSortedWorst.length){el.innerHTML='<div class="no-data">No pitching data yet</div>';return;}
-  const slice=allSortedWorst.slice(0,worstShown);
-  let html=sectionHeaderRow('Bottom 10 Pitchers','worst');
-  slice.forEach((p,i)=>{
-    const gi=p.gi,mu=muStr(gi,p.team);
-    p._metaStr = mu;
-    html += renderPitcherCard(p, i+1, {
-      extraBadgeHtml: `<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div>`,
-      showPitchCount: false,
-    });
-  });
-  html += loadMoreBarHtml('worst', slice.length, Math.min(worstMax, allSortedWorst.length));
-  el.innerHTML=html;
-  const hdrW = document.getElementById('hdr-worst');
-  if(hdrW) hdrW.appendChild(screenshotBtn('Bottom 10 Pitchers'));
-  wirePlayTaps('worst');
-  wireLoadMore('worst',
-    ()=>{worstShown+=10;renderWorstPage();},
-    ()=>{worstShown=allSortedWorst.length;renderWorstPage();}
-  );
-}
-
-function renderWorst(all){
-  const qualified=[...all].sort((a,b)=>a.good-b.good);
-  // Median: find cutoff — include scores strictly < median
-  const goodScores=qualified.map(p=>p.good).sort((a,b)=>a-b);
-  const med=median(goodScores);
-  allSortedWorst=qualified.filter(p=>p.good<med);
-  worstMax=allSortedWorst.length;
-  worstShown=10;
-  renderWorstPage();
-}
-
-// ── Team Card (page render) ────────────────────────────────────────────────
+// MLB tab — existing team card content, with tab row prepended
 let allSortedTeam = [];
 let teamShown = 10;
 
-function renderTeamPage(){
-  const el=document.getElementById('cardinals');
-  // If no team selected yet (pre-onboarding), show waiting state
+function renderTeamMLBTab(){
+  const el = document.getElementById('cardinals');
+  const tabHtml = renderTabRow([{key:'mlb',label:'MLB'},{key:'minors',label:'Minors'}], 'mlb');
+  const wireTab = () => wireTabRow('cardinals', t => { activeTeamTab=t; renderTeamPage(); });
+
   if(!selectedTeam){
-    el.innerHTML='<div class="no-data">Select a favorite team to get started</div>';
-    return;
+    el.innerHTML = tabHtml + '<div class="no-data">Select a favorite team to get started</div>';
+    wireTab(); return;
   }
   const nickname = TEAM_NICKNAMES[selectedTeam] || selectedTeam;
   const screenshotTitle = `Top 10 Daily ${nickname}`;
 
-  // Centered double-size tappable team pill
   const c = TEAM_COLORS[selectedTeam] || ['#3d3828','#d6cfc0'];
   const triggerRow = `<div class="team-card-trigger-row">
     <button class="team-trigger-pill" style="background:${c[0]};color:${c[1]};" data-trigger-mode="team" aria-label="Select team">
@@ -3636,16 +3745,15 @@ function renderTeamPage(){
   </div>`;
 
   if(!allSortedTeam.length){
-    el.innerHTML=`${sectionHeaderRow(screenshotTitle,'cardinals')}${triggerRow}<div class="no-data">No ${san(nickname)} data for this date</div>`;
+    el.innerHTML = tabHtml + `${sectionHeaderRow(screenshotTitle,'cardinals')}${triggerRow}<div class="no-data">No ${san(nickname)} data for this date</div>`;
     const hdrC = document.getElementById('hdr-cardinals');
     if(hdrC) hdrC.appendChild(screenshotBtn(screenshotTitle));
-    wireTriggerPills(el);
-    return;
+    wireTriggerPills(el); wireTab(); return;
   }
-  const slice=allSortedTeam.slice(0,teamShown);
-  let html=`${sectionHeaderRow(screenshotTitle,'cardinals')}${triggerRow}`;
-  slice.forEach((p,i)=>{
-    const gi=p.gi,mu=muStr(gi,p.team);
+  const slice = allSortedTeam.slice(0, teamShown);
+  let html = tabHtml + `${sectionHeaderRow(screenshotTitle,'cardinals')}${triggerRow}`;
+  slice.forEach((p,i) => {
+    const gi=p.gi, mu=muStr(gi,p.team);
     if(p.type==='batter'){
       const cPlaysAttr=` data-game-pk="${p.gamePk||''}" data-player-id="${p.mlbId||''}" data-player-name="${san(p.name)}"`;
       html+=`<div class="rank-card has-plays"${cPlaysAttr} style="${animDelay(i)}">
@@ -3666,27 +3774,81 @@ function renderTeamPage(){
     }
   });
   html += loadMoreBarHtml('team', slice.length, allSortedTeam.length);
-  el.innerHTML=html;
+  el.innerHTML = html;
   const hdrC = document.getElementById('hdr-cardinals');
   if(hdrC) hdrC.appendChild(screenshotBtn(screenshotTitle));
   const triggerRowEl = el.querySelector('.team-card-trigger-row');
-  if(triggerRowEl){
-    triggerRowEl.appendChild(makeCsvBtn(exportTeamBattersCsv));
-  }
+  if(triggerRowEl) triggerRowEl.appendChild(makeCsvBtn(exportTeamBattersCsv));
   wireTriggerPills(el);
+  wireTab();
   wirePlayTaps('cardinals');
   wireLoadMore('team',
-    ()=>{teamShown+=10;renderTeamPage();},
-    ()=>{teamShown=allSortedTeam.length;renderTeamPage();}
+    () => { teamShown+=10; renderTeamMLBTab(); },
+    () => { teamShown=allSortedTeam.length; renderTeamMLBTab(); }
   );
 }
 
+// Minors tab — renders existing renderProspectsPage() content inside the cardinals div
+function renderTeamMinorsTab(){
+  const el = document.getElementById('cardinals');
+  const tabHtml = renderTabRow([{key:'mlb',label:'MLB'},{key:'minors',label:'Minors'}], 'minors');
+  const wireTab = () => wireTabRow('cardinals', t => { activeTeamTab=t; renderTeamPage(); });
+  // renderProspectsPage targets its own container; we proxy it into cardinals
+  renderProspectsPageInto('cardinals', tabHtml, wireTab);
+}
+
+// routeRenderProspects() — call anywhere that previously called renderProspectsPage()
+// without a container argument. Routes to the correct container depending on active tab.
+function routeRenderProspects(){
+  if(activeTeamTab === 'minors'){
+    renderTeamPage(); // re-renders the Minors tab in cardinals
+  }
+  // standalone prospects page no longer exists — only rendered via the Team card Minors tab
+}
+
 // ── Render scores ──────────────────────────────────────────────────────────
+// ── MLB card — merged Scores / Standings tabs ──────────────────────────────
+// activeMLBTab: 'scores' | 'standings'
+
+const MLB_TABS = [{key:'scores',label:'Scores'},{key:'standings',label:'Standings'}];
+
+function renderMLBPage(){
+  const el = document.getElementById('mlb');
+  if(!el) return;
+  const tabHtml = renderTabRow(MLB_TABS, activeMLBTab);
+  const wireTab = () => wireTabRow('mlb', t => { activeMLBTab=t; renderMLBPage(); });
+  if(activeMLBTab === 'scores'){
+    renderScoresInto('mlb', tabHtml, wireTab);
+  } else {
+    renderStandingsInto('mlb', tabHtml, wireTab);
+  }
+}
+
+// renderScores(games) — populates the Scores tab.
+// Now targets the mlb container with a tab prefix.
 function renderScores(games){
-  const el=document.getElementById('scores');
-  if(!games.length){el.innerHTML='<div class="no-data">No games found</div>';return;}
-  // isOther: explicitly PPD/cancelled from the otherOnly bucket
-  // isSuspended: suspended game that went through the boxscore path (has real score + inning)
+  _lastScoresGames = games;
+  if(activeMLBTab === 'scores') renderMLBPage();
+}
+
+// renderStandings(data) — populates the Standings tab.
+function renderStandings(data){
+  _lastStandingsData = data;
+  if(activeMLBTab === 'standings') renderMLBPage();
+}
+
+// Cache last-rendered data so tab switches don't require a re-fetch
+let _lastScoresGames = null;
+let _lastStandingsData = null;
+
+function renderScoresInto(containerId, tabHtml, postRenderFn){
+  const el = document.getElementById(containerId);
+  const games = _lastScoresGames || [];
+  if(!games.length){
+    el.innerHTML = (tabHtml||'') + '<div class="no-data">No games found</div>';
+    if(postRenderFn) postRenderFn();
+    return;
+  }
   const isOtherGame = g => !!(g.gi.isOther) || !!(g.gi.isSuspended) ||
     ['Postponed','Cancelled'].some(k=>(g.gi.det||'').includes(k));
   const isFinal=g=>!isOtherGame(g)&&['Final','Game Over'].some(x=>(g.gi.gs+g.gi.det).includes(x));
@@ -3694,12 +3856,25 @@ function renderScores(games){
   const other=games.filter(isOtherGame);
   const final=games.filter(isFinal),live=games.filter(isLive);
   const sched=games.filter(g=>!isFinal(g)&&!isLive(g)&&!isOtherGame(g));
-  let html='';
+  let html=(tabHtml||'');
   if(live.length){html+='<div class="section-label">Live</div>';live.forEach((g,i)=>html+=gCard(g,'live',i));}
   if(sched.length){html+='<div class="section-label">Scheduled<span class="std-day-label"> (all games CDT)</span></div>';sched.forEach((g,i)=>html+=gCard(g,'sched',i));}
   if(final.length){html+='<div class="section-label">Final</div>';final.forEach((g,i)=>html+=gCard(g,'final',i));}
   if(other.length){html+='<div class="section-label">Other</div>';other.forEach((g,i)=>html+=gCard(g,'other',i));}
-  el.innerHTML=html||'<div class="no-data">No games</div>';
+  el.innerHTML=html||((tabHtml||'')+'<div class="no-data">No games</div>');
+  if(postRenderFn) postRenderFn();
+}
+
+function renderStandingsInto(containerId, tabHtml, postRenderFn){
+  const el = document.getElementById(containerId);
+  const data = _lastStandingsData;
+  if(!data){
+    el.innerHTML = (tabHtml||'') + '<div class="no-data">Standings unavailable</div>';
+    if(postRenderFn) postRenderFn();
+    return;
+  }
+  _renderStandingsContent(el, data, tabHtml);
+  if(postRenderFn) postRenderFn();
 }
 
 function gCard(g,type,i){
@@ -3712,7 +3887,7 @@ function gCard(g,type,i){
   const suspAw = isSusp && gi.awayR!=null && gi.homeR!=null && gi.awayR>gi.homeR;
   const suspHw = isSusp && gi.awayR!=null && gi.homeR!=null && gi.homeR>gi.awayR;
   const sc=type==='final'?'s-final':type==='live'?'s-live':isOther?'s-ppd':'s-sched';
-  const st=type==='final'?'FINAL':type==='live'?'● LIVE':type==='sched'?'':isPpd?'PPD':'SUSP';
+  const st=type==='final'?'FINAL':type==='live'?'● LIVE':isPpd?'PPD':'SUSP';
   let inn='';
   if(type==='live'&&gi.inning) inn=`<span class="g-inning">${gi.top?'TOP':'BOT'} ${ordinal(gi.inning)} · ${outsStr(gi.outs??0)}</span>`;
   if(type==='sched'&&gi.startTime) inn=`<span class="g-inning">${san(gi.startTime)}</span>`;
@@ -3775,9 +3950,28 @@ const DIVISIONS = {
 const DIV_ORDER = [205,204,203,202,201,200];
 
 function renderStandings(data) {
-  const el = document.getElementById('standings');
+  _lastStandingsData = data;
+  // Always populate teamGamesMap from standings data — season PA/BF qualifiers depend on it.
+  // This must run regardless of which tab is active (user may never visit Standings tab).
+  if(data?.records){
+    for(const rec of data.records){
+      for(const t of (rec.teamRecords||[])){
+        const rawAbbr = t.team?.abbreviation||'???';
+        const abbr = rawAbbr === 'AZ' ? 'ARI' : rawAbbr === 'OAK' ? 'ATH' : rawAbbr;
+        if(abbr !== '???') teamGamesMap[abbr] = (Number(t.wins)||0) + (Number(t.losses)||0);
+      }
+    }
+  }
+  if(activeMLBTab === 'standings') renderMLBPage();
+}
+
+// Core standings HTML builder — called by renderStandingsInto when the Standings tab is active
+function _renderStandingsContent(el, data, tabHtml) {
   const records = data?.records||[];
-  if(!records.length){ el.innerHTML='<div class="no-data">No standings data</div>'; return; }
+  if(!records.length){
+    el.innerHTML = (tabHtml||'') + '<div class="no-data">No standings data</div>';
+    return;
+  }
 
   // Index by division id
   const byDiv = {};
@@ -3788,7 +3982,7 @@ function renderStandings(data) {
 
   const cols = ['W','L','GB(WC)','HOME','AWAY','RS','RA','DIFF','STRK'];
 
-  let html = '<div class="section-label">Standings<span class="std-day-label"> (current day)</span></div>';
+  let html = (tabHtml||'') + '<div class="section-label">Standings<span class="std-day-label"> (current day)</span></div>';
 
   for(const divId of DIV_ORDER){
     const teams = byDiv[divId];
@@ -3828,9 +4022,7 @@ function renderStandings(data) {
       const diffClass = t.runDifferential>0?'std-diff-pos':t.runDifferential<0?'std-diff-neg':'';
       const strk= t.streak?.streakCode||'-';
       const strkClass = strk.startsWith('W')?'std-strk-w':strk.startsWith('L')?'std-strk-l':'';
-      // RS: most runs = good (pos), fewest = bad (neg)
       const rsClass = rs===rsMax?'std-diff-pos':rs===rsMin?'std-diff-neg':'';
-      // RA: fewest allowed = good (pos), most allowed = bad (neg)
       const raClass = ra===raMin?'std-diff-pos':ra===raMax?'std-diff-neg':'';
 
       html += `<tr>
@@ -3991,20 +4183,15 @@ function screenshotBtn(title){
   btn.addEventListener('click', () => {
     // Collect the first 10 rank-cards from the current rendered list
     const el = document.getElementById(
-      title === 'Top 10 Hitters' ? 'batting' :
-      title === 'Top 10 Starters' ? 'pitching' :
-      title === 'Top 10 Relievers' ? 'relief' :
-      title === 'Top 10 Hitters · 7d'  ? 'hottest' :
-      title === 'Top 10 Hitters · 14d' ? 'hottest' :
-      title === 'Top 10 Hitters · 30d' ? 'hottest' :
-      title === 'Top 10 Hitters · Season'  ? 'hottest' :
-      title === 'Bottom 10 Hitters · 7d'  ? 'coldest' :
-      title === 'Bottom 10 Hitters · 14d' ? 'coldest' :
-      title === 'Bottom 10 Hitters · 30d' ? 'coldest' :
-      title === 'Bottom 10 Hitters · Season'  ? 'coldest' :
-      title === 'Bottom 10 Pitchers' ? 'worst' :
-      (title && title.startsWith('Top 10 Daily Prospects')) ? 'prospects' :
-      (title && title.startsWith('Top 10 MiLB Hitters')) ? 'farmtrends' :
+      title === 'Top 10 Hitters' ? 'daysbest' :
+      title === 'Top 10 Starters' ? 'daysbest' :
+      title === 'Top 10 Relievers' ? 'daysbest' :
+      title === 'Bottom 10 Pitchers' ? 'daysbest' :
+      (title && title.startsWith('Top 10 Hitters ·'))     ? 'trends' :
+      (title && title.startsWith('Top 10 Pitchers ·'))    ? 'trends' :
+      (title && title.startsWith('Top 10 Daily Prospects')) ? 'cardinals' :
+      (title && title.startsWith('Top 10 MiLB Hitters'))  ? 'trends' :
+      (title && title.startsWith('Top 10 MiLB Pitchers')) ? 'trends' :
       'cardinals'
     );
     const cards = el.querySelectorAll('.rank-card');
@@ -4127,6 +4314,97 @@ const seasonStartDate = (yr) => `${yr}-${SEASON_START_MMDD}`;
 
 // PA minimums for qualifying-player logic (Hottest/Coldest) and Farm Trends display.
 const RANGE_PA_MIN = { '7d': 10, '14d': 20, '30d': 50, 'season': null };
+
+// ── Pitcher Value (PV) formula for range data ──────────────────────────────
+// Unified formula — no isSP split. Confirmed against FanGraphs WAR: r=0.840.
+// Locked coefficients from sandbox calibration (June 2026).
+const PV_IP   =  3.00;
+const PV_K    =  1.25;
+const PV_BB   = -1.00;
+const PV_ER   = -2.25;
+const PV_H    = -1.00;
+const PV_HR   = -2.50;
+const PV_W    =  2.50;
+const PV_SV   =  2.25;
+const PV_HLD  =  2.25;
+const PV_BS   = -1.75;
+const PV_MISC = -0.50; // per WP + HBP + BLK
+const PV_SB   = -0.50; // per SB allowed
+const PV_GS   =  2.00; // per game started
+const PV_ERP  = -1.00; // per empty RP appearance
+
+function calcPV(s){
+  const ip  = parseFloat(s.inningsPitched) || 0;
+  const ipW = Math.floor(ip);
+  const ipF = Math.round((ip - ipW) * 10) / 10;
+  const trueIP = ipW + (ipF <= 0 ? 0 : ipF <= 0.1 ? 1/3 : ipF <= 0.2 ? 2/3 : 0);
+
+  const g    = s.gamesPlayed    || 1;
+  const gs   = s.gamesStarted   || 0;
+  const k    = s.strikeOuts     || 0;
+  const bb   = s.baseOnBalls    || 0;
+  const h    = s.hits           || 0;
+  const er   = s.earnedRuns     || 0;
+  const hr   = s.homeRuns       || 0;
+  const hbp  = s.hitBatsmen     || 0;
+  const wp   = s.wildPitches    || 0;
+  const balk = s.balks          || 0;
+  const w    = s.wins           || 0;
+  const sv   = s.saves          || 0;
+  const hld  = s.holds          || 0;
+  const bs   = s.blownSaves     || 0;
+  const sb   = s.stolenBases    || 0;
+  // Empty RP appearances: G minus starts, saves, holds, wins, blown saves
+  const emptyRP = Math.max(0, g - gs - sv - hld - w - bs);
+
+  return (trueIP * PV_IP) + (k * PV_K) + (bb * PV_BB) + (er * PV_ER) +
+         (h * PV_H) + (hr * PV_HR) + (w * PV_W) + (sv * PV_SV) +
+         (hld * PV_HLD) + (bs * PV_BS) + ((hbp + wp + balk) * PV_MISC) +
+         (sb * PV_SB) + (gs * PV_GS) + (emptyRP * PV_ERP);
+}
+
+// ── Pitcher range BF minimums ──────────────────────────────────────────────
+// BF is the pitcher equivalent of PA minimums.
+// Season key is null — season uses teamGamesPlayed * 1.0 branch, same as hitters.
+const PITCHER_BF_MIN = { '7d': 5, '14d': 10, '30d': 25, 'season': null };
+
+// ── Pitcher range cache and state ──────────────────────────────────────────
+const pitcherRangeCache = { '7d': null, '14d': null, '30d': null, 'season': null };
+
+const pitcherRangeData = {
+  '7d':     { sorted: [], leaders: {}, shown: 10, loaded: false },
+  '14d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
+  '30d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
+  'season': { sorted: [], leaders: {}, shown: 10, loaded: false },
+};
+let activePitcherRange = '7d';
+let pitcherRangeTeamFilter = selectedTeam || 'ALL';
+
+// Unified Trends state — all four tabs share the same range and team filter.
+// activeTrendsRange and trendsTeamFilter are the canonical state.
+// activeHottestRange / activePitcherRange / hottestTeamFilter / pitcherRangeTeamFilter
+// are kept in sync via setTrendsRange() and setTrendsTeam() — always call those, not the vars directly.
+let activeTrendsRange   = '7d';
+let trendsTeamFilter    = selectedTeam || 'ALL';
+
+// renderActiveMiLBTab — renders whichever MiLB tab is currently active.
+// Used by team selector dispatch so picking a team on MiLB Arms stays on Arms.
+function renderActiveMiLBTab(){
+  if(activeTrendsTab === 'milbarms') renderFarmPitcherPage();
+  else renderFarmTrendsPage(); // milbbats or default
+}
+
+function setTrendsRange(key){
+  activeTrendsRange    = key;
+  activeHottestRange   = key;
+  activePitcherRange   = key;
+}
+function setTrendsTeam(abbr){
+  trendsTeamFilter       = abbr;
+  hottestTeamFilter      = abbr;
+  pitcherRangeTeamFilter = abbr;
+  farmTrendsTeam         = abbr;   // MiLB Bats/Arms tab syncs with MLB tabs
+}
 
 // Convenience aliases so existing code that still references HOTTEST_RANGES / FARM_RANGES
 // continues to work without a name change throughout.
@@ -4284,18 +4562,28 @@ function processHottestRange(key){
   const qualQ = pool; // pool is already qualified
 
   const ldr = {
-    g:   Math.max(...pool.map(p=>p.g)),
-    pa:  Math.max(...pool.map(p=>p.pa)),
-    r:   Math.max(...pool.map(p=>p.r)),
-    h:   Math.max(...pool.map(p=>p.h)),
-    dbl: Math.max(...pool.map(p=>p.dbl)),
-    trp: Math.max(...pool.map(p=>p.trp)),
-    hr:  Math.max(...pool.map(p=>p.hr)),
-    rbi: Math.max(...pool.map(p=>p.rbi)),
-    sb:  Math.max(...pool.map(p=>p.sb)),
-    bb:  Math.max(...pool.map(p=>p.bb)),
-    k:   qualQ.length ? Math.min(...qualQ.map(p=>p.k))      : 0,
-    ops: qualQ.length ? Math.max(...qualQ.map(p=>p.opsRaw)) : 0,
+    // Best (gold)
+    g:    Math.max(...pool.map(p=>p.g)),
+    pa:   Math.max(...pool.map(p=>p.pa)),
+    r:    Math.max(...pool.map(p=>p.r)),
+    h:    Math.max(...pool.map(p=>p.h)),
+    dbl:  Math.max(...pool.map(p=>p.dbl)),
+    trp:  Math.max(...pool.map(p=>p.trp)),
+    hr:   Math.max(...pool.map(p=>p.hr)),
+    rbi:  Math.max(...pool.map(p=>p.rbi)),
+    sb:   Math.max(...pool.map(p=>p.sb)),
+    bb:   Math.max(...pool.map(p=>p.bb)),
+    k:    qualQ.length ? Math.min(...qualQ.map(p=>p.k))      : 0,
+    ops:  qualQ.length ? Math.max(...qualQ.map(p=>p.opsRaw)) : 0,
+    // Worst (red) — stored with 'lo' suffix
+    hLo:  Math.min(...pool.map(p=>p.h)),
+    rLo:  Math.min(...pool.map(p=>p.r)),
+    hrLo: Math.min(...pool.map(p=>p.hr)),
+    rbiLo:Math.min(...pool.map(p=>p.rbi)),
+    sbLo: Math.min(...pool.map(p=>p.sb)),
+    bbLo: Math.min(...pool.map(p=>p.bb)),
+    kLo:  qualQ.length ? Math.max(...qualQ.map(p=>p.k))      : 0,
+    opsLo:qualQ.length ? Math.min(...qualQ.map(p=>p.opsRaw)) : 0,
     paMin,
   };
 
@@ -4305,112 +4593,189 @@ function processHottestRange(key){
   hottestData[key].loaded  = true;
 }
 
-// Process cached raw players into coldestData[key] — PA-gated, ascending sort
-function processColdestRange(key){
-  const allPlayers = rangeCache[key];
-  if(!allPlayers || !allPlayers.length) return;
+// fetchAndRenderBoth — fetches all 4 ranges for Hottest (MLB Bats) AND Arms (MLB Pitchers).
+// Cold tab removed. Chunk 2B will add Farm Trends tab here.
 
-  const paMin = RANGE_PA_MIN[key];
-  const qualified = (p) => {
-    if(key === 'season'){ const tg = teamGamesMap[p.team]||0; return tg>0 && p.pa>=tg*2.0; }
-    return p.pa >= paMin;
-  };
-  const pool = allPlayers.filter(qualified);
-  if(!pool.length) return;
+// ── Pitcher range fetch ────────────────────────────────────────────────────
+async function fetchRangePitchingData(key, endDate, sig){
+  const cfg = RANGE_CONFIGS.find(r => r.key === key);
+  const end = new Date(endDate + 'T12:00:00');
+  const yr  = end.getFullYear();
+  let startYMD;
+  if(cfg.days === null){
+    startYMD = seasonStartDate(yr);
+  } else {
+    const start = new Date(end);
+    start.setDate(start.getDate() - cfg.days);
+    startYMD = toYMD(start);
+  }
+  // sortStat=battersFaced — confirmed available in sandbox (A2: 435 pitchers, 44 fields)
+  const url = `https://statsapi.mlb.com/api/v1/stats?stats=byDateRange&group=pitching&gameType=R` +
+    `&startDate=${startYMD}&endDate=${endDate}&season=${yr}&limit=500&offset=0` +
+    `&hydrate=person,team&sortStat=battersFaced`;
 
-  const ldrHi = {
-    g:   Math.max(...pool.map(p=>p.g)),
-    pa:  Math.max(...pool.map(p=>p.pa)),
-    r:   Math.max(...pool.map(p=>p.r)),
-    h:   Math.max(...pool.map(p=>p.h)),
-    dbl: Math.max(...pool.map(p=>p.dbl)),
-    trp: Math.max(...pool.map(p=>p.trp)),
-    hr:  Math.max(...pool.map(p=>p.hr)),
-    rbi: Math.max(...pool.map(p=>p.rbi)),
-    sb:  Math.max(...pool.map(p=>p.sb)),
-    bb:  Math.max(...pool.map(p=>p.bb)),
-    k:   Math.min(...pool.map(p=>p.k)),
-    ops: Math.max(...pool.map(p=>p.opsRaw)),
-  };
-  const ldrLo = {
-    g:   Math.min(...pool.map(p=>p.g)),
-    pa:  Math.min(...pool.map(p=>p.pa)),
-    r:   Math.min(...pool.map(p=>p.r)),
-    h:   Math.min(...pool.map(p=>p.h)),
-    dbl: Math.min(...pool.map(p=>p.dbl)),
-    trp: Math.min(...pool.map(p=>p.trp)),
-    hr:  Math.min(...pool.map(p=>p.hr)),
-    rbi: Math.min(...pool.map(p=>p.rbi)),
-    sb:  Math.min(...pool.map(p=>p.sb)),
-    bb:  Math.min(...pool.map(p=>p.bb)),
-    k:   Math.max(...pool.map(p=>p.k)),
-    ops: Math.min(...pool.map(p=>p.opsRaw)),
-  };
+  const r = await fetchWithTimeout(url, 20000, sig);
+  const data = await r.json();
+  const splits = data?.stats?.[0]?.splits || [];
+  if(!splits.length){ pitcherRangeCache[key] = []; return; }
 
-  const maxG = ldrHi.g || 1;
-  const sorted = pool.map(p => {
-    const sortKey = p.score;
-    return { ...p, sortKey };
-  }).sort((a,b) => a.sortKey - b.sortKey); // ascending — worst first
+  pitcherRangeCache[key] = splits.map(sp => {
+    const s  = sp.stat || {};
+    const p  = sp.player || {};
+    const t  = sp.team || {};
+    const rawAbbr = t.abbreviation || '???';
+    const team = rawAbbr === 'AZ' ? 'ARI' : rawAbbr === 'OAK' ? 'ATH' : rawAbbr;
 
-  coldestData[key].sorted  = sorted;
-  coldestData[key].leaders = { hi: ldrHi, lo: ldrLo, paMin };
-  coldestData[key].shown   = 10;
-  coldestData[key].loaded  = true;
+    const ip   = parseFloat(s.inningsPitched) || 0;
+    const ipW  = Math.floor(ip);
+    const ipF  = Math.round((ip - ipW) * 10) / 10;
+    const trueIP = ipW + (ipF <= 0 ? 0 : ipF <= 0.1 ? 1/3 : ipF <= 0.2 ? 2/3 : 0);
+
+    const g    = s.gamesPlayed    || 0;
+    const gs   = s.gamesStarted   || 0;
+    const bf   = s.battersFaced   || 0;
+    const k    = s.strikeOuts     || 0;
+    const bb   = s.baseOnBalls    || 0;
+    const h    = s.hits           || 0;
+    const er   = s.earnedRuns     || 0;
+    const hr   = s.homeRuns       || 0;
+    const hbp  = s.hitBatsmen     || 0;
+    const wp   = s.wildPitches    || 0;
+    const balk = s.balks          || 0;
+    const w    = s.wins           || 0;
+    const l    = s.losses         || 0;
+    const sv   = s.saves          || 0;
+    const hld  = s.holds          || 0;
+    const bs   = s.blownSaves     || 0;
+    const sb   = s.stolenBases    || 0;
+    const np   = s.numberOfPitches || 0;
+    // GO/AO ratio — used as PitcherRanks column (higher = more groundball tendency)
+    const goAo = s.groundOutsToAirouts != null ? parseFloat(s.groundOutsToAirouts) : null;
+
+    // ERA and WHIP — compute from raw components for accuracy
+    const era  = trueIP > 0 ? (er * 9) / trueIP : null;
+    const whip = trueIP > 0 ? (bb + h) / trueIP : null;
+
+    const pv = calcPV({
+      inningsPitched: s.inningsPitched, gamesPlayed: g, gamesStarted: gs,
+      strikeOuts: k, baseOnBalls: bb, hits: h, earnedRuns: er, homeRuns: hr,
+      hitBatsmen: hbp, wildPitches: wp, balks: balk, wins: w, saves: sv,
+      holds: hld, blownSaves: bs, stolenBases: sb,
+    });
+
+    return {
+      name: p.fullName || '?',
+      mlbId: String(p.id || ''),
+      team,
+      g, gs, bf, k, bb, h, er, hr, hbp, wp, balk, w, l, sv, hld, bs, sb, np,
+      trueIP, era, whip, pv, goAo,
+      // W-L display string
+      wl: `${w}-${l}`,
+    };
+  });
 }
 
-// Fetch all ranges — 7d first (renders app immediately), 14d/30d in background,
-// season waits for standingsPromise so teamGamesMap is populated before leader computation.
-// One fetch per range feeds both hottest and coldest via rangeCache.
-async function fetchAndRenderBoth(endDate, standingsPromise, sig, dailyData){
-  // Show spinners immediately
-  renderHottestPage();
-  renderColdestPage();
+// ── Process pitcher range cache into pitcherRangeData[key] ────────────────
+function processPitcherRange(key){
+  const all = pitcherRangeCache[key];
+  if(!all || !all.length) return;
 
-  // 7d first — fetch once, process for both pages
+  const bfMin = PITCHER_BF_MIN[key];
+  const qualifies = (p) => {
+    if(key === 'season'){
+      const tg = teamGamesMap[p.team] || 0;
+      return tg > 0 && p.bf >= tg * 1.0;
+    }
+    return p.bf >= bfMin;
+  };
+
+  const pool = all.filter(qualifies);
+  if(!pool.length){
+    pitcherRangeData[key].sorted = [];
+    pitcherRangeData[key].loaded = true;
+    return;
+  }
+
+  // Leaders for exact highlighting — gold = pool best, red = pool worst
+  const ldr = {
+    k:         Math.max(...pool.map(p => p.k)),
+    kLo:       Math.min(...pool.map(p => p.k)),
+    h:         Math.max(...pool.map(p => p.h)),
+    hLo:       Math.min(...pool.map(p => p.h)),
+    er:        Math.max(...pool.map(p => p.er)),
+    erLo:      Math.min(...pool.map(p => p.er)),
+    bb:        Math.max(...pool.map(p => p.bb)),
+    bbLo:      Math.min(...pool.map(p => p.bb)),
+    ip:        Math.max(...pool.map(p => p.trueIP)),
+    w:         Math.max(...pool.map(p => p.w)),
+    sv:        Math.max(...pool.map(p => p.sv)),
+    svLo:      pool.filter(p => p.sv > 0).length ? Math.min(...pool.filter(p => p.sv > 0).map(p => p.sv)) : 0,
+    hld:       Math.max(...pool.map(p => p.hld)),
+    hldLo:     pool.filter(p => p.hld > 0).length ? Math.min(...pool.filter(p => p.hld > 0).map(p => p.hld)) : 0,
+    era:       Math.min(...pool.filter(p=>p.era!==null).map(p => p.era)),
+    eraWorst:  Math.max(...pool.filter(p=>p.era!==null).map(p => p.era)),
+    whip:      Math.min(...pool.filter(p=>p.whip!==null).map(p => p.whip)),
+    whipWorst: Math.max(...pool.filter(p=>p.whip!==null).map(p => p.whip)),
+    bfMin,
+  };
+
+  pitcherRangeData[key].sorted  = [...pool].sort((a, b) => b.pv - a.pv).slice(0, 500);
+  pitcherRangeData[key].leaders = ldr;
+  pitcherRangeData[key].shown   = 10;
+  pitcherRangeData[key].loaded  = true;
+}
+async function fetchAndRenderBoth(endDate, standingsPromise, sig, dailyData){
+  renderTrendsPage();
+
+  // 7d — fetch hitting AND pitching in parallel, render immediately
   try {
-    await fetchRangeData('7d', endDate, sig);
+    await Promise.all([
+      fetchRangeData('7d', endDate, sig),
+      fetchRangePitchingData('7d', endDate, sig),
+    ]);
     processHottestRange('7d');
-    processColdestRange('7d');
-    renderHottestPage();
-    renderColdestPage();
-    renderHitRanksPage(); // first render with 7d rank data available
+    processPitcherRange('7d');
+    renderTrendsPage();
+    renderRankingsPage();
   } catch(err){
-    if(err?.name === 'AbortError') return; // navigation cancelled — stop silently
+    if(err?.name === 'AbortError') return;
     console.error('Range 7d fetch error:', err);
   }
 
-  // 14d and 30d in background
+  // 14d and 30d in background — both groups in parallel
   Promise.all(['14d','30d'].map(async key => {
     try {
-      await fetchRangeData(key, endDate, sig);
+      await Promise.all([
+        fetchRangeData(key, endDate, sig),
+        fetchRangePitchingData(key, endDate, sig),
+      ]);
       processHottestRange(key);
-      processColdestRange(key);
-      if(activeHottestRange === key) renderHottestPage();
-      if(activeColdestRange === key) renderColdestPage();
-      renderHitRanksPage();
+      processPitcherRange(key);
+      renderTrendsPage();
+      renderRankingsPage();
     } catch(err){
       if(err?.name === 'AbortError') return;
       console.error(`Range ${key} fetch error:`, err);
     }
   })).catch(()=>{});
 
-  // Season waits for standings — then write day cache after all data is ready
+  // Season waits for standings
   Promise.resolve(standingsPromise).then(async () => {
     try {
-      await fetchRangeData('season', endDate, sig);
+      await Promise.all([
+        fetchRangeData('season', endDate, sig),
+        fetchRangePitchingData('season', endDate, sig),
+      ]);
       processHottestRange('season');
-      processColdestRange('season');
-      if(activeHottestRange === 'season') renderHottestPage();
-      if(activeColdestRange === 'season') renderColdestPage();
-      renderHitRanksPage(); // re-render with season rank + PA filter now available
+      processPitcherRange('season');
+      renderTrendsPage();
+      renderRankingsPage();
     } catch(err){
       if(err?.name === 'AbortError') return;
       console.error('Range season fetch error:', err);
-      return; // don't cache on error
+      return;
     }
-    // Cache past dates now that all ranges are fully loaded.
-    // Enforce FIFO eviction: drop the oldest entry if we've hit the cap.
+    // Cache past dates
     if(dailyData && !_dayCache.has(endDate)){
       if(_dayCache.size >= _DAY_CACHE_MAX){
         const oldestKey = _dayCache.keys().next().value;
@@ -4419,14 +4784,14 @@ async function fetchAndRenderBoth(endDate, standingsPromise, sig, dailyData){
       _dayCache.set(endDate, {
         ...dailyData,
         rangeCache: Object.assign({}, rangeCache),
+        pitcherRangeCache: Object.assign({}, pitcherRangeCache),
         hottestData: JSON.parse(JSON.stringify(hottestData)),
-        coldestData: JSON.parse(JSON.stringify(coldestData)),
+        pitcherRangeData: JSON.parse(JSON.stringify(pitcherRangeData)),
       });
     }
   }).catch(()=>{});
 
   patchHottestBadges();
-  patchColdestBadges();
 }
 
 // Shared badge patcher for Hottest and Coldest cards.
@@ -4453,13 +4818,7 @@ function patchRangeCardBadges(cardId, sortedPlayers){
   }).catch(()=>{});
 }
 
-function patchHottestBadges(){
-  const d = hottestData[activeHottestRange];
-  if(!d.loaded) return;
-  patchRangeCardBadges('hottest', d.sorted);
-}
-
-// ── Hottest CSV Export ─────────────────────────────────────────────────────
+// patchColdestBadges removed — Cold tab dropped in Chunk 1B
 // Exports ALL players in rangeCache for the active range (no PA gate).
 // Columns include every stat used in scoring plus computed wOBA, CBR, and rank.
 function exportHottestCsv(){
@@ -4523,25 +4882,27 @@ function exportHottestCsv(){
 }
 
 // ── Shared range page renderer ─────────────────────────────────────────────
-// Handles both Hottest and Coldest — they share the same structure with the
-// only differences being: sort direction, leader coloring, section title, and
-// whether a CSV export button is shown.
+// Handles Hottest, Coldest (and future Pitcher Trends) — they share the same
+// structure. Optional tabHtml + onTabChange support the merged tab cards.
 // cfg: {
-//   cardId: 'hottest'|'coldest',
+//   cardId: 'trends'|...,
 //   data: hottestData|coldestData,
-//   activeRange: activeHottestRange|activeColdestRange,
-//   teamFilter: hottestTeamFilter|coldestTeamFilter,
+//   activeRange: key,
+//   teamFilter: string,
 //   triggerMode: 'hottest'|'coldest',
 //   sectionTitle: string,
+//   tabHtml: optional HTML string for tab row (rendered before range selector),
+//   onTabChange: optional fn(tabKey) wired after innerHTML,
 //   rangeLabel: fn(),
 //   screenshotTitleFn: fn(),
-//   colorFn: (b, L, qualifies) => fn(val, stat) and fn(b) for K/OPS,
+//   colorFns: fn,
 //   onRangeChange: fn(key),
-//   csvBtn: boolean,
+//   csvBtn: fn or null,
+//   renderFn: self-reference for load-more callbacks,
 // }
 function renderRangePage(cfg){
   const { cardId, data, activeRange, teamFilter, triggerMode,
-          sectionTitle, rangeLabel, screenshotTitleFn,
+          sectionTitle, tabHtml, onTabChange, rangeLabel, screenshotTitleFn,
           colorFns, onRangeChange, csvBtn } = cfg;
   const el = document.getElementById(cardId);
   const d  = data[activeRange];
@@ -4567,12 +4928,16 @@ function renderRangePage(cfg){
   const wireSel = () => wireRangeSelector(cardId, onRangeChange);
 
   if(!d.loaded){
-    el.innerHTML = selectorHtml + teamTriggerHtml + '<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
-    wireTriggerPills(el); wireSel(); return;
+    el.innerHTML = (tabHtml||'') + selectorHtml + teamTriggerHtml + '<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
+    wireTriggerPills(el); wireSel();
+    if(onTabChange) wireTabRow(cardId, onTabChange);
+    return;
   }
   if(!d.sorted.length){
-    el.innerHTML = selectorHtml + teamTriggerHtml + '<div class="no-data">No hitting data for this window</div>';
-    wireTriggerPills(el); wireSel(); return;
+    el.innerHTML = (tabHtml||'') + selectorHtml + teamTriggerHtml + '<div class="no-data">No hitting data for this window</div>';
+    wireTriggerPills(el); wireSel();
+    if(onTabChange) wireTabRow(cardId, onTabChange);
+    return;
   }
 
   const ranked = d.sorted.map((b, i) => ({ ...b, rank: i + 1 }));
@@ -4590,17 +4955,17 @@ function renderRangePage(cfg){
 
   const { cc, ccK, ccOps } = colorFns(L, qualifies);
 
-  let html = selectorHtml + teamTriggerHtml +
+  let html = (tabHtml || '') + selectorHtml + teamTriggerHtml +
     `<div class="section-header-row range-card-section-header" id="hdr-${cardId}">` +
     `<div class="section-label">${sectionTitle}<span class="std-day-label"> (${rangeLabel()})</span></div>` +
     `</div>`;
 
   displaySlice.forEach((b) => {
-    html += `<div class="rank-card" style="${animDelay(b.rank-1)}">
+    html += `<div class="rank-card">
       <div class="card-top">
         <div class="rank-num">${b.rank}</div>
         <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
-        <div class="card-top-right">${playerBadges(b.name, b.mlbId)}${camIcon(false)}<div class="team-badge" style="${teamStyle(b.team)}">${b.team}</div></div>
+        <div class="card-top-right">${playerBadges(b.name, b.mlbId)}<div class="team-badge" style="${teamStyle(b.team)}">${b.team}</div></div>
       </div>
       <div class="stat-line">` +
         pill(b.g,   'G',   cc(b.g,   'g'))   +
@@ -4614,7 +4979,7 @@ function renderRangePage(cfg){
         pill(b.sb,  'SB',  cc(b.sb,  'sb'))  +
         pill(b.bb,  'BB',  cc(b.bb,  'bb'))  +
         pill(b.k,   'K',   ccK(b))            +
-        `<div style="width:0.35rem;flex-shrink:0;"></div>` +
+        sdiv +
         pill(b.ops, 'OPS', ccOps(b))          +
       `</div>
     </div>`;
@@ -4637,101 +5002,589 @@ function renderRangePage(cfg){
     ()=>{ d.shown=filtered.length; cfg.renderFn(); }
   );
   wireSel();
+  // Wire tab buttons if this is a tabbed card (Hitter Trends, etc.)
+  if(onTabChange) wireTabRow(cardId, onTabChange);
 }
 
-function renderHottestPage(){
+// ── Hitter Trends — merged Hot / Cold tabs ─────────────────────────────────
+// ── Trends card — mega tab card ─────────────────────────────────────────────
+// Tabs: Bats | Arms | MiLB Bats | MiLB Arms
+// activeTrendsTab: 'bats' | 'arms' | 'milbbats' | 'milbarms'
+let activeTrendsTab = 'bats';
+
+const TRENDS_TABS = [
+  { key:'bats',     label:'Bats'      },
+  { key:'arms',     label:'Arms'      },
+  { key:'milbbats', label:'MiLB Bats' },
+  { key:'milbarms', label:'MiLB Arms' },
+];
+
+function renderTrendsPage(){
+  if(activeTrendsTab === 'bats'){
+    _renderTrendsBats();
+  } else if(activeTrendsTab === 'arms'){
+    _renderTrendsArms();
+  } else if(activeTrendsTab === 'milbbats'){
+    _renderTrendsMiLBBats();
+  } else {
+    _renderTrendsMiLBArms();
+  }
+}
+
+function _trendsTabHtml(){ return renderTabRow(TRENDS_TABS, activeTrendsTab); }
+
+// ── Bats tab — MLB Hottest Hitters ─────────────────────────────────────────
+function _renderTrendsBats(){
   renderRangePage({
-    cardId: 'hottest',
+    cardId: 'trends',
     data: hottestData,
-    activeRange: activeHottestRange,
-    teamFilter: hottestTeamFilter,
+    activeRange: activeTrendsRange,
+    teamFilter: trendsTeamFilter,
     triggerMode: 'hottest',
     sectionTitle: 'Top 10 Hitters',
-    rangeLabel: () => HOTTEST_RANGES.find(r=>r.key===activeHottestRange)?.key || activeHottestRange,
-    screenshotTitleFn: () => `Top 10 Hitters · ${HOTTEST_RANGES.find(r=>r.key===activeHottestRange)?.key || activeHottestRange}`,
+    tabHtml: _trendsTabHtml(),
+    onTabChange: t => { activeTrendsTab=t; renderTrendsPage(); },
+    rangeLabel: () => trendsRangeLabel(),
+    screenshotTitleFn: () => `Top 10 Hitters · ${trendsRangeLabel()}`,
     colorFns: (L, qualifies) => {
-      const lc    = (val, stat) => (L[stat] !== undefined && val >= L[stat] && L[stat] > 0) ? 'hi' : '';
-      const lcK   = (b) => (L.k !== undefined && qualifies(b) && b.k <= L.k) ? 'hi' : '';
-      const lcOps = (b) => (L.ops !== undefined && qualifies(b) && b.opsRaw >= L.ops && L.ops > 0) ? 'hi' : '';
-      return { cc: lc, ccK: lcK, ccOps: lcOps };
+      // Gold = exact MLB pool leader. Red = exact MLB pool worst.
+      // Leaders always reflect the full qualifying pool, not the team filter.
+      const cc    = (val, stat) => val === L[stat] && L[stat] > 0 ? 'hi'
+                                 : val === L[stat+'Lo'] && L[stat+'Lo'] !== undefined ? 'lo' : '';
+      const ccK   = (b) => qualifies(b) && b.k === L.k   ? 'hi'
+                         : qualifies(b) && b.k === L.kLo  ? 'lo' : '';
+      const ccOps = (b) => qualifies(b) && b.opsRaw === L.ops   ? 'hi'
+                         : qualifies(b) && b.opsRaw === L.opsLo  ? 'lo' : '';
+      return { cc, ccK, ccOps };
     },
     onRangeChange: key => {
-      if(key === activeHottestRange) return;
-      activeHottestRange = key;
-      activeColdestRange = key;
-      renderHottestPage();
+      if(key === activeTrendsRange) return;
+      setTrendsRange(key);
+      renderTrendsPage();
       patchHottestBadges();
-      renderColdestPage();
     },
     csvBtn: exportHottestCsv,
-    renderFn: renderHottestPage,
+    renderFn: renderTrendsPage,
   });
 }
 
-function renderColdestPage(){
-  renderRangePage({
-    cardId: 'coldest',
-    data: coldestData,
-    activeRange: activeColdestRange,
-    teamFilter: coldestTeamFilter,
-    triggerMode: 'coldest',
-    sectionTitle: 'Bottom 10 Hitters',
-    rangeLabel: () => HOTTEST_RANGES.find(r=>r.key===activeColdestRange)?.key || activeColdestRange,
-    screenshotTitleFn: () => `Bottom 10 Hitters · ${HOTTEST_RANGES.find(r=>r.key===activeColdestRange)?.key || activeColdestRange}`,
-    colorFns: (L, qualifies) => {
-      const lcHi  = (val, stat) => (L.hi?.[stat] !== undefined && val >= L.hi[stat] && L.hi[stat] > 0) ? 'hi' : '';
-      const lcLo  = (val, stat) => (L.lo?.[stat] !== undefined && val <= L.lo[stat]) ? 'lo' : '';
-      const lcHiK = (b) => (L.hi?.k !== undefined && qualifies(b) && b.k <= L.hi.k) ? 'hi' : '';
-      const lcLoK = (b) => (L.lo?.k !== undefined && qualifies(b) && b.k >= L.lo.k) ? 'lo' : '';
-      const lcHiOps = (b) => (L.hi?.ops !== undefined && qualifies(b) && b.opsRaw >= L.hi.ops && L.hi.ops > 0) ? 'hi' : '';
-      const lcLoOps = (b) => (L.lo?.ops !== undefined && qualifies(b) && b.opsRaw <= L.lo.ops) ? 'lo' : '';
-      return {
-        cc:    (val, stat) => lcHi(val, stat) || lcLo(val, stat),
-        ccK:   (b) => lcHiK(b) || lcLoK(b),
-        ccOps: (b) => lcHiOps(b) || lcLoOps(b),
-      };
-    },
+// ── Arms tab — MLB Hottest Pitchers ────────────────────────────────────────
+function _renderTrendsArms(){
+  renderPitcherRangePage({
+    cardId: 'trends',
+    data: pitcherRangeData,
+    activeRange: activeTrendsRange,
+    teamFilter: trendsTeamFilter,
+    tabHtml: _trendsTabHtml(),
+    onTabChange: t => { activeTrendsTab=t; renderTrendsPage(); },
     onRangeChange: key => {
-      if(key === activeColdestRange) return;
-      activeColdestRange = key;
-      activeHottestRange = key;
-      renderColdestPage();
-      patchColdestBadges();
-      renderHottestPage();
+      if(key === activeTrendsRange) return;
+      setTrendsRange(key);
+      renderTrendsPage();
     },
-    csvBtn: null,
-    renderFn: renderColdestPage,
+    renderFn: renderTrendsPage,
   });
 }
 
-// Remove now-unused standalone range-label and screenshot-title helpers.
-// Their logic now lives inline in the renderRangePage config objects above.
+// ── MiLB Bats tab — Farm Trends absorbed ───────────────────────────────────
+function _renderTrendsMiLBBats(){
+  renderFarmTrendsPage();
+}
 
-// Shared range-selector wiring — used by renderRangePage and Farm Trends controls.
-// cardId: DOM id of the card container ('hottest' | 'coldest' | 'farmtrends')
-// onSelect(key): called when a new range button is tapped
+// ── MiLB Arms tab dispatcher ───────────────────────────────────────────────
+function _renderTrendsMiLBArms(){
+  renderFarmPitcherPage();
+}
+
+// ── MiLB Arms (Pitcher Farm Trends) ───────────────────────────────────────
+// Mirrors farmTrendsOrgCache but for pitchers.
+const farmPitcherOrgCache = {}; // { 'STL': { '7d': {players,loaded}, ... }, 'ALL': {...} }
+const _farmPitcherOrgLoading = new Set();
+
+function farmPitcherCacheBucket(orgKey, rangeKey){
+  if(!farmPitcherOrgCache[orgKey]) farmPitcherOrgCache[orgKey] = {};
+  if(!farmPitcherOrgCache[orgKey][rangeKey])
+    farmPitcherOrgCache[orgKey][rangeKey] = { players: [], loaded: false };
+  return farmPitcherOrgCache[orgKey][rangeKey];
+}
+
+async function loadFarmPitcherForOrg(teamAbbr){
+  const mlbTeamId = MLB_TEAM_ID_MAP[teamAbbr];
+  if(!mlbTeamId) return;
+  if(_farmPitcherOrgLoading.has(teamAbbr)) return;
+  _farmPitcherOrgLoading.add(teamAbbr);
+  try {
+    await ensureAffiliates();
+    const affiliateMap = miLBAffiliates[mlbTeamId] || {};
+    const affiliateIds = Object.entries(affiliateMap)
+      .map(([sportId, teamId]) => ({ sportId: parseInt(sportId), teamId }));
+    if(!affiliateIds.length) return;
+
+    const yr    = new Date().getFullYear();
+    const today = toYMD(new Date());
+    const levelOrder = { 11:4, 12:3, 13:2, 14:1, 16:0 };
+
+    await Promise.all(FARM_RANGES.map(async cfg => {
+      const bucket = farmPitcherCacheBucket(teamAbbr, cfg.key);
+      if(bucket.loaded) return;
+      try {
+        let startDate;
+        if(cfg.days === null){
+          startDate = seasonStartDate(yr);
+        } else {
+          const start = new Date(today+'T12:00:00');
+          start.setDate(start.getDate() - cfg.days);
+          startDate = toYMD(start);
+        }
+        const statType  = cfg.days === null ? 'season' : 'byDateRange';
+        const dateParam = statType === 'byDateRange' ? `&startDate=${startDate}&endDate=${today}` : '';
+
+        const levelResults = await Promise.all(affiliateIds.map(async ({ sportId, teamId }) => {
+          const url = `https://statsapi.mlb.com/api/v1/stats?stats=${statType}&group=pitching` +
+            `&gameType=R&season=${yr}&sportId=${sportId}&teamId=${teamId}` +
+            `&limit=200&offset=0&hydrate=person,team&sortStat=battersFaced${dateParam}`;
+          try {
+            const r = await fetchWithTimeout(url, 12000);
+            const data = await r.json();
+            const splits = data?.stats?.[0]?.splits || [];
+            return { sportId, splits };
+          } catch(e){ return { sportId, splits: [] }; }
+        }));
+
+        // Collect and merge pitcher rows across levels (same pattern as hitters)
+        const playerRows = {};
+        for(const { sportId, splits } of levelResults){
+          const levelLabel = SPORT_ID_LEVEL[sportId] || '?';
+          for(const sp of splits){
+            const pid = sp.player?.id;
+            if(!pid) continue;
+            if(!playerRows[pid]) playerRows[pid] = [];
+            playerRows[pid].push({ sportId, sp, stat: sp.stat || {}, level: levelLabel, teamName: sp.team?.name || '' });
+          }
+        }
+
+        const players = Object.entries(playerRows).map(([pid, rows]) => {
+          const topRow = rows.slice().sort((a,b)=>(levelOrder[b.sportId]||0)-(levelOrder[a.sportId]||0))[0];
+          const p = topRow.sp.player || {};
+          // Sum counting stats across levels
+          const sum = (field) => rows.reduce((t,r) => t + (r.stat[field]||0), 0);
+          const g   = sum('gamesPlayed') || 1;
+          const gs  = sum('gamesStarted');
+          const bf  = sum('battersFaced');
+          const k   = sum('strikeOuts');
+          const bb  = sum('baseOnBalls');
+          const h   = sum('hits');
+          const er  = sum('earnedRuns');
+          const hr  = sum('homeRuns');
+          const hbp = sum('hitBatsmen');
+          const wp  = sum('wildPitches');
+          const balk= sum('balks');
+          const w   = sum('wins');
+          const l   = sum('losses');
+          const sv  = sum('saves');
+          const hld = sum('holds');
+          const bs  = sum('blownSaves');
+          const sb  = sum('stolenBases');
+          const np  = sum('numberOfPitches');
+          // IP: sum outs-recorded across levels then convert
+          const totalOuts = rows.reduce((t,r) => {
+            const ip = parseFloat(r.stat.inningsPitched||0);
+            const w2 = Math.floor(ip), f = Math.round((ip-w2)*10)/10;
+            return t + w2*3 + (f<=0?0:f<=0.1?1:f<=0.2?2:0);
+          }, 0);
+          const ipW = Math.floor(totalOuts/3), ipF = totalOuts%3;
+          const trueIP = ipW + ipF/3;
+          const inningsPitchedStr = `${ipW}.${ipF}`;
+          const era  = trueIP > 0 ? er*9/trueIP : null;
+          const whip = trueIP > 0 ? (bb+h)/trueIP : null;
+          // isSP for MiLB: gamesStarted > 0 ONLY (no IP fallback)
+          const isSP = gs > 0;
+          const wl   = `${w}-${l}`;
+          const pv   = calcPV({
+            inningsPitched: inningsPitchedStr, gamesPlayed: g, gamesStarted: gs,
+            strikeOuts: k, baseOnBalls: bb, hits: h, earnedRuns: er, homeRuns: hr,
+            hitBatsmen: hbp, wildPitches: wp, balks: balk, wins: w, saves: sv,
+            holds: hld, blownSaves: bs, stolenBases: sb,
+          });
+          const levelLabel = topRow.level;
+          const levels = rows.length > 1
+            ? rows.slice().sort((a,b)=>(levelOrder[b.sportId]||0)-(levelOrder[a.sportId]||0))
+                  .map(r=>r.level).filter((v,i,a)=>a.indexOf(v)===i).join('+')
+            : levelLabel;
+
+          if(bf === 0 && trueIP === 0) return null;
+          return {
+            name:      p.fullName || '?',
+            mlbId:     parseInt(pid),
+            pos:       isSP ? 'SP' : 'RP',
+            level:     levelLabel,
+            levels,
+            sportId:   topRow.sportId,
+            teamName:  topRow.teamName,
+            parentOrg: teamAbbr,
+            g, gs, bf, k, bb, h, er, hr, hbp, wp, balk, w, l, sv, hld, bs, sb, np,
+            trueIP, era, whip, pv, wl, isSP,
+          };
+        }).filter(p => p !== null && p.bf > 0);
+
+        bucket.players = players;
+        bucket.loaded  = true;
+
+        if(activeTrendsRange === cfg.key && activeTrendsTab === 'milbarms'){
+          renderFarmPitcherPage();
+        }
+      } catch(e){
+        if(e?.name==='AbortError') throw e;
+        console.warn(`Farm pitcher ${teamAbbr} ${cfg.key}:`, e);
+        farmPitcherCacheBucket(teamAbbr, cfg.key).loaded = true;
+      }
+    }));
+    if(activeTrendsTab === 'milbarms') renderFarmPitcherPage();
+  } catch(e){
+    if(e?.name !== 'AbortError') console.warn('loadFarmPitcherForOrg:', e);
+  } finally {
+    _farmPitcherOrgLoading.delete(teamAbbr);
+  }
+}
+
+// farmPitcherDisplayData — mirrors farmTrendsDisplayData but for pitcher cache
+function farmPitcherDisplayData(){
+  const teamKey  = farmTrendsTeam;
+  const rangeKey = activeTrendsRange;
+  const orgsNeeded = teamKey === 'ALL' ? ['ALL'] : [teamKey];
+  const allLoaded = orgsNeeded.every(org => farmPitcherCacheBucket(org, rangeKey).loaded);
+  if(!allLoaded) return { ready: false, players: [] };
+
+  let raw = [];
+  for(const org of orgsNeeded){
+    raw = raw.concat(farmPitcherCacheBucket(org, rangeKey).players);
+  }
+
+  // Dedup by mlbId
+  const seen = new Set();
+  raw = raw.filter(p => {
+    if(!p.mlbId || seen.has(p.mlbId)) return false;
+    seen.add(p.mlbId); return true;
+  });
+
+  // League filter
+  if(farmTrendsLeague !== 'ALL') raw = raw.filter(p => p.sportId === farmTrendsLeague);
+
+  // BF minimum
+  let qualified;
+  if(rangeKey === 'season'){
+    qualified = raw.filter(p => { const tg = teamGamesMap[p.parentOrg]||0; return tg>0 && p.bf>=tg*1.0; });
+  } else {
+    const bfMin = PITCHER_BF_MIN[rangeKey];
+    qualified = bfMin ? raw.filter(p => p.bf >= bfMin) : raw;
+  }
+
+  if(!qualified.length) return { ready: true, players: [] };
+
+  const sorted = [...qualified].sort((a,b) => b.pv - a.pv);
+
+  // Leaders for exact highlighting
+  const pool = sorted;
+  const ldr = {
+    k:         Math.max(...pool.map(p=>p.k)),
+    kLo:       Math.min(...pool.map(p=>p.k)),
+    h:         Math.max(...pool.map(p=>p.h)),
+    hLo:       Math.min(...pool.map(p=>p.h)),
+    er:        Math.max(...pool.map(p=>p.er)),
+    erLo:      Math.min(...pool.map(p=>p.er)),
+    bb:        Math.max(...pool.map(p=>p.bb)),
+    bbLo:      Math.min(...pool.map(p=>p.bb)),
+    ip:        Math.max(...pool.map(p=>p.trueIP)),
+    w:         Math.max(...pool.map(p=>p.w)),
+    sv:        Math.max(...pool.map(p=>p.sv)),
+    hld:       Math.max(...pool.map(p=>p.hld)),
+    era:       Math.min(...pool.filter(p=>p.era!==null).map(p=>p.era)),
+    eraWorst:  Math.max(...pool.filter(p=>p.era!==null).map(p=>p.era)),
+    whip:      Math.min(...pool.filter(p=>p.whip!==null).map(p=>p.whip)),
+    whipWorst: Math.max(...pool.filter(p=>p.whip!==null).map(p=>p.whip)),
+  };
+
+  return { ready: true, players: sorted, leaders: ldr };
+}
+
+function renderFarmPitcherPage(){
+  activeFarmRange = activeTrendsRange;
+  const el = document.getElementById('trends');
+  if(!el) return;
+  const tabHtml = _trendsTabHtml();
+
+  // Range selector — synced with activeTrendsRange
+  const selectorHtml = `<div class="hottest-range-selector">` +
+    FARM_RANGES.map((cfg,i)=>
+      `<button class="hottest-range-btn${activeTrendsRange===cfg.key?' active':''}" data-range="${cfg.key}">${cfg.label}</button>` +
+      (i<FARM_RANGES.length-1?`<span class="hottest-range-pipe">|</span>`:'')
+    ).join('') + `</div>`;
+
+  // Team and league pills — same as MiLB Bats
+  const teamKey = farmTrendsTeam;
+  const isAllTeams = teamKey === 'ALL';
+  const tc = !isAllTeams ? (TEAM_COLORS[teamKey]||['#3d3828','#d6cfc0']) : null;
+  const teamPillStyle = tc ? `background:${tc[0]};color:${tc[1]};`
+    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
+  const teamPillLabel = isAllTeams ? 'ALL TEAMS' : san(teamKey);
+  const leagueKey = farmTrendsLeague;
+  const isAllLeagues = leagueKey === 'ALL';
+  const leaguePillLabel = isAllLeagues ? 'All Leagues'
+    : MILB_LEAGUES.find(l=>l.key===leagueKey)?.label || leagueKey;
+  const leaguePillStyle = isAllLeagues
+    ? `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`
+    : `background:var(--surface3);color:var(--accent);border:1.5px solid var(--accent);`;
+
+  const controlsHtml = `<div class="farm-controls-row" id="farm-controls-row">
+    <button class="hottest-team-trigger-pill farm-team-pill" style="${teamPillStyle}" data-trigger-mode="farmtrends" aria-label="Filter by team">
+      ${teamPillLabel}<span class="team-trigger-chevron">▾</span>
+    </button>
+    <button class="hottest-team-trigger-pill farm-league-pill" style="${leaguePillStyle}" data-trigger-mode="farm-league" aria-label="Filter by league">
+      ${san(leaguePillLabel)}<span class="team-trigger-chevron">▾</span>
+    </button>
+  </div>`;
+
+  const { ready, players, leaders: L } = farmPitcherDisplayData();
+
+  if(!ready){
+    el.innerHTML = tabHtml + selectorHtml + controlsHtml +
+      '<div class="status-wrap"><div class="spinner"></div>Fetching MiLB pitcher stats…</div>';
+    wireTriggerPills(el);
+    wireFarmPitcherControls();
+    wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
+    return;
+  }
+  if(!players || !players.length){
+    el.innerHTML = tabHtml + selectorHtml + controlsHtml +
+      '<div class="no-data">No MiLB pitching data for this filter/window</div>';
+    wireTriggerPills(el);
+    wireFarmPitcherControls();
+    wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
+    return;
+  }
+
+  const rangeKeyLabel = trendsRangeLabel();
+  const screenshotTitle = `Top 10 MiLB Pitchers · ${rangeKeyLabel}${teamKey!=='ALL'?' · '+teamKey:''}`;
+  const shownKey = `milbarms:${teamKey}:${leagueKey}:${activeTrendsRange}`;
+  if(!farmTrendsShownMap[shownKey]) farmTrendsShownMap[shownKey] = 10;
+  const shown = farmTrendsShownMap[shownKey];
+
+  const ranked = players.map((p,i) => ({...p, rank: i+1}));
+  const slice  = ranked.slice(0, shown);
+
+  const fmtStat = v => v===null||v===undefined ? '—'
+    : v<1 ? `0.${String(Math.round(v*100)).padStart(2,'0')}` : v.toFixed(2);
+
+  let html = tabHtml + selectorHtml + controlsHtml +
+    `<div class="section-header-row range-card-section-header" id="hdr-milbarms">` +
+    `<div class="section-label">Top 10 M<span style="text-transform:lowercase">i</span>LB Pitchers<span class="std-day-label"> (${rangeKeyLabel})</span></div>` +
+    `</div>`;
+
+  slice.forEach(p => {
+    const orgTc = TEAM_COLORS[p.parentOrg] || ['#3d3828','#d6cfc0'];
+    const orgBadge = `<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${san(p.parentOrg)}</div>`;
+    const levelBadge = p.level ? `<span class="milb-level-badge">${san(p.level)}</span>` : '';
+    const eraVal  = fmtStat(p.era);
+    const whipVal = fmtStat(p.whip);
+    const kCls   = p.k      === L.k        ? 'hi' : p.k      === L.kLo       ? 'lo' : '';
+    const ipCls  = p.trueIP === L.ip       ? 'hi' : '';
+    const hCls   = p.h      === L.h        ? 'lo' : p.h      === L.hLo       ? 'hi' : '';
+    const erCls  = p.er     === L.er       ? 'lo' : p.er     === L.erLo      ? 'hi' : '';
+    const bbCls  = p.bb     === L.bb       ? 'lo' : p.bb     === L.bbLo      ? 'hi' : '';
+    const eraCls = p.era !== null && p.era === L.eraWorst ? 'lo' : p.era !== null && p.era === L.era ? 'hi' : '';
+    const whipCls= p.whip !== null && p.whip === L.whipWorst ? 'lo' : p.whip !== null && p.whip === L.whip ? 'hi' : '';
+
+    html += `<div class="rank-card pitcher-card" data-player-id="${p.mlbId||''}">
+      <div class="card-top">
+        <div class="rank-num">${p.rank}</div>
+        <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
+        <div class="card-top-right">${milbPlayerBadges(p.name, p.mlbId)}${levelBadge}${orgBadge}</div>
+      </div>
+      <div class="card-meta">${san(p.pos)}${DOT}${san(p.teamName||'')}</div>
+      <div class="stat-line">` +
+        pill(p.g,    'G',   '')                                            +
+        pill(p.wl,   'W-L', p.w === L.w && L.w > 0 ? 'hi' : '')         +
+        pill(p.sv,   'SV',  p.sv  === L.sv  && L.sv  > 0 ? 'hi' : '')   +
+        pill(p.hld,  'HLD', p.hld === L.hld && L.hld > 0 ? 'hi' : '')   +
+        pill(fmtIP(p.trueIP), 'IP', ipCls)                                +
+        pill(p.h,    'H',   hCls)                                         +
+        pill(p.er,   'ER',  erCls)                                        +
+        pill(p.bb,   'BB',  bbCls)                                        +
+        pill(p.k,    'K',   kCls)                                         +
+        sdiv +
+        pillWide(eraVal,  'ERA',  eraCls)                                 +
+        sdivSm +
+        pillWide(whipVal, 'WHIP', whipCls)                                +
+      `</div>
+    </div>`;
+  });
+
+  html += loadMoreBarHtml('milbarms', slice.length, ranked.length);
+  el.innerHTML = html;
+  farmTrendsShownMap[shownKey] = shown;
+
+  const hdr = document.getElementById('hdr-milbarms');
+  if(hdr){
+    const grp = document.createElement('div');
+    grp.className = 'section-header-btn-group';
+    grp.appendChild(screenshotBtn(screenshotTitle));
+    hdr.appendChild(grp);
+  }
+
+  wireTriggerPills(el);
+  wireFarmPitcherControls();
+  wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
+  wireLoadMore('milbarms',
+    ()=>{ farmTrendsShownMap[shownKey]=(farmTrendsShownMap[shownKey]||10)+10; renderFarmPitcherPage(); },
+    ()=>{ farmTrendsShownMap[shownKey]=ranked.length; renderFarmPitcherPage(); }
+  );
+  if(Object.keys(brefMinorsMap).length > 0) patchMiLBBadges();
+}
+
+function wireFarmPitcherControls(){
+  wireRangeSelector('trends', key => {
+    if(key === activeTrendsRange) return;
+    setTrendsRange(key);
+    renderFarmPitcherPage();
+  });
+}
+
+// Aliases for backward-compat with call sites
+function renderHitterTrendsPage(){ activeTrendsTab='bats'; renderTrendsPage(); }
+function renderHottestPage(){ renderHitterTrendsPage(); }
+function renderColdestPage(){ renderHitterTrendsPage(); }
+
+// ── Pitcher range page renderer ────────────────────────────────────────────
+// cfg: { cardId, data, activeRange, teamFilter, tabHtml, onTabChange,
+//        onRangeChange, renderFn }
+function renderPitcherRangePage(cfg){
+  const { cardId, data, activeRange, teamFilter,
+          tabHtml, onTabChange, onRangeChange, renderFn } = cfg;
+  const el = document.getElementById(cardId);
+  const d  = data[activeRange];
+
+  const selectorHtml = `<div class="hottest-range-selector">` +
+    RANGE_CONFIGS.map((r,i) =>
+      `<button class="hottest-range-btn${activeRange===r.key?' active':''}" data-range="${r.key}">${r.label}</button>` +
+      (i < RANGE_CONFIGS.length-1 ? `<span class="hottest-range-pipe">|</span>` : '')
+    ).join('') + `</div>`;
+
+  const tc = teamFilter && teamFilter !== 'ALL' ? (TEAM_COLORS[teamFilter]||['#3d3828','#d6cfc0']) : null;
+  const pillStyle = tc
+    ? `background:${tc[0]};color:${tc[1]};`
+    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
+  const pillLabel = teamFilter && teamFilter !== 'ALL' ? san(teamFilter) : 'ALL TEAMS';
+  const teamTriggerHtml = `<div class="hottest-team-trigger-row">
+    <button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="pitcherrange" aria-label="Filter by team">
+      ${pillLabel}<span class="team-trigger-chevron">▾</span>
+    </button>
+  </div>`;
+
+  const wireSel = () => wireRangeSelector(cardId, onRangeChange);
+
+  if(!d || !d.loaded){
+    el.innerHTML = (tabHtml||'') + selectorHtml + teamTriggerHtml +
+      '<div class="status-wrap"><div class="spinner"></div>Fetching pitcher stats…</div>';
+    wireSel(); if(onTabChange) wireTabRow(cardId, onTabChange); return;
+  }
+  if(!d.sorted.length){
+    el.innerHTML = (tabHtml||'') + selectorHtml + teamTriggerHtml +
+      '<div class="no-data">No pitcher data for this window</div>';
+    wireSel(); if(onTabChange) wireTabRow(cardId, onTabChange); return;
+  }
+
+  const ranked = d.sorted.map((p, i) => ({...p, rank: i+1}));
+  const filtered = teamFilter && teamFilter !== 'ALL'
+    ? ranked.filter(p => p.team === teamFilter)
+    : ranked;
+  const displaySlice = filtered.slice(0, d.shown);
+  const L = d.leaders;
+
+  const screenshotTitle = `Top 10 Pitchers · ${trendsRangeLabel()}`;
+  const rangeLabel2 = trendsRangeLabel();
+
+  let html = (tabHtml||'') + selectorHtml + teamTriggerHtml +
+    `<div class="section-header-row range-card-section-header" id="hdr-${cardId}-arms">` +
+    `<div class="section-label">Top 10 Pitchers<span class="std-day-label"> (${rangeLabel2})</span></div>` +
+    `</div>`;
+
+  displaySlice.forEach(p => {
+    // ERA and WHIP formatted to 2dp with leading zero
+    const fmtStat = v => v === null || v === undefined ? '—'
+      : v < 1 ? `0.${String(Math.round(v*100)).padStart(2,'0')}`
+      : v.toFixed(2);
+    const eraVal  = fmtStat(p.era);
+    const whipVal = fmtStat(p.whip);
+
+    // Gold = exact pool leader. Red = exact pool worst.
+    // Leaders always reflect the full qualifying pool, not the team filter.
+    const kCls   = p.k      === L.k         ? 'hi' : p.k      === L.kLo        ? 'lo' : '';
+    const ipCls  = p.trueIP === L.ip        ? 'hi' : '';
+    const hCls   = p.h      === L.h         ? 'lo' : p.h      === L.hLo        ? 'hi' : '';
+    const erCls  = p.er     === L.er        ? 'lo' : p.er     === L.erLo       ? 'hi' : '';
+    const bbCls  = p.bb     === L.bb        ? 'lo' : p.bb     === L.bbLo       ? 'hi' : '';
+    const eraCls = p.era !== null && p.era  === L.eraWorst    ? 'lo'
+                 : p.era !== null && p.era  === L.era         ? 'hi' : '';
+    const whipCls= p.whip !== null && p.whip === L.whipWorst  ? 'lo'
+                 : p.whip !== null && p.whip === L.whip       ? 'hi' : '';
+
+    html += `<div class="rank-card" data-player-id="${p.mlbId||''}">
+      <div class="card-top">
+        <div class="rank-num">${p.rank}</div>
+        <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
+        <div class="card-top-right">${playerBadges(p.name, p.mlbId)}<div class="team-badge" style="${teamStyle(p.team)}">${p.team}</div></div>
+      </div>
+      <div class="stat-line">` +
+        pill(p.g,    'G',    '')               +
+        pill(p.wl,   'W-L',  p.w === L.w  ? 'hi' : '') +
+        pill(p.sv,   'SV',   p.sv  === L.sv  && L.sv  > 0 ? 'hi' : '') +
+        pill(p.hld,  'HLD',  p.hld === L.hld && L.hld > 0 ? 'hi' : '') +
+        pill(fmtIP(p.trueIP), 'IP', ipCls)     +
+        pill(p.h,    'H',    hCls)             +
+        pill(p.er,   'ER',   erCls)            +
+        pill(p.bb,   'BB',   bbCls)            +
+        pill(p.k,    'K',    kCls)             +
+        sdiv +
+        pillWide(eraVal, 'ERA',  eraCls)       +
+        sdivSm +
+        pillWide(whipVal,'WHIP', whipCls)      +
+      `</div>
+    </div>`;
+  });
+
+  html += loadMoreBarHtml(cardId+'-arms', displaySlice.length, filtered.length);
+  el.innerHTML = html;
+
+  const hdr = document.getElementById(`hdr-${cardId}-arms`);
+  if(hdr){
+    const grp = document.createElement('div');
+    grp.className = 'section-header-btn-group';
+    grp.appendChild(screenshotBtn(screenshotTitle));
+    hdr.appendChild(grp);
+  }
+
+  wireTriggerPills(el);
+  wireSel();
+  if(onTabChange) wireTabRow(cardId, onTabChange);
+  wireLoadMore(cardId+'-arms',
+    () => { d.shown += 10; renderFn(); },
+    () => { d.shown = filtered.length; renderFn(); }
+  );
+}
+
+// patchHottestBadges — targets trends card
+function patchHottestBadges(){
+  const d = hottestData[activeHottestRange];
+  if(!d.loaded) return;
+  patchRangeCardBadges('trends', d.sorted);
+}
 function wireRangeSelector(cardId, onSelect){
   document.querySelectorAll(`#${cardId} .hottest-range-btn`).forEach(btn=>{
     btn.addEventListener('click', ()=>{ onSelect(btn.dataset.range); });
   });
 }
 
-// ── Coldest Hitters data ───────────────────────────────────────────────────
-const coldestData = {
-  '7d':     { sorted: [], leaders: {}, shown: 10, loaded: false },
-  '14d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
-  '30d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
-  'season': { sorted: [], leaders: {}, shown: 10, loaded: false },
-};
-let activeColdestRange = '7d';
-
-function patchColdestBadges(){
-  const d = coldestData[activeColdestRange];
-  if(!d.loaded) return;
-  patchRangeCardBadges('coldest', d.sorted);
-}
-
-// Column geometry — module-scope so both renderHitRanksPage and doHitRanksScreenshot can use them
+// ── HitRanks column geometry ───────────────────────────────────────────────
 const HITRANKS_COL_W  = 44; // px, uniform for all data columns
 const HITRANKS_NAME_W = 96; // px, name column
 
@@ -4754,6 +5607,25 @@ const HITRANKS_COLS = [
 
 const STATCAST_CACHE_KEY = 'dd_statcast_leaderboard_v1';
 const STATCAST_TTL_MS    = 6 * 60 * 60 * 1000; // 6 hours — leaderboard updates daily
+
+// PitcherRanks column definitions — 13 cols matching HitRanks width
+const PITCHERRANKS_COL_W  = 44;
+const PITCHERRANKS_NAME_W = 96;
+const PITCHERRANKS_COLS = [
+  { key:'7d',      label:'7 Day',    group:'pv',  rankDir:1  },
+  { key:'14d',     label:'14 Day',   group:'pv',  rankDir:1  },
+  { key:'30d',     label:'30 Day',   group:'pv',  rankDir:1  },
+  { key:'season',  label:'Season',   group:'pv',  rankDir:1  },
+  { key:'sc_bf',   label:'BF',       group:'sc',  rankDir:1  },
+  { key:'xwoba',   label:'xwOBA',    group:'sc',  rankDir:1  },
+  { key:'ev50',    label:'Avg EV',   group:'sc',  rankDir:1  },
+  { key:'avg_la',  label:'Avg LA',   group:'sc',  rankDir:1  },
+  { key:'barrel',  label:'Barrel%',  group:'sc',  rankDir:1  },
+  { key:'go_ao',   label:'GO/AO',    group:'pv2', rankDir:1  },
+  { key:'bb_pct',  label:'BB%',      group:'sc',  rankDir:1  },
+  { key:'whiff',   label:'Whiff%',   group:'sc',  rankDir:-1 },
+  { key:'chase',   label:'Chase%',   group:'sc',  rankDir:-1 },
+];
 
 // Fetch Savant custom leaderboard CSV (session-cached in memory; also persisted
 // to ddStore with a 6-hour TTL so cold PWA launches skip the network fetch)
@@ -4848,6 +5720,85 @@ async function fetchStatcastLeaderboard(){
   }
 }
 
+// Fetch Savant pitcher leaderboard — same pattern as hitter fetch, type=pitcher
+async function fetchPitcherStatcastLeaderboard(){
+  if(pitcherStatcastCache !== null) return pitcherStatcastCache;
+  try {
+    const raw = ddStore.getItem(PITCHER_STATCAST_CACHE_KEY);
+    if(raw){
+      const { ts, payload } = JSON.parse(raw);
+      if(Date.now() - ts < PITCHER_STATCAST_TTL_MS){
+        pitcherStatcastCache = payload;
+        return pitcherStatcastCache;
+      }
+    }
+  } catch(e){}
+  try {
+    const yr  = new Date().getFullYear();
+    const url = `https://baseballsavant.mlb.com/leaderboard/custom?year=${yr}&type=pitcher&filter=&min=1`
+              + `&selections=pa,xwoba,avg_hyper_speed,launch_angle_avg,barrel_batted_rate,bb_percent,whiff_percent,oz_swing_percent&csv=true`;
+    const resp = await fetchWithTimeout(url, 15000);
+    if(!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    const lines = text.replace(/^\uFEFF/,'').trim().split('\n');
+    if(lines.length < 2){ pitcherStatcastCache = {}; return {}; }
+    const headers = lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/"/g,''));
+    const idIdx    = headers.indexOf('player_id');
+    const paIdx    = headers.indexOf('pa');
+    const xwobaIdx = headers.indexOf('xwoba');
+    const evIdx    = headers.indexOf('avg_hyper_speed');
+    const laIdx    = headers.indexOf('launch_angle_avg');
+    const barIdx   = headers.indexOf('barrel_batted_rate');
+    const bbIdx    = headers.indexOf('bb_percent');
+    const whiffIdx = headers.indexOf('whiff_percent');
+    const chaseIdx = headers.indexOf('oz_swing_percent');
+    if(idIdx < 0){ pitcherStatcastCache = {}; return {}; }
+    const rows = [];
+    for(let i=1;i<lines.length;i++){
+      if(!lines[i].trim()) continue;
+      const vals = lines[i].split(',').map(v=>v.replace(/"/g,'').trim());
+      const id = vals[idIdx]; if(!id) continue;
+      const pf = idx => idx >= 0 ? parseFloat(vals[idx]) : NaN;
+      rows.push({
+        id, pa: pf(paIdx),
+        xwoba: pf(xwobaIdx), ev50: pf(evIdx),  avg_la: pf(laIdx),
+        barrel: pf(barIdx),  bb_pct: pf(bbIdx), whiff: pf(whiffIdx), chase: pf(chaseIdx),
+      });
+    }
+    if(!rows.length){ pitcherStatcastCache = {}; return {}; }
+    // Build rank maps — lower xwoba/ev/barrel/bb/chase is better for pitchers, higher whiff is better
+    const rankDirs = {
+      sc_bf:   1,   // higher BF = better → rank 1 = highest BF
+      xwoba:  -1,   // lower xwOBA against = better → rank 1 = lowest
+      ev50:   -1,   // lower exit velo against = better
+      avg_la:  1,   // higher LA → rank 1 = highest
+      barrel: -1,   // lower barrel% against = better
+      bb_pct: -1,   // lower BB% = better
+      whiff:   1,   // higher whiff% = better → rank 1 = highest
+      chase:   1,   // higher chase% = better
+    };
+    const scKeys = ['sc_bf','xwoba','ev50','avg_la','barrel','bb_pct','whiff','chase'];
+    const scData = { sc_bf: rows.map(r=>({id:r.id,v:r.pa})), xwoba: rows.map(r=>({id:r.id,v:r.xwoba})),
+      ev50: rows.map(r=>({id:r.id,v:r.ev50})), avg_la: rows.map(r=>({id:r.id,v:r.avg_la})),
+      barrel: rows.map(r=>({id:r.id,v:r.barrel})), bb_pct: rows.map(r=>({id:r.id,v:r.bb_pct})),
+      whiff: rows.map(r=>({id:r.id,v:r.whiff})), chase: rows.map(r=>({id:r.id,v:r.chase})),
+    };
+    const ranks = {};
+    scKeys.forEach(k => {
+      const dir = rankDirs[k];
+      const sorted = [...scData[k]].filter(r=>!isNaN(r.v)).sort((a,b)=> dir*(b.v-a.v));
+      ranks[k] = {};
+      sorted.forEach((r,i) => { ranks[k][r.id] = i+1; });
+    });
+    pitcherStatcastCache = { rows, ranks };
+    try { ddStore.setItem(PITCHER_STATCAST_CACHE_KEY, JSON.stringify({ ts: Date.now(), payload: pitcherStatcastCache })); } catch(e){}
+    return pitcherStatcastCache;
+  } catch(e){
+    pitcherStatcastCache = {};
+    return {};
+  }
+}
+
 // ── HitRanks landscape screenshot ──────────────────────────────────────────
 async function doHitRanksScreenshot(){
   // Open the destination tab NOW — synchronously, before any awaits.
@@ -4858,8 +5809,8 @@ async function doHitRanksScreenshot(){
   if(btn){ btn.textContent = 'Saving…'; btn.disabled = true; }
 
   const target = document.getElementById('screenshot-target');
-  const wrap   = document.querySelector('#hitranks .hitranks-wrap');
-  const table  = document.querySelector('#hitranks .hitranks-table');
+  const wrap   = document.querySelector('#rankings .hitranks-wrap');
+  const table  = document.querySelector('#rankings .hitranks-table');
 
   const restore = () => {
     target.innerHTML = ''; target.style.cssText = '';
@@ -4879,7 +5830,7 @@ async function doHitRanksScreenshot(){
     // avoids DOM measurement drift that caused right-side dead space.
     const fullW = HITRANKS_NAME_W + (HITRANKS_COLS.length * HITRANKS_COL_W);
 
-    const abbr    = hitRanksTeam || '-';
+    const abbr    = ranksTeam || '-';
     const dateStr = fmtDate(selectedDate).toUpperCase();
 
     // Column header row — plain horizontal text, no transforms
@@ -4983,15 +5934,180 @@ function makeRankBadgeFn(logMax){
   };
 }
 
+// ── PitcherRanks landscape screenshot ─────────────────────────────────────
+async function doPitcherRanksScreenshot(){
+  const iosTab = iosPreOpenTab();
+  const btn = document.querySelector('#hdr-pitcherranks .screenshot-btn');
+  if(btn){ btn.textContent = 'Saving…'; btn.disabled = true; }
+  const target = document.getElementById('screenshot-target');
+  const wrap   = document.querySelector('#rankings .hitranks-wrap');
+  const table  = document.querySelector('#rankings .hitranks-table');
+  const restore = () => {
+    target.innerHTML = ''; target.style.cssText = '';
+    if(btn){
+      if(!btn.querySelector('.btn-label'))
+        btn.innerHTML = '<span class="btn-label">Screenshot</span><span class="btn-diamonds">◆ · ◆</span>';
+      btn.disabled = false;
+    }
+  };
+  try {
+    if(!wrap||!table){ restore(); return; }
+    const fullW   = PITCHERRANKS_NAME_W + (PITCHERRANKS_COLS.length * PITCHERRANKS_COL_W);
+    const abbr    = ranksTeam || '-';
+    const dateStr = fmtDate(selectedDate).toUpperCase();
+    let headerCols = '<div style="width:96px;flex-shrink:0;font-family:Nunito,sans-serif;font-weight:900;font-size:9px;letter-spacing:0.06em;color:#e8c96a;text-transform:uppercase;padding:4px 4px 4px 6px;align-self:flex-end">PLAYER</div>';
+    PITCHERRANKS_COLS.forEach((col,i) => {
+      const prevGrp = i>0?PITCHERRANKS_COLS[i-1].group:'';
+      const bl = col.group !== prevGrp && i>0 ? 'border-left:1px solid #4a4435;' : '';
+      headerCols += '<div style="width:44px;flex-shrink:0;font-family:Nunito,sans-serif;font-weight:900;font-size:7px;letter-spacing:0.04em;color:#e8c96a;text-transform:uppercase;text-align:center;padding:4px 2px;align-self:flex-end;'+bl+'word-break:break-word;line-height:1.3">'+col.label+'</div>';
+    });
+    const rows = table.querySelectorAll('tbody tr');
+    const poolSize = (pitcherStatcastCache&&pitcherStatcastCache.rows)?pitcherStatcastCache.rows.length:400;
+    const logMax   = Math.log(poolSize);
+    let rowsHtml = '';
+    rows.forEach((tr,ri) => {
+      const bg = ri%2===0?'#252219':'#2e2a20';
+      const tds = tr.querySelectorAll('td');
+      const name = tds[0]?san(tds[0].textContent.trim()):'';
+      let cells = '<div style="width:96px;flex-shrink:0;font-family:Nunito,sans-serif;font-weight:700;font-size:9px;color:#e2ddd4;padding:0 4px 0 6px;overflow:hidden;white-space:nowrap">'+name+'</div>';
+      for(let ci=1;ci<tds.length;ci++){
+        const badge = tds[ci].querySelector('.hr-badge');
+        const rank  = badge?parseInt(badge.textContent.trim(),10):NaN;
+        const col   = PITCHERRANKS_COLS[ci-1];
+        const prevGrp2 = ci>1?PITCHERRANKS_COLS[ci-2].group:'';
+        const bl2 = col&&col.group!==prevGrp2&&ci>1 ? 'border-left:1px solid #4a4435;' : '';
+        if(!isNaN(rank)){
+          const intensity = Math.max(0,0.85*(1-Math.log(rank)/logMax));
+          const bg2 = intensity>0.05?'rgba(240,232,208,'+intensity.toFixed(3)+')':'transparent';
+          const tc  = intensity>0.40?'#3d3420':'#c0b8a8';
+          cells += '<div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;'+bl2+'"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:20px;border-radius:4px;background:'+bg2+';color:'+tc+';font-family:DM Mono,monospace;font-size:8px">'+rank+'</span></div>';
+        } else {
+          cells += '<div style="width:44px;flex-shrink:0;text-align:center;color:#5a5448;font-family:DM Mono,monospace;font-size:8px;'+bl2+'">—</div>';
+        }
+      }
+      rowsHtml += '<div style="display:flex;align-items:center;background:'+bg+';height:32px;border-bottom:1px solid #1c1a17">'+cells+'</div>';
+    });
+    target.style.width=''+fullW+'px'; target.style.background='#1c1a17'; target.style.padding='0'; target.style.boxSizing='border-box';
+    target.innerHTML =
+      '<div style="background:#1c1a17;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3d3828">'
+        +'<span style="font-family:Nunito,sans-serif;font-weight:900;font-size:11px;color:#e8c96a;letter-spacing:0.08em;text-transform:uppercase">'+abbr+' PITCHER RANKINGS</span>'
+        +'<span style="font-family:DM Mono,monospace;font-size:9px;color:#c0b8a8">'+dateStr+'</span>'
+      +'</div>'
+      +'<div style="display:flex;align-items:stretch;border-bottom:1.5px solid #4a4435;background:#252219;padding:2px 0">'+headerCols+'</div>'
+      +rowsHtml
+      +'<div style="background:#1c1a17;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #3d3828">'
+        +'<span style="font-family:Nunito,sans-serif;font-weight:900;font-size:10px;color:#e8c96a">DAILY◆DIAMONDS</span>'
+        +'<span style="font-family:DM Mono,monospace;font-size:9px;color:#c0b8a8">'+dateStr+'</span>'
+      +'</div>';
+    await document.fonts.ready;
+    await new Promise(r=>setTimeout(r,80));
+    const captureH = target.scrollHeight;
+    const canvas = await html2canvas(target,{backgroundColor:'#1c1a17',scale:Math.max(2,Math.min(window.devicePixelRatio||2,3)),scrollX:9999,scrollY:0,width:fullW,height:captureH,useCORS:true,allowTaint:true,foreignObjectRendering:false,logging:false});
+    saveCanvasAsPng(canvas,'daily-diamonds-'+abbr.toLowerCase()+'-pitcherranks-'+selectedDate+'.png',iosTab);
+    triggerBtnFlash(btn); restore();
+  } catch(e){ restore(); }
+}
+
+// ── PitcherRanks page renderer ─────────────────────────────────────────────
+function renderPitcherRanksPage(){
+  const el = document.getElementById('rankings');
+  const tabHtml = renderTabRow(RANKINGS_TABS, 'pitchers');
+  const wireTab = () => wireTabRow('rankings', t => { activeRankingsTab=t; renderRankingsPage(); updateIndicator(currentPage); });
+
+  const htc = ranksTeam?(TEAM_COLORS[ranksTeam]||['#3d3828','#d6cfc0']):null;
+  const pillStyle = htc?`background:${htc[0]};color:${htc[1]};`:`background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
+  const pillLabel = ranksTeam?san(ranksTeam):'Select Team';
+  const triggerHtml = `<div class="hottest-team-trigger-row"><button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="pitcherranks" aria-label="Filter by team">${pillLabel}<span class="team-trigger-chevron">▾</span></button></div>`;
+  const abbr = ranksTeam||'—';
+  const headerHtml = `<div class="section-header-row" id="hdr-pitcherranks"><div class="section-label">${san(abbr)} Pitcher Rankings</div><button class="screenshot-btn" id="pitcherranks-screenshot-btn"><span class="btn-label">Screenshot</span><span class="btn-diamonds">◆ · ◆</span></button></div>`;
+
+  if(!ranksTeam){ el.innerHTML=tabHtml+headerHtml+triggerHtml+'<div class="no-data">Select a team to view rankings</div>'; wireTriggerPills(el);wireTab();return; }
+
+  const seasonPool = pitcherRangeData?.['season']?.sorted;
+  if(!seasonPool||!pitcherRangeData['season']?.loaded){ el.innerHTML=tabHtml+headerHtml+triggerHtml+'<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>'; wireTriggerPills(el);wireTab();return; }
+
+  const teamG = teamGamesMap[ranksTeam]||0;
+  const minBF = Math.max(1,teamG*1.0);
+  const teamPitchers = seasonPool.filter(p=>p.team===ranksTeam&&(p.bf||0)>=minBF).sort((a,b)=>(b.bf||0)-(a.bf||0));
+  if(!teamPitchers.length){ el.innerHTML=tabHtml+headerHtml+triggerHtml+`<div class="no-data">No ${san(ranksTeam)} pitchers meet the BF minimum (${Math.round(minBF)})</div>`; wireTriggerPills(el);wireTab();return; }
+
+  // PV ranks from pitcher range cache
+  const pvRanks={};
+  ['7d','14d','30d','season'].forEach(rk=>{ pvRanks[rk]={}; (pitcherRangeData[rk]?.sorted||[]).forEach((p,i)=>{ if(p.mlbId) pvRanks[rk][String(p.mlbId)]=i+1; }); });
+  // GO/AO ranks
+  const goaoRanks={};
+  [...(pitcherRangeData['season']?.sorted||[])].filter(p=>p.goAo!=null).sort((a,b)=>b.goAo-a.goAo).forEach((p,i)=>{ if(p.mlbId) goaoRanks[String(p.mlbId)]=i+1; });
+  // Statcast ranks
+  const sc=pitcherStatcastCache; const scRanks=(sc&&sc.ranks)?sc.ranks:null;
+
+  const COL_W=PITCHERRANKS_COL_W, NAME_W=PITCHERRANKS_NAME_W;
+  const sortedPitchers=[...teamPitchers].sort((a,b)=>{
+    const getR=p=>{ const id=p.mlbId?String(p.mlbId):null; const col=PITCHERRANKS_COLS.find(c=>c.key===pitcherRanksSortKey); if(!col||!id)return 9999; if(col.group==='pv')return pvRanks[col.key]?.[id]||9999; if(col.group==='pv2')return goaoRanks[id]||9999; return(scRanks&&scRanks[col.key]?.[id])||9999; };
+    return pitcherRanksSortDir*(getR(a)-getR(b));
+  });
+
+  const sortInd=k=>pitcherRanksSortKey===k?(pitcherRanksSortDir===1?' ▼':' ▲'):'';
+  let thHtml=`<th style="width:${NAME_W}px;min-width:${NAME_W}px;cursor:pointer" data-sort="bf"><span class="hitranks-th-name">Player${sortInd('bf')}</span></th>`;
+  PITCHERRANKS_COLS.forEach((col,i)=>{
+    const prevGrp=i>0?PITCHERRANKS_COLS[i-1].group:''; const sep=col.group!==prevGrp&&i>0?' hitranks-group-sep':'';
+    const active=pitcherRanksSortKey===col.key?' style="color:var(--highlight)"':'';
+    thHtml+=`<th class="${sep}" style="width:${COL_W}px;min-width:${COL_W}px;cursor:pointer" data-sort="${col.key}"><span class="hitranks-th-vert"${active}>${san(col.label)}${sortInd(col.key)}</span></th>`;
+  });
+
+  const poolSize=(sc&&sc.rows)?sc.rows.length:(pitcherRangeData['season']?.sorted?.length||400);
+  const logMax=Math.log(poolSize);
+  const rankBadgeHtml=makeRankBadgeFn(logMax);
+  let tbodyHtml='';
+  sortedPitchers.forEach(p=>{
+    const id=p.mlbId?String(p.mlbId):null;
+    const nm=(p.name||'').split(' '); const ln=nm.length>1?nm.slice(1).join(' '):(p.name||'—');
+    const dn=ln.length>11?ln.slice(0,10)+'…':ln;
+    let tdHtml=`<td title="${san(p.name||'')}">${san(dn)}</td>`;
+    PITCHERRANKS_COLS.forEach((col,i)=>{
+      const prevGrp=i>0?PITCHERRANKS_COLS[i-1].group:''; const sep=col.group!==prevGrp&&i>0?' hitranks-group-sep':'';
+      let rank=null;
+      if(col.group==='pv') rank=id?(pvRanks[col.key]?.[id]||null):null;
+      else if(col.group==='pv2') rank=id?(goaoRanks[id]||null):null;
+      else rank=(scRanks&&id)?(scRanks[col.key]?.[id]||null):null;
+      tdHtml+=`<td class="${sep?sep.trim():''}">${rank===null?'<span style="color:var(--dim)">—</span>':rankBadgeHtml(rank)}</td>`;
+    });
+    tbodyHtml+=`<tr>${tdHtml}</tr>`;
+  });
+
+  el.innerHTML=tabHtml+headerHtml+triggerHtml+`<div class="hitranks-wrap"><table class="hitranks-table"><thead><tr>${thHtml}</tr></thead><tbody>${tbodyHtml}</tbody></table></div>`;
+  el.querySelectorAll('.hitranks-table tbody tr').forEach((tr,i)=>{ const td=tr.querySelector('td:first-child'); if(td)td.style.background=i%2===0?'var(--surface)':'var(--surface2)'; });
+  wireTriggerPills(el); wireTab();
+  const scBtn=document.getElementById('pitcherranks-screenshot-btn');
+  if(scBtn) scBtn.addEventListener('click',doPitcherRanksScreenshot);
+  el.querySelectorAll('.hitranks-table thead th[data-sort]').forEach(th=>{
+    th.addEventListener('click',()=>{
+      const key=th.dataset.sort;
+      if(pitcherRanksSortKey===key){pitcherRanksSortDir*=-1;}else{pitcherRanksSortKey=key;pitcherRanksSortDir=key==='bf'?-1:1;}
+      const prev=el.querySelector('.hitranks-wrap')?.scrollLeft||0;
+      renderPitcherRanksPage();
+      const nw=el.querySelector('.hitranks-wrap'); if(nw)nw.scrollLeft=prev;
+    });
+  });
+}
+
+function renderRankingsPage(){
+  if(activeRankingsTab === 'hitters') renderHitRanksPage();
+  else renderPitcherRanksPage();
+}
+
+const RANKINGS_TABS = [{key:'hitters',label:'Hitters'},{key:'pitchers',label:'Pitchers'}];
+
 function renderHitRanksPage(){
-  const el = document.getElementById('hitranks');
+  const el = document.getElementById('rankings');
+  const tabHtml = renderTabRow(RANKINGS_TABS, 'hitters');
+  const wireTab = () => wireTabRow('rankings', t => { activeRankingsTab=t; renderRankingsPage(); updateIndicator(currentPage); });
 
   // Team trigger pill
-  const htc  = hitRanksTeam ? (TEAM_COLORS[hitRanksTeam] || ['#3d3828','#d6cfc0']) : null;
+  const htc  = ranksTeam ? (TEAM_COLORS[ranksTeam] || ['#3d3828','#d6cfc0']) : null;
   const pillStyle = htc
     ? `background:${htc[0]};color:${htc[1]};`
     : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const pillLabel = hitRanksTeam ? san(hitRanksTeam) : 'Select Team';
+  const pillLabel = ranksTeam ? san(ranksTeam) : 'Select Team';
   const triggerHtml = `<div class="hottest-team-trigger-row">
     <button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="hitranks" aria-label="Filter by team">
       ${pillLabel}<span class="team-trigger-chevron">▾</span>
@@ -4999,37 +6115,33 @@ function renderHitRanksPage(){
   </div>`;
 
   // Section header
-  const nickname = hitRanksTeam ? (TEAM_NICKNAMES[hitRanksTeam] || hitRanksTeam) : 'Team';
-  const abbr = hitRanksTeam || '—';
+  const abbr = ranksTeam || '—';
   const headerHtml = `<div class="section-header-row" id="hdr-hitranks">
     <div class="section-label">${san(abbr)} Batter Rankings</div>
     <button class="screenshot-btn" id="hitranks-screenshot-btn"><span class="btn-label">Screenshot</span><span class="btn-diamonds">◆ · ◆</span></button>
   </div>`;
 
-  if(!hitRanksTeam){
-    el.innerHTML = headerHtml + triggerHtml + '<div class="no-data">Select a team to view rankings</div>';
-    wireTriggerPills(el);
-    return;
+  if(!ranksTeam){
+    el.innerHTML = tabHtml + headerHtml + triggerHtml + '<div class="no-data">Select a team to view rankings</div>';
+    wireTriggerPills(el); wireTab(); return;
   }
 
   // Gather team players from season range pool (already have PA data)
   const seasonPool = rangeCache['season'];
   if(!seasonPool){
-    el.innerHTML = headerHtml + triggerHtml + '<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>';
-    wireTriggerPills(el);
-    return;
+    el.innerHTML = tabHtml + headerHtml + triggerHtml + '<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>';
+    wireTriggerPills(el); wireTab(); return;
   }
 
-  const teamG = teamGamesMap[hitRanksTeam] || 0;
+  const teamG = teamGamesMap[ranksTeam] || 0;
   const minPA = Math.max(1, teamG * 1.0);
   const teamPlayers = seasonPool
-    .filter(p => p.team === hitRanksTeam && (p.pa || 0) >= minPA)
+    .filter(p => p.team === ranksTeam && (p.pa || 0) >= minPA)
     .sort((a,b) => (b.pa||0) - (a.pa||0));
 
   if(!teamPlayers.length){
-    el.innerHTML = headerHtml + triggerHtml + `<div class="no-data">No ${san(nickname)} batters meet the PA minimum (${Math.round(minPA)})</div>`;
-    wireTriggerPills(el);
-    return;
+    el.innerHTML = tabHtml + headerHtml + triggerHtml + `<div class="no-data">No ${san(ranksTeam)} batters meet the PA minimum (${Math.round(minPA)})</div>`;
+    wireTriggerPills(el); wireTab(); return;
   }
 
   // Build rank lookup for hottest ranges
@@ -5107,7 +6219,7 @@ function renderHitRanksPage(){
     tbodyHtml += `<tr>${tdHtml}</tr>`;
   });
 
-  el.innerHTML = headerHtml + triggerHtml +
+  el.innerHTML = tabHtml + headerHtml + triggerHtml +
     `<div class="hitranks-wrap">
       <table class="hitranks-table">
         <thead><tr>${thHtml}</tr></thead>
@@ -5123,6 +6235,7 @@ function renderHitRanksPage(){
   });
 
   wireTriggerPills(el);
+  wireTab();
 
   // Wire screenshot button
   const scBtn = document.getElementById('hitranks-screenshot-btn');
@@ -5142,7 +6255,7 @@ function renderHitRanksPage(){
       }
       // Capture scroll position before re-render so the viewport doesn't jump
       const prevScroll = el.querySelector('.hitranks-wrap')?.scrollLeft || 0;
-      renderHitRanksPage();
+      renderRankingsPage();
       const newWrap = el.querySelector('.hitranks-wrap');
       if(newWrap) newWrap.scrollLeft = prevScroll;
     });
@@ -5190,44 +6303,42 @@ async function loadDay(){
     cachedAllPitchers = cached.allP;
     // Restore range cache so hottest/coldest/hitranks render from cache
     Object.assign(rangeCache, cached.rangeCache);
+    if(cached.pitcherRangeCache) Object.assign(pitcherRangeCache, cached.pitcherRangeCache);
     Object.keys(hottestData).forEach(k => {
       if(cached.hottestData[k]) Object.assign(hottestData[k], cached.hottestData[k]);
     });
-    Object.keys(coldestData).forEach(k => {
-      if(cached.coldestData[k]) Object.assign(coldestData[k], cached.coldestData[k]);
-    });
+    if(cached.pitcherRangeData){
+      Object.keys(pitcherRangeData).forEach(k => {
+        if(cached.pitcherRangeData[k]) Object.assign(pitcherRangeData[k], cached.pitcherRangeData[k]);
+      });
+    }
     // Render all cards from cached data — no network calls
     renderBatting(cached.allB);
-    renderPitching(cached.allP);
-    renderRelief(cached.allP);
-    renderWorst(cached.allP);
+    renderPitchers(cached.allP);
     renderScores(cached.allG);
     renderTeam(cached.allB, cached.allP);
-    if(cached.standingsData) renderStandings(cached.standingsData);
-    else document.getElementById('standings').innerHTML='<div class="no-data">Standings unavailable</div>';
-    renderHottestPage();
-    renderColdestPage();
-    renderHitRanksPage();
+    renderStandings(cached.standingsData || null);
+    renderTrendsPage();
+    renderRankingsPage();
     return;
   }
 
   const dateChanged = date !== _lastLoadedDate;
 
-  // Only reset range-based caches when the date actually changes.
-  // PTR on the same date preserves Hottest/Coldest/HitRanks/FarmTrends caches.
   if(dateChanged){
     Object.keys(rangeCache).forEach(k => { rangeCache[k] = null; });
+    Object.keys(pitcherRangeCache).forEach(k => { pitcherRangeCache[k] = null; });
     Object.keys(hottestData).forEach(k => {
       hottestData[k].sorted = [];
       hottestData[k].leaders = {};
       hottestData[k].shown = 10;
       hottestData[k].loaded = false;
     });
-    Object.keys(coldestData).forEach(k => {
-      coldestData[k].sorted = [];
-      coldestData[k].leaders = {};
-      coldestData[k].shown = 10;
-      coldestData[k].loaded = false;
+    Object.keys(pitcherRangeData).forEach(k => {
+      pitcherRangeData[k].sorted = [];
+      pitcherRangeData[k].leaders = {};
+      pitcherRangeData[k].shown = 10;
+      pitcherRangeData[k].loaded = false;
     });
   }
   // Prospects are date-scoped — only reset when the date actually changes.
@@ -5241,16 +6352,21 @@ async function loadDay(){
   }
   // Farm Trends cache NEVER cleared by loadDay — only by team selector changes
   // or the "Download All Teams" action. dateChanged has no effect on it.
-  ['batting','pitching','relief','worst','hottest','scores','standings'].forEach(id=>{
-    document.getElementById(id).innerHTML=`<div class="status-wrap"><div class="spinner"></div>Fetching data…</div>`;
+  ['daysbest','trends','mlb'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.innerHTML=`<div class="status-wrap"><div class="spinner"></div>Fetching data…</div>`;
   });
-  document.getElementById('hitranks').innerHTML=`<div class="status-wrap"><div class="spinner"></div>Fetching data…</div>`;
-  // Prospects and farm trends show their spinners via their own render functions
-  renderProspectsPage();
-  renderFarmTrendsPage();
+  document.getElementById('rankings').innerHTML=`<div class="status-wrap"><div class="spinner"></div>Fetching data…</div>`;
+  // Prospects renders inside the Team card (Minors tab) — trigger via renderTeamPage if on minors tab
+  if(activeTeamTab === 'minors') renderTeamPage();
+  // Farm Trends (MiLB Bats tab) — only render if that tab is currently visible
+  if(activeTrendsTab === 'milbbats') renderFarmTrendsPage();
+  // MiLB Arms tab — only render if active
+  if(activeTrendsTab === 'milbarms') renderFarmPitcherPage();
   // Farm Trends: trigger load for the currently-selected team if not cached
   if(farmTrendsTeam && farmTrendsTeam !== 'ALL'){
     loadFarmTrendsForOrg(farmTrendsTeam);
+    loadFarmPitcherForOrg(farmTrendsTeam);
   }
   // Team card: if no favorite selected yet, keep the waiting prompt
   if(selectedTeam){
@@ -5262,8 +6378,9 @@ async function loadDay(){
     const sched=await fetchSchedule(date, sig);
     if(!sched.length){
       const msg = date > today ? 'No games scheduled for this date yet' : 'No games found for this date';
-      ['batting','pitching','relief','worst','hottest','scores','standings','hitranks','prospects','farmtrends'].forEach(id=>{
-        document.getElementById(id).innerHTML=`<div class="no-data">${msg}</div>`;
+      ['daysbest','trends','mlb','rankings'].forEach(id=>{
+        const elN = document.getElementById(id);
+        if(elN) elN.innerHTML=`<div class="no-data">${msg}</div>`;
       });
       if(selectedTeam){
         document.getElementById('cardinals').innerHTML=`<div class="no-data">${msg}</div>`;
@@ -5365,23 +6482,24 @@ async function loadDay(){
     if(!playable.length){
       cachedAllBatters = [];
       cachedAllPitchers = [];
-      ['batting','pitching','relief','worst','hottest'].forEach(id=>{
-        document.getElementById(id).innerHTML='<div class="no-data">No completed or live games yet</div>';
+      ['daysbest'].forEach(id=>{
+        const elN = document.getElementById(id);
+        if(elN) elN.innerHTML='<div class="no-data">No completed or live games yet</div>';
       });
       // Team card: show trigger pill + no-data message (not a raw innerHTML wipe)
       allSortedTeam = []; teamShown = 10; renderTeamPage();
-      // Coldest: show spinner (will be populated by fetchAndRenderBoth)
-      document.getElementById('coldest').innerHTML='<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
+      // Hitter Trends: show spinner (will be populated by fetchAndRenderBoth)
+      const htEl = document.getElementById('trends');
+      if(htEl) htEl.innerHTML='<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
       renderScores([...schedOnly,...otherOnly]);
       const sdPromise = fetchStandings(sig).catch(()=>null);
-      sdPromise.then(sd=>{ if(sd) renderStandings(sd); });
+      sdPromise.then(sd=>{ renderStandings(sd || null); });
       fetchAndRenderBoth(date, sdPromise, sig, null);
-      // Statcast fetch is independent of daily games — always run it
-      fetchStatcastLeaderboard().then(() => {
-        renderHitRanksPage();
-      }).catch(() => {
-        renderHitRanksPage();
-      });
+      // Statcast fetches are session-cached — run both in parallel
+      Promise.all([
+        fetchStatcastLeaderboard(),
+        fetchPitcherStatcastLeaderboard(),
+      ]).then(() => { renderRankingsPage(); }).catch(() => { renderRankingsPage(); });
       // Prospects loads independently — uses MiLB schedule, not MLB games
       if(prospectsTeamFilter) loadProspects(prospectsTeamFilter);
       return;
@@ -5416,25 +6534,21 @@ async function loadDay(){
     allP.forEach(p=>{ p.gamePk = p.gi?.gamePk || null; p._playsLoaded = false; });
     // Render immediately with names as plain text
     renderBatting(allB);
-    renderPitching(allP);
-    renderRelief(allP);
-    renderWorst(allP);
+    renderPitchers(allP);
     renderScores(allG);
     cachedAllBatters = allB;
     cachedAllPitchers = allP;
     renderTeam(allB, allP);
-    if(standingsData) renderStandings(standingsData);
-    else document.getElementById('standings').innerHTML='<div class="no-data">Standings unavailable</div>';
+    renderStandings(standingsData || null);
     // Hottest and coldest hitters — single fetch per range, shared via rangeCache
     const dailyData = isPastDate ? { allB, allP, allG, standingsData } : null;
     fetchAndRenderBoth(date, standingsPromise, sig, dailyData);
 
-    // Statcast leaderboard — session-cached, fetch once per app load
-    fetchStatcastLeaderboard().then(() => {
-      renderHitRanksPage();
-    }).catch(() => {
-      renderHitRanksPage();
-    });
+    // Statcast leaderboards — session-cached, fetch both in parallel
+    Promise.all([
+      fetchStatcastLeaderboard(),
+      fetchPitcherStatcastLeaderboard(),
+    ]).then(() => { renderRankingsPage(); }).catch(() => { renderRankingsPage(); });
 
     // Record the date we just successfully loaded
     _lastLoadedDate = date;
@@ -5472,8 +6586,9 @@ async function loadDay(){
       ${friendlyMsg}<br><br>
       <button onclick="loadDay()" style="font-family:Nunito,sans-serif;font-weight:900;font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--bg);background:var(--accent);border:none;border-radius:0.4rem;padding:0.5rem 1.2rem;cursor:pointer;">↺ Retry</button>
     </div>`;
-    ['batting','pitching','relief','worst','hottest','scores','standings','hitranks','prospects','farmtrends'].forEach(id=>{
-      document.getElementById(id).innerHTML=retryHtml;
+    ['daysbest','trends','mlb','rankings'].forEach(id=>{
+      const elN = document.getElementById(id);
+      if(elN) elN.innerHTML=retryHtml;
     });
     if(selectedTeam){
       document.getElementById('cardinals').innerHTML=retryHtml;
@@ -5672,8 +6787,7 @@ function wirePlayTaps(containerId){
 }
 
 // ── Prospects & Farm Trends — Nav label helpers ───────────────────────────
-function prospectsCardLabel(){ return '🌱 Prospects'; }
-function prospectsCardLabelShort(){ return 'Prospects'; }
+// prospectsCardLabel removed — Prospects is now the Team card Minors tab (index 6)
 // Both the full and short Farm Trends labels are the same string (no emoji in either)
 function farmTrendsCardLabel(){ return 'Farm Trends'; }
 const farmTrendsCardLabelShort = farmTrendsCardLabel;
@@ -5890,10 +7004,18 @@ const _farmOrgLoading = new Set();
 
 // ── Prospects Card Render ──────────────────────────────────────────────────
 
-function renderProspectsPage(){
-  const el = document.getElementById('prospects');
-  if(!el) return;
+// renderProspectsPageInto(targetId, prefixHtml, postRenderFn)
+// Renders the prospects card content into a named container instead of 'prospects'.
+// Used by the Team card Minors tab.
+function renderProspectsPageInto(targetId, prefixHtml, postRenderFn){
+  renderProspectsPage(targetId, prefixHtml, postRenderFn);
+}
 
+function renderProspectsPage(targetId, prefixHtml, postRenderFn){
+  const elId = targetId || 'cardinals';
+  const el = document.getElementById(elId);
+  if(!el) return;
+  const prefix = prefixHtml || '';
   // Team filter trigger — same style as Team card
   const team = prospectsTeamFilter;
   const tc = team ? (TEAM_COLORS[team] || ['#3d3828','#d6cfc0']) : null;
@@ -5914,17 +7036,19 @@ function renderProspectsPage(){
     `</div>`;
 
   if(!team){
-    el.innerHTML = headerHtml + triggerHtml +
+    el.innerHTML = prefix + headerHtml + triggerHtml +
       '<div class="no-data">Select a team to view top prospects</div>';
     wireTriggerPills(el);
+    if(postRenderFn) postRenderFn();
     return;
   }
 
   const list = PROSPECT_LISTS[team] || [];
   if(!_prospectsLoaded || _prospectsDate !== selectedDate){
-    el.innerHTML = headerHtml + triggerHtml +
+    el.innerHTML = prefix + headerHtml + triggerHtml +
       '<div class="status-wrap"><div class="spinner"></div>Loading prospect game data…</div>';
     wireTriggerPills(el);
+    if(postRenderFn) postRenderFn();
     loadProspects(team);
     return;
   }
@@ -5932,9 +7056,10 @@ function renderProspectsPage(){
   // Build display — mix batters and pitchers sorted by z-score (percentile)
   const displayed = _prospectsData;
   if(!displayed.length){
-    el.innerHTML = headerHtml + triggerHtml +
+    el.innerHTML = prefix + headerHtml + triggerHtml +
       '<div class="no-data">No game data found for this date.</div>';
     wireTriggerPills(el);
+    if(postRenderFn) postRenderFn();
     return;
   }
 
@@ -5971,7 +7096,7 @@ function renderProspectsPage(){
   const slice = mixed.slice(0, prospectsShown);
 
   // Section header first, trigger row second
-  let html = headerHtml + triggerHtml;
+  let html = prefix + headerHtml + triggerHtml;
 
   slice.forEach((d, i) => {
     const p    = d.prospect;
@@ -6048,10 +7173,11 @@ function renderProspectsPage(){
     }
   });
 
-  html += loadMoreBarHtml('prospects', slice.length, mixed.length);
+  html += loadMoreBarHtml(elId, slice.length, mixed.length);
 
   el.innerHTML = html;
   wireTriggerPills(el);
+  if(postRenderFn) postRenderFn();
 
   // Screenshot button on header row
   const hdr = document.getElementById('hdr-prospects');
@@ -6062,9 +7188,9 @@ function renderProspectsPage(){
     hdr.appendChild(grp);
   }
 
-  wireLoadMore('prospects',
-    ()=>{ prospectsShown+=10; renderProspectsPage(); },
-    ()=>{ prospectsShown=mixed.length; renderProspectsPage(); }
+  wireLoadMore(elId,
+    ()=>{ prospectsShown+=10; renderProspectsPage(targetId, prefixHtml, postRenderFn); },
+    ()=>{ prospectsShown=mixed.length; renderProspectsPage(targetId, prefixHtml, postRenderFn); }
   );
   if(Object.keys(brefMinorsMap).length > 0) patchMiLBBadges();
 }
@@ -6077,7 +7203,7 @@ async function loadProspects(team){
     _prospectsLoaded = true;
     _prospectsDate   = selectedDate;
     _prospectsData   = [];
-    renderProspectsPage();
+    routeRenderProspects();
     return;
   }
 
@@ -6325,12 +7451,13 @@ async function loadProspects(team){
     _prospectsLoaded = true;
     _prospectsDate   = selectedDate;
     prospectsShown   = 10;
-    renderProspectsPage();
+    routeRenderProspects();
   } catch(e){
     if(e?.name==='AbortError') return;
     console.error('loadProspects error:', e);
-    const el = document.getElementById('prospects');
-    if(el) el.innerHTML = '<div class="no-data">Could not load prospect data.</div>';
+    // Prospects now lives in the Team card Minors tab — target cardinals if active
+    const el = document.getElementById('cardinals');
+    if(el && activeTeamTab === 'minors') el.innerHTML = '<div class="no-data">Could not load prospect data.</div>';
   }
 }
 
@@ -6341,6 +7468,10 @@ function openFarmTrendsTeamSelector(){ openTeamSelectorForMode('farmtrends'); }
 
 function farmTrendsRangeLabel(){
   return activeFarmRange === 'season' ? 'all' : activeFarmRange;
+}
+// Shared range label for all Trends tabs — 'season' → 'all', others show as-is
+function trendsRangeLabel(key){
+  return (key || activeTrendsRange) === 'season' ? 'all' : (key || activeTrendsRange);
 }
 function farmTrendsScreenshotTitle(){
   const teamLabel   = farmTrendsTeam === 'ALL' ? 'All Teams' : (farmTrendsTeam || '');
@@ -6409,20 +7540,31 @@ function farmTrendsDisplayData(){
   // Sort by CBR score
   const sorted = [...qualified].sort((a,b) => b.score - a.score);
 
-  // Compute leaders from this exact filtered pool
+  // Compute leaders from this exact filtered pool — best AND worst for exact highlighting
   const ldr = {
-    g:   Math.max(...sorted.map(p=>p.g)),
-    pa:  Math.max(...sorted.map(p=>p.pa)),
-    r:   Math.max(...sorted.map(p=>p.r)),
-    h:   Math.max(...sorted.map(p=>p.h)),
-    dbl: Math.max(...sorted.map(p=>p.dbl)),
-    trp: Math.max(...sorted.map(p=>p.trp)),
-    hr:  Math.max(...sorted.map(p=>p.hr)),
-    rbi: Math.max(...sorted.map(p=>p.rbi)),
-    sb:  Math.max(...sorted.map(p=>p.sb)),
-    bb:  Math.max(...sorted.map(p=>p.bb)),
-    k:   Math.min(...sorted.map(p=>p.k)),
-    ops: Math.max(...sorted.map(p=>p.opsRaw)),
+    g:    Math.max(...sorted.map(p=>p.g)),
+    pa:   Math.max(...sorted.map(p=>p.pa)),
+    r:    Math.max(...sorted.map(p=>p.r)),
+    h:    Math.max(...sorted.map(p=>p.h)),
+    dbl:  Math.max(...sorted.map(p=>p.dbl)),
+    trp:  Math.max(...sorted.map(p=>p.trp)),
+    hr:   Math.max(...sorted.map(p=>p.hr)),
+    rbi:  Math.max(...sorted.map(p=>p.rbi)),
+    sb:   Math.max(...sorted.map(p=>p.sb)),
+    bb:   Math.max(...sorted.map(p=>p.bb)),
+    k:    Math.min(...sorted.map(p=>p.k)),
+    ops:  Math.max(...sorted.map(p=>p.opsRaw)),
+    // Worst (Lo) for red highlighting
+    rLo:  Math.min(...sorted.map(p=>p.r)),
+    hLo:  Math.min(...sorted.map(p=>p.h)),
+    dblLo:Math.min(...sorted.map(p=>p.dbl)),
+    trpLo:Math.min(...sorted.map(p=>p.trp)),
+    hrLo: Math.min(...sorted.map(p=>p.hr)),
+    rbiLo:Math.min(...sorted.map(p=>p.rbi)),
+    sbLo: Math.min(...sorted.map(p=>p.sb)),
+    bbLo: Math.min(...sorted.map(p=>p.bb)),
+    kLo:  Math.max(...sorted.map(p=>p.k)),
+    opsLo:Math.min(...sorted.map(p=>p.opsRaw)),
   };
 
   return { ready: true, players: sorted, leaders: ldr };
@@ -6431,13 +7573,19 @@ function farmTrendsDisplayData(){
 // ── Farm Trends Render ─────────────────────────────────────────────────────
 
 function renderFarmTrendsPage(){
-  const el = document.getElementById('farmtrends');
+  // Farm Trends is now the MiLB Bats tab inside the Trends card.
+  // activeFarmRange stays in sync with activeTrendsRange.
+  activeFarmRange = activeTrendsRange;
+
+  const el = document.getElementById('trends');
   if(!el) return;
 
-  // Range selector
+  const tabHtml = _trendsTabHtml();
+
+  // Range selector — uses activeTrendsRange, calls setTrendsRange on change
   const selectorHtml = `<div class="hottest-range-selector">` +
     FARM_RANGES.map((cfg,i)=>
-      `<button class="hottest-range-btn${activeFarmRange===cfg.key?' active':''}" data-range="${cfg.key}">${cfg.label}</button>` +
+      `<button class="hottest-range-btn${activeTrendsRange===cfg.key?' active':''}" data-range="${cfg.key}">${cfg.label}</button>` +
       (i<FARM_RANGES.length-1?`<span class="hottest-range-pipe">|</span>`:'')
     ).join('') + `</div>`;
 
@@ -6477,38 +7625,39 @@ function renderFarmTrendsPage(){
   const { ready, players, leaders: L } = farmTrendsDisplayData();
 
   if(!ready){
-    el.innerHTML = selectorHtml + controlsHtml + progressHtml +
+    el.innerHTML = tabHtml + selectorHtml + controlsHtml + progressHtml +
       '<div class="status-wrap"><div class="spinner"></div>Fetching MiLB stats…</div>';
     wireTriggerPills(el);
     wireFarmControls();
-    // NOTE: loadFarmTrendsForOrg is NOT called here. Render functions should be pure —
-    // network loading is triggered by loadDay(), the team selector, and the farm modal.
-    // Callers are responsible for ensuring data is loading before calling renderFarmTrendsPage.
+    wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
     return;
   }
 
   if(!players || !players.length){
-    el.innerHTML = selectorHtml + controlsHtml + progressHtml +
+    el.innerHTML = tabHtml + selectorHtml + controlsHtml + progressHtml +
       '<div class="no-data">No MiLB hitting data for this filter/window</div>';
     wireTriggerPills(el);
     wireFarmControls();
+    wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
     return;
   }
 
-  const shownKey = `${teamKey}:${leagueKey}:${activeFarmRange}`;
+  const shownKey = `${teamKey}:${leagueKey}:${activeTrendsRange}`;
   if(!farmTrendsShownMap[shownKey]) farmTrendsShownMap[shownKey] = 10;
   const shown = farmTrendsShownMap[shownKey];
 
   const ranked = players.map((p,i) => ({...p, rank: i+1}));
   const slice  = ranked.slice(0, shown);
 
-  const lc    = (val, stat) => (L[stat]!==undefined && val>=L[stat] && L[stat]>0) ? 'hi' : '';
-  const lcK   = (b) => (L.k!==undefined && b.k<=L.k) ? 'hi' : '';
-  const lcOps = (b) => (L.ops!==undefined && b.opsRaw>=L.ops && L.ops>0) ? 'hi' : '';
+  // Exact leader/worst coloring — matches MLB Bats and Arms tabs
+  const cc    = (val, stat) => val === L[stat] && L[stat] > 0 ? 'hi'
+                             : val === L[stat+'Lo'] && L[stat+'Lo'] !== undefined ? 'lo' : '';
+  const ccK   = (b) => b.k === L.k ? 'hi' : b.k === L.kLo ? 'lo' : '';
+  const ccOps = (b) => b.opsRaw === L.ops ? 'hi' : b.opsRaw === L.opsLo ? 'lo' : '';
 
-  let html = selectorHtml + controlsHtml + progressHtml +
+  let html = tabHtml + selectorHtml + controlsHtml + progressHtml +
     `<div class="section-header-row range-card-section-header" id="hdr-farmtrends">` +
-    `<div class="section-label">Top 10 MiLB Hitters<span class="std-day-label"> (${farmTrendsRangeLabel()})</span></div>` +
+    `<div class="section-label">Top 10 M<span style="text-transform:lowercase">i</span>LB Hitters<span class="std-day-label"> (${trendsRangeLabel()})</span></div>` +
     `</div>`;
 
   slice.forEach(b => {
@@ -6517,7 +7666,7 @@ function renderFarmTrendsPage(){
     const orgBadge = b.parentOrg
       ? `<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${san(b.parentOrg)}</div>`
       : '';
-    html += `<div class="rank-card" data-card-type="farmtrends" data-player-id="${b.mlbId||''}" style="${animDelay(b.rank-1)}">
+    html += `<div class="rank-card" data-card-type="farmtrends" data-player-id="${b.mlbId||''}">
       <div class="card-top">
         <div class="rank-num">${b.rank}</div>
         <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
@@ -6525,30 +7674,27 @@ function renderFarmTrendsPage(){
       </div>
       <div class="card-meta">${[san(b.pos||''), san(b.teamName||'')].filter(Boolean).join(DOT)}</div>
       <div class="stat-line">` +
-        pill(b.g,   'G',   lc(b.g,   'g'))   +
-        pill(b.pa,  'PA',  lc(b.pa,  'pa'))  +
-        pill(b.r,   'R',   lc(b.r,   'r'))   +
-        pill(b.h,   'H',   lc(b.h,   'h'))   +
-        pill(b.dbl, '2B',  lc(b.dbl, 'dbl')) +
-        pill(b.trp, '3B',  lc(b.trp, 'trp')) +
-        pill(b.hr,  'HR',  lc(b.hr,  'hr'))  +
-        pill(b.rbi, 'RBI', lc(b.rbi, 'rbi')) +
-        pill(b.sb,  'SB',  lc(b.sb,  'sb'))  +
-        pill(b.bb,  'BB',  lc(b.bb,  'bb'))  +
-        pill(b.k,   'K',   lcK(b))            +
-        `<div style="width:0.35rem;flex-shrink:0;"></div>` +
-        pill(b.ops, 'OPS', lcOps(b))          +
+        pill(b.g,   'G',   cc(b.g,   'g'))   +
+        pill(b.pa,  'PA',  cc(b.pa,  'pa'))  +
+        pill(b.r,   'R',   cc(b.r,   'r'))   +
+        pill(b.h,   'H',   cc(b.h,   'h'))   +
+        pill(b.dbl, '2B',  cc(b.dbl, 'dbl')) +
+        pill(b.trp, '3B',  cc(b.trp, 'trp')) +
+        pill(b.hr,  'HR',  cc(b.hr,  'hr'))  +
+        pill(b.rbi, 'RBI', cc(b.rbi, 'rbi')) +
+        pill(b.sb,  'SB',  cc(b.sb,  'sb'))  +
+        pill(b.bb,  'BB',  cc(b.bb,  'bb'))  +
+        pill(b.k,   'K',   ccK(b))            +
+        sdiv +
+        pill(b.ops, 'OPS', ccOps(b))          +
       `</div>
     </div>`;
   });
 
   html += loadMoreBarHtml('farm', slice.length, ranked.length);
-
   el.innerHTML = html;
-  // Restore the shown count into farmTrendsShownMap (el.innerHTML wipe has no effect on it)
   farmTrendsShownMap[shownKey] = shown;
 
-  // Screenshot on header, CSV on controls row
   const hdr = document.getElementById('hdr-farmtrends');
   if(hdr){
     const grp = document.createElement('div');
@@ -6565,6 +7711,7 @@ function renderFarmTrendsPage(){
 
   wireTriggerPills(el);
   wireFarmControls();
+  wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
   wireLoadMore('farm',
     ()=>{
       farmTrendsShownMap[shownKey] = (farmTrendsShownMap[shownKey]||10) + 10;
@@ -6579,8 +7726,9 @@ function renderFarmTrendsPage(){
 }
 
 function wireFarmControls(){
-  wireRangeSelector('farmtrends', key => {
-    if(key === activeFarmRange) return;
+  wireRangeSelector('trends', key => {
+    if(key === activeTrendsRange) return;
+    setTrendsRange(key);
     activeFarmRange = key;
     renderFarmTrendsPage();
   });
@@ -6747,15 +7895,17 @@ async function loadFarmTrendsForOrg(teamAbbr){
       bucket.players = players;
       bucket.loaded  = true;
 
-      // Render immediately as each range resolves — 7d first in practice
-      if(activeFarmRange === cfg.key) renderFarmTrendsPage();
+      // Render immediately as each range resolves — only if milbbats tab is active
+      if(activeFarmRange === cfg.key && activeTrendsTab === 'milbbats'){
+        renderFarmTrendsPage();
+      }
     } catch(e){
       if(e?.name==='AbortError') throw e;
       console.warn(`Farm trends ${teamAbbr} ${cfg.key}:`, e);
       farmCacheBucket(teamAbbr, cfg.key).loaded = true;
     }
   }));
-  renderFarmTrendsPage();
+  if(activeTrendsTab === 'milbbats') renderFarmTrendsPage();
 
   } catch(e){
     if(e?.name !== 'AbortError') console.warn('loadFarmTrendsForOrg:', e);
@@ -6920,11 +8070,10 @@ function openFarmAllTeamsModal(){
 
     const changed = pendingTeam !== prev;
     selectedTeam   = pendingTeam;
-    hottestTeamFilter = pendingTeam;
-    coldestTeamFilter = pendingTeam;
+    setTrendsTeam(pendingTeam);  // sets trendsTeamFilter + hottestTeamFilter + pitcherRangeTeamFilter + farmTrendsTeam
+    setRanksTeam(pendingTeam);   // sets ranksTeam + hitRanksTeam
     hitRanksTeam   = pendingTeam;
     prospectsTeamFilter = pendingTeam;
-    farmTrendsTeam = pendingTeam;
     overlay.classList.add('hidden');
     updateIndicator(currentPage);
 
@@ -6937,17 +8086,17 @@ function openFarmAllTeamsModal(){
       }
     }
 
-    // Always re-render hottest/coldest and hitranks with the confirmed filter
+    // Re-render trends and hitranks with the confirmed filter
     renderHottestPage();
-    renderColdestPage();
-    renderHitRanksPage();
+    renderRankingsPage();
     // Re-render prospects and farm trends with new team
     if(changed || !prev){
       _prospectsLoaded = false;
       // Farm trends: the new team's cache may not exist yet — trigger a load
       loadFarmTrendsForOrg(pendingTeam);
+      loadFarmPitcherForOrg(pendingTeam);
     }
-    renderProspectsPage();
+    routeRenderProspects();
     renderFarmTrendsPage();
   });
 
@@ -6960,7 +8109,7 @@ function openFarmAllTeamsModal(){
 })();
 
 initDate();
-goToPage(1); // start on Scores
+goToPage(0); // start on MLB card (Scores tab default)
 // Ensure swipe container is always interactive on load
 const _sc = document.getElementById('swipe-container');
 if(_sc) _sc.style.pointerEvents = '';
@@ -7023,12 +8172,14 @@ window.addEventListener('pageshow', e => {
   // Go to Today's Scores — reset date to today, reload, navigate
   document.getElementById('ctx-scores').addEventListener('click', () => {
     closeMenu();
-    goToToday(1, 0);
+    activeMLBTab = 'scores';
+    goToToday(0, 0);
   });
 
   // Go to Today's Standings — reset date to today, reload, navigate
   document.getElementById('ctx-standings').addEventListener('click', () => {
     closeMenu();
+    activeMLBTab = 'standings';
     goToToday(0, -1);
   });
 
