@@ -582,6 +582,25 @@
     width: 100%;
     overflow-x: auto;
   }
+  /* Wrapper that holds the scroll container and the right-edge fade hint */
+  .hitranks-scroll-outer {
+    position: relative;
+  }
+  /* Right-edge gradient fade — indicates hidden columns without obscuring data.
+     pointer-events:none so it never blocks taps on the table.
+     Fades to --bg at ~12% opacity; intentionally very mild. */
+  .hitranks-scroll-outer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 2rem;
+    background: linear-gradient(to right, transparent, rgba(28, 26, 23, 0.55));
+    pointer-events: none;
+    z-index: 3;
+    border-radius: 0 0 0 0;
+  }
   .hitranks-table {
     border-collapse: collapse;
     width: max-content;
@@ -702,6 +721,10 @@
   }
   .ptr-indicator.visible { opacity: 1; }
   .ptr-indicator.refreshing { height: 3rem !important; opacity: 1; }
+  .ptr-indicator.done { height: 3rem !important; opacity: 1; }
+  .ptr-indicator.done .ptr-label { color: #7db87d; }
+  .ptr-indicator.done .ptr-arrow { display: none; }
+  .ptr-indicator.done .ptr-spinner { display: none; }
   .ptr-spinner {
     width: 1rem; height: 1rem;
     border: 0.12rem solid var(--border2);
@@ -1891,7 +1914,7 @@
 <div class="ptr-indicator" id="ptr-indicator">
   <span class="ptr-arrow">↓</span>
   <div class="ptr-spinner"></div>
-  <span id="ptr-label">Pull to refresh</span>
+  <span id="ptr-label" class="ptr-label">Pull to refresh</span>
 </div>
 
 <header>
@@ -2611,8 +2634,15 @@ container.addEventListener('touchend', e => {
       ptrEl.style.height = '3rem';
       ptrLabel.textContent = 'Refreshing…';
       const resetPtr = () => {
-        ptrEl.classList.remove('visible','ready','refreshing');
-        ptrEl.style.height = '0';
+        // Show "Refreshed ✓" briefly, then collapse
+        ptrEl.classList.remove('refreshing','ready');
+        ptrEl.classList.add('done');
+        ptrLabel.textContent = 'Refreshed ✓';
+        setTimeout(() => {
+          ptrEl.classList.remove('visible','done');
+          ptrEl.style.height = '0';
+          ptrLabel.textContent = 'Pull to refresh';
+        }, 900);
       };
       // loadDay() aborts any in-flight load and starts fresh — guard before .then()
       // in case a future early-return path ever restores a non-Promise return value.
@@ -2950,18 +2980,37 @@ const fetchWithTimeout = (url, ms=15000, externalSignal=null) => {
   );
   return Promise.race([fetchPromise, timeoutPromise]);
 };
+
+// Retry wrapper around fetchWithTimeout. Retries once on timeout errors only.
+// AbortErrors (intentional navigation cancels) are never retried — they propagate
+// immediately. Non-2xx HTTP errors are also not retried (they're meaningful API
+// states, not transient failures). Waits 1000ms before the retry attempt.
+const fetchWithRetry = async (url, ms=15000, externalSignal=null) => {
+  try {
+    return await fetchWithTimeout(url, ms, externalSignal);
+  } catch(e) {
+    // Don't retry intentional aborts — user navigated away
+    if(e?.name === 'AbortError') throw e;
+    // Only retry on timeouts (message set by fetchWithTimeout above)
+    const isTimeout = e?.message?.includes('timed out');
+    if(!isTimeout) throw e;
+    // Wait 1s then try once more
+    await new Promise(r => setTimeout(r, 1000));
+    return await fetchWithTimeout(url, ms, externalSignal);
+  }
+};
 const fetchSchedule=async (date, sig)=>{
   // hydrate=probablePitcher is needed for scheduled games' pitcher display.
   // It is wastefully returned for completed/live games too, but the MLB Stats API
   // does not support per-status conditional hydrates in a single call.
-  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${date}&gameType=R&hydrate=team,probablePitcher`, 15000, sig);
+  const r=await fetchWithRetry(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${date}&gameType=R&hydrate=team,probablePitcher`, 15000, sig);
   const d=await r.json();
   return (d.dates||[]).flatMap(x=>x.games||[]);
 };
 // Lightweight boxscore fetch — used for initial stats render (~40 KB vs ~1.5 MB for live feed).
 // Does not include play-by-play or pitch counts. Used in the first render pass.
 const fetchBoxscore=async (pk, sig)=>{
-  const r=await fetchWithTimeout(`https://statsapi.mlb.com/api/v1/game/${pk}/boxscore`, 15000, sig);
+  const r=await fetchWithRetry(`https://statsapi.mlb.com/api/v1/game/${pk}/boxscore`, 15000, sig);
   return r.json();
 };
 
@@ -4312,8 +4361,9 @@ const RANGE_CONFIGS = [
 const SEASON_START_MMDD = '03-20';
 const seasonStartDate = (yr) => `${yr}-${SEASON_START_MMDD}`;
 
-// PA minimums for qualifying-player logic (Hottest/Coldest) and Farm Trends display.
-const RANGE_PA_MIN = { '7d': 10, '14d': 20, '30d': 50, 'season': null };
+// PA minimums for qualifying-player logic — shared between MLB Trends and MiLB Bats.
+// Values match MiLB thresholds (7/14/30) so both tiers use the same standard.
+const RANGE_PA_MIN = { '7d': 7, '14d': 14, '30d': 30, 'season': null };
 
 // ── Pitcher Value (PV) formula for range data ──────────────────────────────
 // Unified formula — no isSP split. Confirmed against FanGraphs WAR: r=0.840.
@@ -5111,6 +5161,12 @@ function farmPitcherCacheBucket(orgKey, rangeKey){
 async function loadFarmPitcherForOrg(teamAbbr){
   const mlbTeamId = MLB_TEAM_ID_MAP[teamAbbr];
   if(!mlbTeamId) return;
+
+  // Skip entirely if all four range buckets are already loaded for this org.
+  // Prevents ensureAffiliates() and network setup on PTR when cache is warm.
+  const allPitcherRangesLoaded = FARM_RANGES.every(cfg => farmPitcherCacheBucket(teamAbbr, cfg.key).loaded);
+  if(allPitcherRangesLoaded) return;
+
   if(_farmPitcherOrgLoading.has(teamAbbr)) return;
   _farmPitcherOrgLoading.add(teamAbbr);
   try {
@@ -5394,7 +5450,7 @@ function renderFarmPitcherPage(){
     const eraCls = p.era !== null && p.era === L.eraWorst ? 'lo' : p.era !== null && p.era === L.era ? 'hi' : '';
     const whipCls= p.whip !== null && p.whip === L.whipWorst ? 'lo' : p.whip !== null && p.whip === L.whip ? 'hi' : '';
 
-    html += `<div class="rank-card pitcher-card" data-player-id="${p.mlbId||''}">
+    html += `<div class="rank-card" data-player-id="${p.mlbId||''}">
       <div class="card-top">
         <div class="rank-num">${p.rank}</div>
         <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
@@ -5649,7 +5705,7 @@ async function fetchStatcastLeaderboard(){
   const selections = 'pa,bb_percent,xwoba,avg_hyper_speed,hard_hit_percent,whiff_percent,oz_swing_percent,sweet_spot_percent,launch_angle_avg';
   const url = `https://baseballsavant.mlb.com/leaderboard/custom?year=${year}&type=batter&filter=&min=1&selections=${selections}&csv=true`;
   try{
-    const res = await fetchWithTimeout(url, 15000);
+    const res = await fetchWithRetry(url, 15000);
     if(!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const lines = text.trim().replace(/^\uFEFF/, '').split('\n');
@@ -5737,7 +5793,7 @@ async function fetchPitcherStatcastLeaderboard(){
     const yr  = new Date().getFullYear();
     const url = `https://baseballsavant.mlb.com/leaderboard/custom?year=${yr}&type=pitcher&filter=&min=1`
               + `&selections=pa,xwoba,avg_hyper_speed,launch_angle_avg,barrel_batted_rate,bb_percent,whiff_percent,oz_swing_percent&csv=true`;
-    const resp = await fetchWithTimeout(url, 15000);
+    const resp = await fetchWithRetry(url, 15000);
     if(!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const text = await resp.text();
     const lines = text.replace(/^\uFEFF/,'').trim().split('\n');
@@ -6026,10 +6082,23 @@ function renderPitcherRanksPage(){
   const seasonPool = pitcherRangeData?.['season']?.sorted;
   if(!seasonPool||!pitcherRangeData['season']?.loaded){ el.innerHTML=tabHtml+headerHtml+triggerHtml+'<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>'; wireTriggerPills(el);wireTab();return; }
 
-  const teamG = teamGamesMap[ranksTeam]||0;
-  const minBF = Math.max(1,teamG*1.0);
-  const teamPitchers = seasonPool.filter(p=>p.team===ranksTeam&&(p.bf||0)>=minBF).sort((a,b)=>(b.bf||0)-(a.bf||0));
-  if(!teamPitchers.length){ el.innerHTML=tabHtml+headerHtml+triggerHtml+`<div class="no-data">No ${san(ranksTeam)} pitchers meet the BF minimum (${Math.round(minBF)})</div>`; wireTriggerPills(el);wireTab();return; }
+  // Gather team pitchers from the union of all four range pools.
+  // A pitcher qualifies if they appear in ANY range — includes openers, bulk relievers,
+  // and call-ups who only have recent data but not a full season of BF.
+  const seenPIds = new Set();
+  const teamPitchers = [];
+  ['season','30d','14d','7d'].forEach(rk => {
+    const pool = pitcherRangeData[rk]?.sorted || [];
+    pool.forEach(p => {
+      if(p.team === ranksTeam && p.mlbId && !seenPIds.has(String(p.mlbId))){
+        seenPIds.add(String(p.mlbId));
+        teamPitchers.push(p);
+      }
+    });
+  });
+  teamPitchers.sort((a,b) => (b.bf||0) - (a.bf||0));
+
+  if(!teamPitchers.length){ el.innerHTML=tabHtml+headerHtml+triggerHtml+`<div class="no-data">No ${san(ranksTeam)} pitcher data loaded yet</div>`; wireTriggerPills(el);wireTab();return; }
 
   // PV ranks from pitcher range cache
   const pvRanks={};
@@ -6074,7 +6143,7 @@ function renderPitcherRanksPage(){
     tbodyHtml+=`<tr>${tdHtml}</tr>`;
   });
 
-  el.innerHTML=tabHtml+headerHtml+triggerHtml+`<div class="hitranks-wrap"><table class="hitranks-table"><thead><tr>${thHtml}</tr></thead><tbody>${tbodyHtml}</tbody></table></div>`;
+  el.innerHTML=tabHtml+headerHtml+triggerHtml+`<div class="hitranks-scroll-outer"><div class="hitranks-wrap"><table class="hitranks-table"><thead><tr>${thHtml}</tr></thead><tbody>${tbodyHtml}</tbody></table></div></div>`;
   el.querySelectorAll('.hitranks-table tbody tr').forEach((tr,i)=>{ const td=tr.querySelector('td:first-child'); if(td)td.style.background=i%2===0?'var(--surface)':'var(--surface2)'; });
   wireTriggerPills(el); wireTab();
   const scBtn=document.getElementById('pitcherranks-screenshot-btn');
@@ -6126,21 +6195,32 @@ function renderHitRanksPage(){
     wireTriggerPills(el); wireTab(); return;
   }
 
-  // Gather team players from season range pool (already have PA data)
+  // Need at least the season range cache to have attempted a load
   const seasonPool = rangeCache['season'];
   if(!seasonPool){
     el.innerHTML = tabHtml + headerHtml + triggerHtml + '<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>';
     wireTriggerPills(el); wireTab(); return;
   }
 
-  const teamG = teamGamesMap[ranksTeam] || 0;
-  const minPA = Math.max(1, teamG * 1.0);
-  const teamPlayers = seasonPool
-    .filter(p => p.team === ranksTeam && (p.pa || 0) >= minPA)
-    .sort((a,b) => (b.pa||0) - (a.pa||0));
+  // Gather team players from the union of all four range pools.
+  // A player qualifies if they appear in ANY range — this includes call-ups and
+  // bench players who only have recent data but not a full season of PA.
+  const seenIds = new Set();
+  const teamPlayers = [];
+  ['season','30d','14d','7d'].forEach(rk => {
+    const pool = rk === 'season' ? rangeCache['season'] : (hottestData[rk]?.sorted || []);
+    if(!pool) return;
+    pool.forEach(p => {
+      if(p.team === ranksTeam && p.mlbId && !seenIds.has(String(p.mlbId))){
+        seenIds.add(String(p.mlbId));
+        teamPlayers.push(p);
+      }
+    });
+  });
+  teamPlayers.sort((a,b) => (b.pa||0) - (a.pa||0));
 
   if(!teamPlayers.length){
-    el.innerHTML = tabHtml + headerHtml + triggerHtml + `<div class="no-data">No ${san(ranksTeam)} batters meet the PA minimum (${Math.round(minPA)})</div>`;
+    el.innerHTML = tabHtml + headerHtml + triggerHtml + `<div class="no-data">No ${san(ranksTeam)} batter data loaded yet</div>`;
     wireTriggerPills(el); wireTab(); return;
   }
 
@@ -6220,12 +6300,12 @@ function renderHitRanksPage(){
   });
 
   el.innerHTML = tabHtml + headerHtml + triggerHtml +
-    `<div class="hitranks-wrap">
+    `<div class="hitranks-scroll-outer"><div class="hitranks-wrap">
       <table class="hitranks-table">
         <thead><tr>${thHtml}</tr></thead>
         <tbody>${tbodyHtml}</tbody>
       </table>
-    </div>`;
+    </div></div>`;
 
   // Fix sticky td backgrounds to match alternating row colors
   const trs = el.querySelectorAll('.hitranks-table tbody tr');
@@ -6974,9 +7054,8 @@ let prospectsShown = 10;
 // ── Farm Trends state ──────────────────────────────────────────────────────
 // farmTrendsTeam declared earlier with other per-card filter variables
 let farmTrendsLeague = 'ALL'; // 'ALL' | 11 | 12 | 13 | 14 | 16
-// PA minimums per range tab for Farm Trends display — uses the shared RANGE_PA_MIN.
-// Farm uses ~60% of the MLB thresholds for 7/14/30; explicitly overridden here.
-const FARM_PA_MIN = { '7d': 7, '14d': 14, '30d': 30, 'season': null };
+// PA minimums per range tab for Farm Trends — shares the same thresholds as MLB Trends.
+const FARM_PA_MIN = RANGE_PA_MIN;
 
 const MILB_LEAGUES = [
   { key: 'ALL', label: 'All Leagues' },
@@ -7776,6 +7855,11 @@ async function loadFarmTrendsForOrg(teamAbbr){
   const mlbTeamId = MLB_TEAM_ID_MAP[teamAbbr];
   if(!mlbTeamId) return;
 
+  // Skip entirely if all four range buckets are already loaded for this org.
+  // Prevents ensureAffiliates() and network setup on PTR when cache is warm.
+  const allRangesLoaded = FARM_RANGES.every(cfg => farmCacheBucket(teamAbbr, cfg.key).loaded);
+  if(allRangesLoaded) return;
+
   if(_farmOrgLoading.has(teamAbbr)) return;
   _farmOrgLoading.add(teamAbbr);
 
@@ -7925,7 +8009,7 @@ async function loadFarmTrendsAllTeams(){
   _farmAllTeamsProgress = { loaded: allOrgs.length - needed.length, total: allOrgs.length };
   renderFarmTrendsPage();
 
-  const BATCH = 6;
+  const BATCH = 5;
   for(let i = 0; i < needed.length; i += BATCH){
     const batch = needed.slice(i, i + BATCH);
     await Promise.all(batch.map(async org => {
@@ -7951,9 +8035,46 @@ async function loadFarmTrendsAllTeams(){
   } finally {
     _farmAllTeamsLoading = false;
     _farmAllTeamsProgress = { loaded: 0, total: 0 };
-    renderFarmTrendsPage();
+    // Final render is coordinated by the caller (modal) via Promise.all — see openFarmAllTeamsModal.
+    // Intermediate progress renders above keep the UI updating during the load.
   }
 }
+
+// Load ALL 30 orgs pitcher stats — mirrors loadFarmTrendsAllTeams, batched at 5 orgs at a time.
+// Called alongside loadFarmTrendsAllTeams from the "Download All Teams" modal.
+let _farmPitcherAllTeamsLoading = false;
+
+async function loadFarmPitcherAllTeams(){
+  if(_farmPitcherAllTeamsLoading) return;
+  _farmPitcherAllTeamsLoading = true;
+
+  try {
+    const allOrgs = Object.keys(MLB_TEAM_ID_MAP);
+    const needed = allOrgs.filter(org => !farmPitcherCacheBucket(org, activeFarmRange).loaded);
+
+    const BATCH = 5;
+    for(let i = 0; i < needed.length; i += BATCH){
+      const batch = needed.slice(i, i + BATCH);
+      await Promise.all(batch.map(org => loadFarmPitcherForOrg(org)));
+    }
+
+    // Merge all orgs into the 'ALL' pitcher bucket for each range
+    for(const cfg of FARM_RANGES){
+      const allBucket = farmPitcherCacheBucket('ALL', cfg.key);
+      const merged = [];
+      for(const org of allOrgs){
+        merged.push(...farmPitcherCacheBucket(org, cfg.key).players);
+      }
+      allBucket.players = merged;
+      allBucket.loaded  = true;
+    }
+  } catch(e){
+    console.warn('loadFarmPitcherAllTeams error:', e);
+  } finally {
+    _farmPitcherAllTeamsLoading = false;
+  }
+}
+
 
 // Farm Trends CSV export
 function exportFarmTrendsCsv(){
@@ -8024,8 +8145,12 @@ function openFarmAllTeamsModal(){
   if(dlBtn) dlBtn.addEventListener('click', ()=>{
     modal.remove();
     farmTrendsTeam = 'ALL';
-    loadFarmTrendsAllTeams();
-    renderFarmTrendsPage();
+    // Run both loaders in parallel; render the active MiLB tab once both complete.
+    // renderActiveMiLBTab() dispatches to MiLB Bats or MiLB Arms based on activeTrendsTab,
+    // so this works correctly regardless of which tab triggered the download.
+    Promise.all([loadFarmTrendsAllTeams(), loadFarmPitcherAllTeams()])
+      .finally(() => { renderActiveMiLBTab(); });
+    renderFarmTrendsPage(); // show spinner + progress bar immediately
     updateIndicator(currentPage);
   });
 }
