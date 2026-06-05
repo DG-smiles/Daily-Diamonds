@@ -2120,12 +2120,9 @@ let selectedTeam = ddStore.getItem(DD_FAV_KEY) || null;
 
 // Per-card team filters: initialized from saved favorite on every cold launch / PTR.
 // These are intentionally NOT persisted individually to ddStore — only DD_FAV_KEY
-// (the saved favorite) persists. Changing team on Hottest/Coldest/HitRanks does NOT
+// (the saved favorite) persists. Changing team on Hottest/HitRanks does NOT
 // change the saved favorite; only the onboarding confirm and "Change Saved Favorite"
 // menu item do that. Prospects ↔ FarmTrends sync each other but not the stored favorite.
-let hottestTeamFilter   = selectedTeam || 'ALL';
-// coldestTeamFilter removed — Cold tab dropped in Chunk 1B
-let hitRanksTeam        = selectedTeam || null;
 let prospectsTeamFilter = selectedTeam || null;
 let farmTrendsTeam      = selectedTeam || 'ALL';
 // HitRanks sort state — default season rank ascending (rank 1 = best at top)
@@ -2137,8 +2134,7 @@ let activeRankingsTab = 'hitters'; // 'hitters' | 'pitchers'
 // ranksTeam is the canonical team for both tabs — always use setRanksTeam() to update
 let ranksTeam = selectedTeam || null;
 function setRanksTeam(abbr){
-  ranksTeam    = abbr;
-  hitRanksTeam = abbr;  // keep HitRanks alias in sync
+  ranksTeam = abbr;
 }
 
 // PitcherRanks sort state
@@ -2375,7 +2371,6 @@ function renderTeamGrid(mode){
 
 function openTeamSelector(){        openTeamSelectorForMode('team');        }
 function openHottestTeamSelector(){ openTeamSelectorForMode('hottest'); }
-// openColdestTeamSelector removed — Cold tab dropped in Chunk 1B
 function openHitRanksTeamSelector(){ openTeamSelectorForMode('hitranks');   }
 
 function closeTeamSelector(){
@@ -2400,7 +2395,7 @@ function teamCardLabel(){ return selectedTeam ? (TEAM_NICKNAMES[selectedTeam] ||
 // because updateIndicator calls them by distinct names for center vs neighbor slots.
 const teamCardLabelShort = teamCardLabel;
 // HitRanks nav label — abbreviation + HitRanks
-function hitRanksCardLabel(){ return hitRanksTeam ? `${hitRanksTeam} HitRanks` : 'HitRanks'; }
+function hitRanksCardLabel(){ return ranksTeam ? `${ranksTeam} HitRanks` : 'HitRanks'; }
 function hitRanksCardLabelShort(){ return 'HitRanks'; }
 // Rankings card nav label — shows team + active tab
 function rankingsCardLabel(){
@@ -2597,8 +2592,12 @@ container.addEventListener('touchstart', e => {
     ptrStartY = e.touches[0].clientY;
     ptrActive = true;
     ptrTriggered = false;
+    // passive:false (below) tells Chrome this handler MAY call preventDefault(),
+    // which is enough for Chrome to allow our touchmove preventDefault() to suppress
+    // native PTR. We do NOT call preventDefault() here — that would eat tap/click
+    // synthesis for the whole touch sequence, breaking all taps on the page.
   }
-}, { passive: true });
+}, { passive: false });
 
 container.addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - touchStartX;
@@ -2795,6 +2794,24 @@ function saveCanvasAsPng(canvas, filename, preOpenedTab) {
   }
 }
 const san = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');
+
+// Tagged template literal for safe HTML construction.
+// All interpolated values are auto-escaped via san() by default.
+// Wrap trusted HTML fragments in trust(v) to bypass escaping:
+//   safeHtml`<div>${playerName}</div>`              → name is escaped
+//   safeHtml`<div>${trust(htmlFragment)}</div>`     → fragment injected as-is
+const _TRUST = Symbol('trust');
+const trust = v => ({ [_TRUST]: true, v: String(v) });
+function safeHtml(strings, ...vals){
+  let out = strings[0];
+  for(let i = 0; i < vals.length; i++){
+    const v = vals[i];
+    out += (v && v[_TRUST] ? v.v : san(v));
+    out += strings[i + 1];
+  }
+  return out;
+}
+
 
 // Build matchup string with player's team always listed first
 function muStr(gi, playerTeam){
@@ -3978,7 +3995,7 @@ function gCard(g,type,i){
 // ── Standings ──────────────────────────────────────────────────────────────
 // teamGamesMap: keyed by team abbreviation → total games played (W+L).
 // Populated inside renderStandings() from live standings data.
-// Consumed by processHottestRange / processColdestRange to compute the season-tab
+// Consumed by processHottestRange to compute the season-tab
 // PA qualification threshold (teamGames × 2.5). Must be populated before
 // fetchAndRenderBoth fires its season range — standingsPromise ensures ordering.
 let teamGamesMap = {};
@@ -4427,13 +4444,9 @@ const pitcherRangeData = {
   '30d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
   'season': { sorted: [], leaders: {}, shown: 10, loaded: false },
 };
-let activePitcherRange = '7d';
-let pitcherRangeTeamFilter = selectedTeam || 'ALL';
 
 // Unified Trends state — all four tabs share the same range and team filter.
-// activeTrendsRange and trendsTeamFilter are the canonical state.
-// activeHottestRange / activePitcherRange / hottestTeamFilter / pitcherRangeTeamFilter
-// are kept in sync via setTrendsRange() and setTrendsTeam() — always call those, not the vars directly.
+// activeTrendsRange and trendsTeamFilter are the single source of truth for all four tabs.
 let activeTrendsRange   = '7d';
 let trendsTeamFilter    = selectedTeam || 'ALL';
 
@@ -4445,15 +4458,11 @@ function renderActiveMiLBTab(){
 }
 
 function setTrendsRange(key){
-  activeTrendsRange    = key;
-  activeHottestRange   = key;
-  activePitcherRange   = key;
+  activeTrendsRange = key;
 }
 function setTrendsTeam(abbr){
-  trendsTeamFilter       = abbr;
-  hottestTeamFilter      = abbr;
-  pitcherRangeTeamFilter = abbr;
-  farmTrendsTeam         = abbr;   // MiLB Bats/Arms tab syncs with MLB tabs
+  trendsTeamFilter = abbr;
+  farmTrendsTeam   = abbr;   // MiLB Bats/Arms tab syncs with MLB tabs
 }
 
 // Convenience aliases so existing code that still references HOTTEST_RANGES / FARM_RANGES
@@ -4467,7 +4476,6 @@ const hottestData = {
   '30d':    { sorted: [], leaders: {}, shown: 10, loaded: false },
   'season': { sorted: [], leaders: {}, shown: 10, loaded: false },
 };
-let activeHottestRange = '7d';
 
 // Compute Custom Batting Runs (CBR) from a stat object.
 //
@@ -4548,7 +4556,7 @@ async function fetchRangeData(key, endDate, sig){
   }
   // sortStat=plateAppearances returns the highest-PA players first, which is a
   // reasonable set but not the final order. CBR re-sorting happens client-side
-  // in processHottestRange / processColdestRange. The server sort here is not
+  // in processHottestRange. The server sort here is not
   // relied upon for correctness — it acts as a rough pre-filter when the API
   // returns fewer than limit=500 results due to the season being early.
   const url = `https://statsapi.mlb.com/api/v1/stats?stats=byDateRange&group=hitting&gameType=R` +
@@ -4868,11 +4876,10 @@ function patchRangeCardBadges(cardId, sortedPlayers){
   }).catch(()=>{});
 }
 
-// patchColdestBadges removed — Cold tab dropped in Chunk 1B
 // Exports ALL players in rangeCache for the active range (no PA gate).
 // Columns include every stat used in scoring plus computed wOBA, CBR, and rank.
 function exportHottestCsv(){
-  const key = activeHottestRange;
+  const key = activeTrendsRange;
   const raw = rangeCache[key];
   if(!raw || !raw.length){ alert('No data loaded for this range yet.'); return; }
 
@@ -4936,7 +4943,7 @@ function exportHottestCsv(){
 // structure. Optional tabHtml + onTabChange support the merged tab cards.
 // cfg: {
 //   cardId: 'trends'|...,
-//   data: hottestData|coldestData,
+//   data: hottestData,
 //   activeRange: key,
 //   teamFilter: string,
 //   triggerMode: 'hottest'|'coldest',
@@ -5364,7 +5371,6 @@ function farmPitcherDisplayData(){
 }
 
 function renderFarmPitcherPage(){
-  activeFarmRange = activeTrendsRange;
   const el = document.getElementById('trends');
   if(!el) return;
   const tabHtml = _trendsTabHtml();
@@ -5438,8 +5444,8 @@ function renderFarmPitcherPage(){
 
   slice.forEach(p => {
     const orgTc = TEAM_COLORS[p.parentOrg] || ['#3d3828','#d6cfc0'];
-    const orgBadge = `<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${san(p.parentOrg)}</div>`;
-    const levelBadge = p.level ? `<span class="milb-level-badge">${san(p.level)}</span>` : '';
+    const orgBadge   = safeHtml`<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${p.parentOrg}</div>`;
+    const levelBadge = p.level ? safeHtml`<span class="milb-level-badge">${p.level}</span>` : '';
     const eraVal  = fmtStat(p.era);
     const whipVal = fmtStat(p.whip);
     const kCls   = p.k      === L.k        ? 'hi' : p.k      === L.kLo       ? 'lo' : '';
@@ -5447,17 +5453,17 @@ function renderFarmPitcherPage(){
     const hCls   = p.h      === L.h        ? 'lo' : p.h      === L.hLo       ? 'hi' : '';
     const erCls  = p.er     === L.er       ? 'lo' : p.er     === L.erLo      ? 'hi' : '';
     const bbCls  = p.bb     === L.bb       ? 'lo' : p.bb     === L.bbLo      ? 'hi' : '';
-    const eraCls = p.era !== null && p.era === L.eraWorst ? 'lo' : p.era !== null && p.era === L.era ? 'hi' : '';
+    const eraCls = p.era  !== null && p.era  === L.eraWorst  ? 'lo' : p.era  !== null && p.era  === L.era  ? 'hi' : '';
     const whipCls= p.whip !== null && p.whip === L.whipWorst ? 'lo' : p.whip !== null && p.whip === L.whip ? 'hi' : '';
 
-    html += `<div class="rank-card" data-player-id="${p.mlbId||''}">
+    html += safeHtml`<div class="rank-card" data-player-id="${p.mlbId||''}">
       <div class="card-top">
         <div class="rank-num">${p.rank}</div>
-        <div class="player-name">${brefLink(p.name, p.mlbId)}</div>
-        <div class="card-top-right">${milbPlayerBadges(p.name, p.mlbId)}${levelBadge}${orgBadge}</div>
+        <div class="player-name">${trust(brefLink(p.name, p.mlbId))}</div>
+        <div class="card-top-right">${trust(milbPlayerBadges(p.name, p.mlbId))}${trust(levelBadge)}${trust(orgBadge)}</div>
       </div>
-      <div class="card-meta">${san(p.pos)}${DOT}${san(p.teamName||'')}</div>
-      <div class="stat-line">` +
+      <div class="card-meta">${p.pos}${trust(DOT)}${p.teamName||''}</div>
+      <div class="stat-line">${trust(
         pill(p.g,    'G',   '')                                            +
         pill(p.wl,   'W-L', p.w === L.w && L.w > 0 ? 'hi' : '')         +
         pill(p.sv,   'SV',  p.sv  === L.sv  && L.sv  > 0 ? 'hi' : '')   +
@@ -5470,8 +5476,8 @@ function renderFarmPitcherPage(){
         sdiv +
         pillWide(eraVal,  'ERA',  eraCls)                                 +
         sdivSm +
-        pillWide(whipVal, 'WHIP', whipCls)                                +
-      `</div>
+        pillWide(whipVal, 'WHIP', whipCls)
+      )}</div>
     </div>`;
   });
 
@@ -5508,7 +5514,6 @@ function wireFarmPitcherControls(){
 // Aliases for backward-compat with call sites
 function renderHitterTrendsPage(){ activeTrendsTab='bats'; renderTrendsPage(); }
 function renderHottestPage(){ renderHitterTrendsPage(); }
-function renderColdestPage(){ renderHitterTrendsPage(); }
 
 // ── Pitcher range page renderer ────────────────────────────────────────────
 // cfg: { cardId, data, activeRange, teamFilter, tabHtml, onTabChange,
@@ -5630,7 +5635,7 @@ function renderPitcherRangePage(cfg){
 
 // patchHottestBadges — targets trends card
 function patchHottestBadges(){
-  const d = hottestData[activeHottestRange];
+  const d = hottestData[activeTrendsRange];
   if(!d.loaded) return;
   patchRangeCardBadges('trends', d.sorted);
 }
@@ -6131,14 +6136,14 @@ function renderPitcherRanksPage(){
     const id=p.mlbId?String(p.mlbId):null;
     const nm=(p.name||'').split(' '); const ln=nm.length>1?nm.slice(1).join(' '):(p.name||'—');
     const dn=ln.length>11?ln.slice(0,10)+'…':ln;
-    let tdHtml=`<td title="${san(p.name||'')}">${san(dn)}</td>`;
+    let tdHtml = safeHtml`<td title="${p.name||''}">${dn}</td>`;
     PITCHERRANKS_COLS.forEach((col,i)=>{
       const prevGrp=i>0?PITCHERRANKS_COLS[i-1].group:''; const sep=col.group!==prevGrp&&i>0?' hitranks-group-sep':'';
       let rank=null;
       if(col.group==='pv') rank=id?(pvRanks[col.key]?.[id]||null):null;
       else if(col.group==='pv2') rank=id?(goaoRanks[id]||null):null;
       else rank=(scRanks&&id)?(scRanks[col.key]?.[id]||null):null;
-      tdHtml+=`<td class="${sep?sep.trim():''}">${rank===null?'<span style="color:var(--dim)">—</span>':rankBadgeHtml(rank)}</td>`;
+      tdHtml += safeHtml`<td class="${sep?sep.trim():''}">${trust(rank===null?'<span style="color:var(--dim)">—</span>':rankBadgeHtml(rank))}</td>`;
     });
     tbodyHtml+=`<tr>${tdHtml}</tr>`;
   });
@@ -6285,7 +6290,7 @@ function renderHitRanksPage(){
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : (p.name || '—');
     const displayName = lastName.length > 11 ? lastName.slice(0,10)+'…' : lastName;
 
-    let tdHtml = `<td title="${san(p.name || '')}">${san(displayName)}</td>`;
+    let tdHtml = safeHtml`<td title="${p.name || ''}">${displayName}</td>`;
     HITRANKS_COLS.forEach((col, i) => {
       const sep = (col.group === 'sc' && i > 0 && HITRANKS_COLS[i-1].group === 'hot') ? ' hitranks-group-sep' : '';
       let rank = null;
@@ -6294,7 +6299,7 @@ function renderHitRanksPage(){
       } else {
         rank = (scRanks && mlbId) ? (scRanks[col.key]?.[mlbId] || null) : null;
       }
-      tdHtml += `<td class="${sep ? sep.trim() : ''}">${rank === null ? '<span style="color:var(--dim)">—</span>' : rankBadgeHtml(rank)}</td>`;
+      tdHtml += safeHtml`<td class="${sep ? sep.trim() : ''}">${trust(rank === null ? '<span style="color:var(--dim)">—</span>' : rankBadgeHtml(rank))}</td>`;
     });
     tbodyHtml += `<tr>${tdHtml}</tr>`;
   });
@@ -6353,7 +6358,7 @@ function renderHitRanksPage(){
 let _navController = null; // AbortController for current navigation — aborted on next loadDay call
 
 // Date-keyed cache for past dates (today is never cached — data is live).
-// Stores: { allB, allP, allG, standingsData, rangeCache, hottestData, coldestData }
+// Stores: { allB, allP, allG, standingsData, rangeCache, hottestData }
 // Memory note: each entry contains deep copies of 4 range arrays (up to 500 players each).
 // Eviction: capped at _DAY_CACHE_MAX entries (FIFO). The oldest date is dropped when
 // a new entry would exceed the limit. 7 entries covers a full week of browsing.
@@ -6983,30 +6988,7 @@ function dedupMiLBSplits(rows){
 }
 
 // ── Fetch MiLB stats for one player across all levels, deduped ───────────
-// LEGACY: This function was used by an earlier Prospects implementation.
-// loadProspects() now reads stats directly from boxscore feeds.
-// Retained for reference; not called by any current code path.
-async function fetchMiLBStats(playerId, statType, group, season, startDate, endDate){
-  const dateParams = statType === 'byDateRange'
-    ? `&startDate=${startDate}&endDate=${endDate}` : '';
-  const fetches = SPORT_IDS_MILB.map(async sportId => {
-    const url = `https://statsapi.mlb.com/api/v1/people/${playerId}/stats?stats=${statType}&season=${season}&group=${group}&sportId=${sportId}${dateParams}`;
-    try {
-      const r = await fetchWithTimeout(url, 8000);
-      const data = await r.json();
-      const splits = data.stats?.[0]?.splits || [];
-      return splits.map(sp => ({
-        sportId,
-        level: SPORT_ID_LEVEL[sportId] || `s${sportId}`,
-        teamName: sp.team?.name || '',
-        teamId: sp.team?.id || null,
-        stat: sp.stat || {},
-      }));
-    } catch(e){ return []; }
-  });
-  const all = (await Promise.all(fetches)).flat();
-  return dedupMiLBSplits(all);
-}
+
 
 // Merge deduped MiLB hitting rows into a single stat object
 function mergeMiLBHitting(rows){
@@ -7070,7 +7052,6 @@ const MILB_LEAGUES = [
 // 'ALL' is a special key for the combined all-teams dataset
 // players array contains all raw player records (unfiltered) for that org
 const farmTrendsOrgCache = {}; // { 'STL': { '7d': {players,loaded}, ... }, 'ALL': {...} }
-let activeFarmRange = '7d';
 // Tracks "shown" count per filter combination — keyed by `${teamKey}:${leagueKey}:${rangeKey}`.
 // Kept at module level (not on the DOM element) so it survives el.innerHTML rewrites.
 let farmTrendsShownMap = {};
@@ -7546,7 +7527,7 @@ function openFarmTrendsTeamSelector(){ openTeamSelectorForMode('farmtrends'); }
 // ── Farm Trends helpers ────────────────────────────────────────────────────
 
 function farmTrendsRangeLabel(){
-  return activeFarmRange === 'season' ? 'all' : activeFarmRange;
+  return activeTrendsRange === 'season' ? 'all' : activeTrendsRange;
 }
 // Shared range label for all Trends tabs — 'season' → 'all', others show as-is
 function trendsRangeLabel(key){
@@ -7571,7 +7552,7 @@ function farmCacheBucket(orgKey, rangeKey){
 function farmTrendsDisplayData(){
   const teamKey   = farmTrendsTeam;   // 'ALL' or abbr
   const leagueKey = farmTrendsLeague; // 'ALL' or sportId number
-  const rangeKey  = activeFarmRange;
+  const rangeKey  = activeTrendsRange;
 
   // Determine which orgs are needed
   const orgsNeeded = teamKey === 'ALL' ? ['ALL'] : [teamKey];
@@ -7653,8 +7634,7 @@ function farmTrendsDisplayData(){
 
 function renderFarmTrendsPage(){
   // Farm Trends is now the MiLB Bats tab inside the Trends card.
-  // activeFarmRange stays in sync with activeTrendsRange.
-  activeFarmRange = activeTrendsRange;
+  // activeTrendsRange stays in sync with activeTrendsRange.
 
   const el = document.getElementById('trends');
   if(!el) return;
@@ -7740,19 +7720,20 @@ function renderFarmTrendsPage(){
     `</div>`;
 
   slice.forEach(b => {
-    const levelBadge = b.level ? `<span class="milb-level-badge">${san(b.level)}</span>` : '';
+    const levelBadge = b.level ? safeHtml`<span class="milb-level-badge">${b.level}</span>` : '';
     const orgTc = TEAM_COLORS[b.parentOrg] || TEAM_COLORS[farmTrendsTeam] || ['#3d3828','#d6cfc0'];
     const orgBadge = b.parentOrg
-      ? `<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${san(b.parentOrg)}</div>`
+      ? safeHtml`<div class="team-badge" style="background:${orgTc[0]};color:${orgTc[1]}">${b.parentOrg}</div>`
       : '';
-    html += `<div class="rank-card" data-card-type="farmtrends" data-player-id="${b.mlbId||''}">
+    const metaParts = [san(b.pos||''), san(b.teamName||'')].filter(Boolean).join(DOT);
+    html += safeHtml`<div class="rank-card" data-card-type="farmtrends" data-player-id="${b.mlbId||''}">
       <div class="card-top">
         <div class="rank-num">${b.rank}</div>
-        <div class="player-name">${brefLink(b.name, b.mlbId)}</div>
-        <div class="card-top-right">${milbPlayerBadges(b.name, b.mlbId)}${levelBadge}${orgBadge}</div>
+        <div class="player-name">${trust(brefLink(b.name, b.mlbId))}</div>
+        <div class="card-top-right">${trust(milbPlayerBadges(b.name, b.mlbId))}${trust(levelBadge)}${trust(orgBadge)}</div>
       </div>
-      <div class="card-meta">${[san(b.pos||''), san(b.teamName||'')].filter(Boolean).join(DOT)}</div>
-      <div class="stat-line">` +
+      <div class="card-meta">${trust(metaParts)}</div>
+      <div class="stat-line">${trust(
         pill(b.g,   'G',   cc(b.g,   'g'))   +
         pill(b.pa,  'PA',  cc(b.pa,  'pa'))  +
         pill(b.r,   'R',   cc(b.r,   'r'))   +
@@ -7765,8 +7746,8 @@ function renderFarmTrendsPage(){
         pill(b.bb,  'BB',  cc(b.bb,  'bb'))  +
         pill(b.k,   'K',   ccK(b))            +
         sdiv +
-        pill(b.ops, 'OPS', ccOps(b))          +
-      `</div>
+        pill(b.ops, 'OPS', ccOps(b))
+      )}</div>
     </div>`;
   });
 
@@ -7808,7 +7789,6 @@ function wireFarmControls(){
   wireRangeSelector('trends', key => {
     if(key === activeTrendsRange) return;
     setTrendsRange(key);
-    activeFarmRange = key;
     renderFarmTrendsPage();
   });
 }
@@ -7980,7 +7960,7 @@ async function loadFarmTrendsForOrg(teamAbbr){
       bucket.loaded  = true;
 
       // Render immediately as each range resolves — only if milbbats tab is active
-      if(activeFarmRange === cfg.key && activeTrendsTab === 'milbbats'){
+      if(activeTrendsRange === cfg.key && activeTrendsTab === 'milbbats'){
         renderFarmTrendsPage();
       }
     } catch(e){
@@ -8005,7 +7985,7 @@ async function loadFarmTrendsAllTeams(){
 
   try {
   const allOrgs = Object.keys(MLB_TEAM_ID_MAP);
-  const needed = allOrgs.filter(org => !farmCacheBucket(org, activeFarmRange).loaded);
+  const needed = allOrgs.filter(org => !farmCacheBucket(org, activeTrendsRange).loaded);
   _farmAllTeamsProgress = { loaded: allOrgs.length - needed.length, total: allOrgs.length };
   renderFarmTrendsPage();
 
@@ -8050,7 +8030,7 @@ async function loadFarmPitcherAllTeams(){
 
   try {
     const allOrgs = Object.keys(MLB_TEAM_ID_MAP);
-    const needed = allOrgs.filter(org => !farmPitcherCacheBucket(org, activeFarmRange).loaded);
+    const needed = allOrgs.filter(org => !farmPitcherCacheBucket(org, activeTrendsRange).loaded);
 
     const BATCH = 5;
     for(let i = 0; i < needed.length; i += BATCH){
@@ -8091,11 +8071,11 @@ function exportFarmTrendsCsv(){
       p.g||0, p.ab||0, p.pa||0, p.h||0, sing, p.dbl||0, p.trp||0, p.hr||0, p.bb||0, p.hbp||0, p.sf||0,
       p.sb||0, p.cs||0, p.k||0, p.r||0, p.rbi||0,
       wobaN.toFixed(4), (p.score||0).toFixed(4),
-      FARM_RANGES.find(r=>r.key===activeFarmRange)?.label||activeFarmRange
+      FARM_RANGES.find(r=>r.key===activeTrendsRange)?.label||activeTrendsRange
     ].join(',');
   });
   saveCsvString([headers.join(','),...rows].join('\n'),
-    `daily-diamonds-farm-trends-${teamLabel}-${lgLabel}-${activeFarmRange}.csv`);
+    `daily-diamonds-farm-trends-${teamLabel}-${lgLabel}-${activeTrendsRange}.csv`);
 }
 
 
@@ -8195,9 +8175,9 @@ function openFarmAllTeamsModal(){
 
     const changed = pendingTeam !== prev;
     selectedTeam   = pendingTeam;
-    setTrendsTeam(pendingTeam);  // sets trendsTeamFilter + hottestTeamFilter + pitcherRangeTeamFilter + farmTrendsTeam
-    setRanksTeam(pendingTeam);   // sets ranksTeam + hitRanksTeam
-    hitRanksTeam   = pendingTeam;
+    setTrendsTeam(pendingTeam);  // sets trendsTeamFilter + farmTrendsTeam
+    setRanksTeam(pendingTeam);   // sets ranksTeam
+    ranksTeam   = pendingTeam;
     prospectsTeamFilter = pendingTeam;
     overlay.classList.add('hidden');
     updateIndicator(currentPage);
