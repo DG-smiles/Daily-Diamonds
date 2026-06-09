@@ -2278,7 +2278,7 @@ const W_2B         = 1.281;   // double
 const W_3B         = 1.623;   // triple
 const W_HR         = 2.090;   // home run
 // SB/CS/R/RBI are wOBA numerator components (not separate CBR terms):
-const W_SB         = 1.000;   // stolen base (2× amplified; folded into wOBA numerator)
+const W_SB         = 0.700;   // stolen base (fantasy-elevated; folded into wOBA numerator)
 const W_CS         = -0.600;  // caught stealing (folded into wOBA numerator)
 const W_R          = 0.100;   // runs scored (fantasy context; folded into wOBA numerator)
 const W_RBI        = 0.075;   // RBI (fantasy context; folded into wOBA numerator)
@@ -4042,8 +4042,8 @@ function extractAll(boxData, lineData, schedGame, playerPlays, pitchCounts){
           if(isBS)               good -= 1.5;
           if(isLoss && !isSP)    good -= 3;
           if(!isSP && !isWin && !isHold && !isSave){
-            if(er > 0 && trueIP >= 1)  good -= 3.0;
-            else if(er > 0)            good -= 2.0;
+            if(er > 0 && trueIP >= 1)  good -= 2.0;
+            else if(er > 0)            good -= 1.5;
             else if(er === 0 && trueIP >= 1) good -= 1.0;
             else                       good -= 0.5;
           }
@@ -5074,11 +5074,9 @@ const RANGE_PA_MIN = { '7d': 7, '14d': 14, '30d': 30, 'season': null };
 // ── Pitcher Value (PV) formula for range data ──────────────────────────────
 // Unified formula — no isSP split. Confirmed against FanGraphs WAR: r=0.840.
 // Locked coefficients from sandbox calibration (June 2026).
-const PV_IP   =  3.00;
+// PV_BB, PV_ER, PV_H removed — replaced by tieredER() and tieredHBB() below.
+const PV_IP   =  2.50;
 const PV_K    =  1.25;
-const PV_BB   = -1.00;
-const PV_ER   = -2.25;
-const PV_H    = -1.00;
 const PV_HR   = -2.50;
 const PV_W    =  2.50;
 const PV_SV   =  2.25;
@@ -5088,6 +5086,43 @@ const PV_MISC = -0.50; // per WP + HBP + BLK
 const PV_SB   = -0.50; // per SB allowed
 const PV_GS   =  2.00; // per game started
 const PV_ERP  = -1.00; // per empty RP appearance
+
+// ER penalty: base rate (−2.25/ER) always applies in full.
+// Escalation above base is scaled by IP/G: ≤2.0 → 20%, ≤4.0 → 60%, >4.0 → 100%.
+// Tiers: Good (≤ IP/3, ~ERA 3.00): base only  Mediocre (IP/3–IP/2): +0.50/ER  Bad (> IP/2): +1.75/ER
+function tieredER(er, trueIP, g) {
+  if (trueIP <= 0) return er * 2.25;
+  const ipg = trueIP / g;
+  const escalMult = ipg <= 2.0 ? 0.20 : ipg <= 4.0 ? 0.60 : 1.00;
+  const t1 = trueIP / 3;
+  const t2 = trueIP / 2;
+  const er1 = Math.min(er, t1);
+  const er2 = Math.max(0, Math.min(er - t1, t2 - t1));
+  const er3 = Math.max(0, er - t2);
+  const base   = er * 2.25;
+  const escal  = er2 * 0.50 + er3 * 1.75;
+  return base + escal * escalMult;
+}
+
+// H+BB penalty: base rate (−1.00 per H+BB) always applies in full.
+// Escalation above base is scaled by IP/G: ≤2.0 → 20%, ≤4.0 → 60%, >4.0 → 100%.
+// Tiers (hits and walks as one pool): Good (≤ 1.0×IP): base only
+//   Mediocre (1.0–1.2×): +0.33  Poor (1.2–1.4×): +0.66  Bad (> 1.4×): +1.50
+function tieredHBB(h, bb, trueIP, g) {
+  if (trueIP <= 0) return (h + bb) * 1.00;
+  const ipg = trueIP / g;
+  const escalMult = ipg <= 2.0 ? 0.20 : ipg <= 4.0 ? 0.60 : 1.00;
+  const sum = h + bb;
+  const t1  = trueIP * 1.0;
+  const t2  = trueIP * 1.2;
+  const t3  = trueIP * 1.4;
+  const s2  = Math.max(0, Math.min(sum - t1, t2 - t1));
+  const s3  = Math.max(0, Math.min(sum - t2, t3 - t2));
+  const s4  = Math.max(0, sum - t3);
+  const base  = sum * 1.00;
+  const escal = s2 * 0.33 + s3 * 0.66 + s4 * 1.50;
+  return base + escal * escalMult;
+}
 
 function calcPV(s){
   const ip  = parseFloat(s.inningsPitched) || 0;
@@ -5113,8 +5148,8 @@ function calcPV(s){
   // Empty RP appearances: G minus starts, saves, holds, wins, blown saves
   const emptyRP = Math.max(0, g - gs - sv - hld - w - bs);
 
-  return (trueIP * PV_IP) + (k * PV_K) + (bb * PV_BB) + (er * PV_ER) +
-         (h * PV_H) + (hr * PV_HR) + (w * PV_W) + (sv * PV_SV) +
+  return (trueIP * PV_IP) + (k * PV_K) - tieredER(er, trueIP, g) -
+         tieredHBB(h, bb, trueIP, g) + (hr * PV_HR) + (w * PV_W) + (sv * PV_SV) +
          (hld * PV_HLD) + (bs * PV_BS) + ((hbp + wp + balk) * PV_MISC) +
          (sb * PV_SB) + (gs * PV_GS) + (emptyRP * PV_ERP);
 }
