@@ -168,61 +168,58 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    /* Tight top, minimal bottom — same on all cards */
-    padding: 0.1rem 0 0.05rem;
+    padding: 0.13rem 0 0.06rem; /* 0.1 × 1.25, 0.05 × 1.25 */
     gap: 0;
   }
-  /* No-subtabs: add a ghost spacer at the bottom matching the subtabs row height */
+  /* No-subtabs ghost spacer = subtabs row height at ×1.25 */
   .page-nav-center.no-subtabs {
-    padding-bottom: calc(0.22rem + 0.58rem + 0.26rem); /* subtabs top + font + bottom */
+    padding-bottom: calc(0.28rem + 0.73rem + 0.33rem);
   }
 
   .page-eyebrow {
     font-family: 'Nunito', sans-serif;
-    font-size: 0.56rem;
+    font-size: 0.70rem;        /* 0.56 × 1.25 */
     font-weight: 900;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--highlight);
     display: flex;
     align-items: center;
-    gap: 0.22rem;
-    padding: 0.1rem 0 0.16rem;
+    gap: 0.28rem;              /* 0.22 × 1.25 */
+    padding: 0.13rem 0 0.20rem; /* 0.1×1.25, 0.16×1.25 */
     line-height: 1;
   }
-  /* Lines live on the inner text span, not the outer eyebrow */
   .page-eyebrow::before,
   .page-eyebrow::after { display: none; }
   .page-eyebrow-text {
     display: flex;
     align-items: center;
-    gap: 0.38rem;
+    gap: 0.48rem;              /* 0.38 × 1.25 */
   }
   .page-eyebrow-text::before,
   .page-eyebrow-text::after {
     content: '';
-    width: 0.9rem;
+    width: 1.13rem;            /* 0.9 × 1.25 */
     height: 1px;
     background: var(--border2);
     flex-shrink: 0;
   }
 
-  /* Toggle pill — more generous vertical padding */
   .page-toggle {
     display: flex;
     background: var(--surface2);
-    border-radius: 1.4rem;
-    padding: 0.2rem;
-    gap: 0.1rem;
+    border-radius: 1.75rem;    /* 1.4 × 1.25 */
+    padding: 0.25rem;          /* 0.2 × 1.25 */
+    gap: 0.13rem;              /* 0.1 × 1.25 */
     border: 1px solid var(--border);
     flex-shrink: 0;
   }
   .page-tog {
     font-family: 'Nunito', sans-serif;
-    font-size: 0.6rem;
+    font-size: 0.75rem;        /* 0.6 × 1.25 */
     font-weight: 900;
-    border-radius: 1.2rem;
-    padding: 0.32rem 0.85rem;
+    border-radius: 1.5rem;     /* 1.2 × 1.25 */
+    padding: 0.40rem 1.06rem;  /* 0.32×1.25, 0.85×1.25 */
     cursor: pointer;
     letter-spacing: 0.02em;
     white-space: nowrap;
@@ -235,21 +232,22 @@
     background: var(--accent);
     color: var(--bg);
   }
+
   /* Sub-tabs row */
   .page-subtabs {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0;
-    padding: 0.22rem 0 0.26rem;
+    padding: 0.28rem 0 0.33rem; /* 0.22×1.25, 0.26×1.25 */
     line-height: 1;
   }
   .page-sub {
     font-family: 'Nunito', sans-serif;
-    font-size: 0.58rem;
+    font-size: 0.73rem;        /* 0.58 × 1.25 */
     font-weight: 900;
-    color: var(--chalk3);  /* #908878 — same brightness as inactive toggle */
-    padding: 0 0.55rem;
+    color: var(--chalk3);
+    padding: 0 0.69rem;        /* 0.55 × 1.25 */
     cursor: pointer;
     letter-spacing: 0.03em;
     position: relative;
@@ -260,52 +258,43 @@
   .page-sub.active::after {
     content: '';
     position: absolute;
-    bottom: -0.22rem;
-    left: 0.55rem;
-    right: 0.55rem;
+    bottom: -0.28rem;          /* -0.22 × 1.25 */
+    left: 0.69rem;
+    right: 0.69rem;
     height: 1.5px;
     background: var(--accent);
     border-radius: 1px;
   }
   .page-sub-pipe {
-    color: var(--border2);  /* #4a4435 — visible but clearly a separator */
-    font-size: 0.5rem;
+    color: var(--border2);
+    font-size: 0.63rem;        /* 0.5 × 1.25 */
     line-height: 1;
     flex-shrink: 0;
     user-select: none;
   }
 
-  /* Bird SVG — kept for Cardinals, now inside eyebrow span */
-  .page-title-bird {
-    width: 0.68rem;
-    height: 0.68rem;
-    flex-shrink: 0;
-    display: none;
-    vertical-align: middle;
-  }
-  .page-title-bird.visible { display: inline-block; }
-
-  /* ── CONTENT TOOLBAR ── */
+  /* ── CONTENT TOOLBAR (×1.10) ── */
   .content-toolbar {
     display: flex;
     align-items: center;
-    padding: 0 0.6rem;
-    gap: 0.4rem;
-    height: 2.2rem;
+    padding: 0 0.66rem;
+    gap: 0.3rem;               /* smaller gap so items compress toward each other */
+    height: 2.42rem;
     background: #161410;
     border-bottom: 1px solid #252219;
     flex-shrink: 0;
     width: 100%;
     box-sizing: border-box;
+    overflow: hidden;
+    min-width: 0;
   }
 
-  /* Team pill */
   .tb-team-pill {
     display: flex;
     align-items: center;
-    gap: 0.28rem;
-    border-radius: 1rem;
-    padding: 0.22rem 0.45rem 0.22rem 0.38rem;
+    gap: 0.31rem;              /* 0.28 × 1.10 */
+    border-radius: 1.1rem;
+    padding: 0.24rem 0.50rem 0.24rem 0.42rem; /* ×1.10 */
     cursor: pointer;
     flex-shrink: 0;
     -webkit-tap-highlight-color: transparent;
@@ -323,43 +312,43 @@
   }
   .tb-team-abbr {
     font-family: 'Bebas Neue', sans-serif;
-    font-size: 0.58rem;
+    font-size: 0.64rem;        /* 0.58 × 1.10 */
     letter-spacing: 0.07em;
-    border-radius: 0.22rem;
-    padding: 0.08rem 0.32rem;
+    border-radius: 0.24rem;
+    padding: 0.09rem 0.35rem;
     flex-shrink: 0;
     color: #fff;
   }
   .tb-team-name {
     font-family: 'Nunito', sans-serif;
-    font-size: 0.56rem;
+    font-size: 0.62rem;        /* 0.56 × 1.10 */
     font-weight: 900;
     white-space: nowrap;
   }
   .tb-team-pill.tb-active   .tb-team-name { color: var(--chalk2); }
   .tb-team-pill.tb-inactive .tb-team-name { color: var(--border2); }
-  .tb-team-caret { font-size: 0.5rem; color: var(--dim); flex-shrink: 0; }
+  .tb-team-caret { font-size: 0.55rem; color: var(--dim); flex-shrink: 0; }
   .tb-team-pill.tb-inactive .tb-team-caret { visibility: hidden; }
 
-  .tb-spacer { flex: 1; min-width: 0; }
+  .tb-spacer { flex: 1 1 0; min-width: 0; }  /* collapses to nothing before items do */
 
-  /* Range strip */
   .tb-range-strip {
     display: flex;
     align-items: center;
     background: var(--surface2);
     border: 1px solid var(--border);
-    border-radius: 1rem;
-    padding: 0.16rem;
-    gap: 0.08rem;
-    flex-shrink: 0;
+    border-radius: 1.1rem;
+    padding: 0.18rem;
+    gap: 0.09rem;
+    flex-shrink: 1;            /* can shrink when space is tight */
+    min-width: 0;
   }
   .tb-range-btn {
     font-family: 'Nunito', sans-serif;
-    font-size: 0.52rem;
+    font-size: 0.57rem;        /* 0.52 × 1.10 */
     font-weight: 900;
-    padding: 0.18rem 0.45rem;
-    border-radius: 0.8rem;
+    padding: 0.20rem 0.50rem;  /* ×1.10 */
+    border-radius: 0.88rem;
     color: var(--chalk3);
     cursor: pointer;
     white-space: nowrap;
@@ -369,22 +358,23 @@
   }
   .tb-range-btn.active { background: var(--border2); color: var(--accent); }
 
-  /* Screenshot button — active */
   .tb-shot-btn {
     background: none;
     border: 1px solid var(--border2);
-    border-radius: 0.28rem;
-    padding: 0.22rem 0.52rem;
+    border-radius: 0.31rem;
+    padding: 0.24rem 0.4rem;   /* slightly tighter horizontal pad so it compresses inward */
     font-family: 'Nunito', sans-serif;
-    font-size: 0.52rem;
+    font-size: 0.57rem;
     font-weight: 900;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     color: var(--chalk2);
     cursor: pointer;
-    flex-shrink: 0;
+    flex-shrink: 1;            /* shrinks after spacers collapse */
+    min-width: 0;
+    white-space: nowrap;
     display: flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.18rem;
     -webkit-tap-highlight-color: transparent;
     text-transform: uppercase;
     position: relative;
