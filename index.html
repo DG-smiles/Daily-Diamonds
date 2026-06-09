@@ -70,7 +70,7 @@
   header {
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    padding: 0.55rem 0.5rem;
+    padding: 0.28rem 0.5rem;
     position: sticky;
     top: 0;
     z-index: 10000;
@@ -81,7 +81,7 @@
   }
   @media (display-mode: standalone) {
     header {
-      padding-top: calc(0.55rem + env(safe-area-inset-top, 0px));
+      padding-top: calc(0.28rem + env(safe-area-inset-top, 0px));
     }
   }
   .header-top {
@@ -134,88 +134,269 @@
     border-radius: 1px;
   }
 
+  /* ── UNIFIED CARD NAV BAR ── */
   .page-bar {
     background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 0.4rem 0;
+    border-bottom: 2px solid var(--border);
     display: flex;
-    align-items: center;
+    align-items: stretch;
     z-index: 10000;
     flex-shrink: 0;
     width: 100%;
+    /* height is driven by content — eyebrow + toggle + optional subtabs */
   }
-  .page-neighbor {
-    font-family: 'Nunito', sans-serif;
-    font-size: 0.85rem;
-    font-weight: 800;
-    color: var(--accent2);
-    opacity: 0.70;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    width: 5.5rem;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-  }
-  .page-neighbor-left  { justify-content: flex-start; padding-left: 0.5rem; }
-  .page-neighbor-right { justify-content: flex-end; padding-right: 0.5rem; }
-  .page-arrow-left {
-    font-size: 1.4rem;
-    line-height: 1;
-    color: var(--accent2);
-    opacity: 0.70;
-    flex: 1;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding-left: 0.3rem;
-    min-height: 2.75rem;
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
+
+  /* Side swipe zones */
+  .page-arrow-left,
   .page-arrow-right {
-    font-size: 1.4rem;
-    line-height: 1;
-    color: var(--accent2);
-    opacity: 0.70;
-    flex: 1;
+    width: 2.0rem;
     flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding-right: 0.3rem;
-    min-height: 2.75rem;
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
-  .page-title-wrap {
-    flex-shrink: 0;
-    width: 7.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem;
-    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
+  .page-arr-glyph { display: none; } /* replaced by eyebrow chevrons */
+  .page-arr-glyph.hidden { display: none; }
+
+  /* Center column: eyebrow → toggle → subtabs, all tightly stacked */
+  .page-nav-center {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    /* Tight top, minimal bottom — same on all cards */
+    padding: 0.1rem 0 0.05rem;
+    gap: 0;
+  }
+  /* No-subtabs: add a ghost spacer at the bottom matching the subtabs row height */
+  .page-nav-center.no-subtabs {
+    padding-bottom: calc(0.22rem + 0.58rem + 0.26rem); /* subtabs top + font + bottom */
+  }
+
+  .page-eyebrow {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.56rem;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--highlight);
+    display: flex;
+    align-items: center;
+    gap: 0.22rem;
+    padding: 0.1rem 0 0.16rem;
+    line-height: 1;
+  }
+  /* Lines live on the inner text span, not the outer eyebrow */
+  .page-eyebrow::before,
+  .page-eyebrow::after { display: none; }
+  .page-eyebrow-text {
+    display: flex;
+    align-items: center;
+    gap: 0.38rem;
+  }
+  .page-eyebrow-text::before,
+  .page-eyebrow-text::after {
+    content: '';
+    width: 0.9rem;
+    height: 1px;
+    background: var(--border2);
+    flex-shrink: 0;
+  }
+
+  /* Toggle pill — more generous vertical padding */
+  .page-toggle {
+    display: flex;
+    background: var(--surface2);
+    border-radius: 1.4rem;
+    padding: 0.2rem;
+    gap: 0.1rem;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .page-tog {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.6rem;
+    font-weight: 900;
+    border-radius: 1.2rem;
+    padding: 0.32rem 0.85rem;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--chalk3);
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .page-tog.active {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  /* Sub-tabs row */
+  .page-subtabs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 0.22rem 0 0.26rem;
+    line-height: 1;
+  }
+  .page-sub {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.58rem;
+    font-weight: 900;
+    color: var(--chalk3);  /* #908878 — same brightness as inactive toggle */
+    padding: 0 0.55rem;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .page-sub.active { color: var(--accent); }
+  .page-sub.active::after {
+    content: '';
+    position: absolute;
+    bottom: -0.22rem;
+    left: 0.55rem;
+    right: 0.55rem;
+    height: 1.5px;
+    background: var(--accent);
+    border-radius: 1px;
+  }
+  .page-sub-pipe {
+    color: var(--border2);  /* #4a4435 — visible but clearly a separator */
+    font-size: 0.5rem;
+    line-height: 1;
+    flex-shrink: 0;
+    user-select: none;
+  }
+
+  /* Bird SVG — kept for Cardinals, now inside eyebrow span */
   .page-title-bird {
-    width: 0.82rem;
-    height: 0.82rem;
+    width: 0.68rem;
+    height: 0.68rem;
     flex-shrink: 0;
     display: none;
+    vertical-align: middle;
   }
-  .page-title-bird.visible { display: block; }
-  .page-title {
+  .page-title-bird.visible { display: inline-block; }
+
+  /* ── CONTENT TOOLBAR ── */
+  .content-toolbar {
+    display: flex;
+    align-items: center;
+    padding: 0 0.6rem;
+    gap: 0.4rem;
+    height: 2.2rem;
+    background: #161410;
+    border-bottom: 1px solid #252219;
+    flex-shrink: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Team pill */
+  .tb-team-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.28rem;
+    border-radius: 1rem;
+    padding: 0.22rem 0.45rem 0.22rem 0.38rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .tb-team-pill.tb-active {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+  }
+  .tb-team-pill.tb-inactive {
+    background: transparent;
+    border: 1px solid #252219;
+    cursor: default;
+    pointer-events: none;
+  }
+  .tb-team-abbr {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.58rem;
+    letter-spacing: 0.07em;
+    border-radius: 0.22rem;
+    padding: 0.08rem 0.32rem;
+    flex-shrink: 0;
+    color: #fff;
+  }
+  .tb-team-name {
     font-family: 'Nunito', sans-serif;
-    font-size: 0.82rem;
+    font-size: 0.56rem;
     font-weight: 900;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--accent);
     white-space: nowrap;
+  }
+  .tb-team-pill.tb-active   .tb-team-name { color: var(--chalk2); }
+  .tb-team-pill.tb-inactive .tb-team-name { color: var(--border2); }
+  .tb-team-caret { font-size: 0.5rem; color: var(--dim); flex-shrink: 0; }
+  .tb-team-pill.tb-inactive .tb-team-caret { visibility: hidden; }
+
+  .tb-spacer { flex: 1; min-width: 0; }
+
+  /* Range strip */
+  .tb-range-strip {
+    display: flex;
+    align-items: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 0.16rem;
+    gap: 0.08rem;
+    flex-shrink: 0;
+  }
+  .tb-range-btn {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.52rem;
+    font-weight: 900;
+    padding: 0.18rem 0.45rem;
+    border-radius: 0.8rem;
+    color: var(--chalk3);
+    cursor: pointer;
+    white-space: nowrap;
+    letter-spacing: 0.03em;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .tb-range-btn.active { background: var(--border2); color: var(--accent); }
+
+  /* Screenshot button — active */
+  .tb-shot-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: 0.28rem;
+    padding: 0.22rem 0.52rem;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.52rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: var(--chalk2);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    -webkit-tap-highlight-color: transparent;
+    text-transform: uppercase;
+    position: relative;
     overflow: hidden;
-    text-overflow: ellipsis;
+  }
+  .tb-shot-btn:active { color: var(--accent); border-color: var(--accent); }
+  /* Inactive — still readable, just clearly off */
+  .tb-shot-btn.tb-shot-inactive {
+    border-color: var(--border);
+    color: var(--dim);
+    cursor: default;
+    pointer-events: none;
   }
 
   /* ── SWIPE CONTAINER ── */
@@ -1210,6 +1391,74 @@
     text-align: right;
     line-height: 1.3;
   }
+  /* Compact cards in screenshot */
+  #screenshot-target .rank-card {
+    margin-bottom: 0.1rem;
+    padding: 0.2rem 0.5rem;
+  }
+  #screenshot-target .card-top {
+    margin-bottom: 0;
+  }
+  /* card-meta hidden — replaced by sc-inline-meta */
+  #screenshot-target .card-meta {
+    display: none;
+  }
+  #screenshot-target .stat-line {
+    padding: 0.16rem 0.35rem 0.14rem;
+    margin-top: 0.12rem;
+  }
+  #screenshot-target .stat-val {
+    font-size: 0.9rem;
+  }
+  #screenshot-target .stat-lbl {
+    font-size: 0.42rem;
+    margin-top: 1px;
+  }
+  #screenshot-target .rank-num {
+    font-size: 1rem;
+    min-width: 1rem;
+  }
+  #screenshot-target .player-name {
+    font-size: 0.75rem;
+    letter-spacing: 0.001em;
+    flex: 0 0 auto;
+    max-width: 50%;
+    overflow: hidden;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  #screenshot-target .team-badge {
+    font-size: 0.6rem;
+    padding: 0.1rem 0.3rem;
+    flex-shrink: 0;
+  }
+  /* Inline meta: pos · slot · opponent — sits between player name and team badge */
+  #screenshot-target .sc-inline-meta {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.18rem;
+    min-width: 0;
+    overflow: hidden;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.55rem;
+    font-weight: 700;
+    color: #9a9080;
+    white-space: nowrap;
+    letter-spacing: 0.001em;
+    margin-left: 0.3rem;
+  }
+  #screenshot-target .sc-meta-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #screenshot-target .badge-row { display: none; }
+  #screenshot-target .badge {
+    font-size: 0.52rem;
+    padding: 0.07rem 0.28rem;
+    vertical-align: middle;
+  }
   /* Compact cards */
   #screenshot-target .rank-card {
     margin-bottom: 0.1rem;
@@ -1723,6 +1972,21 @@
   }
   .logo-ctx-item:last-child { border-bottom: none; }
   .logo-ctx-item:active { background: var(--surface3); }
+  /* Group header — non-tappable label */
+  .logo-ctx-group-header {
+    padding: 0.45rem 0.85rem 0.2rem;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.6rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    border-bottom: none;
+  }
+  /* Indented items within a group */
+  .logo-ctx-item.indented {
+    padding-left: 1.6rem;
+  }
   .logo-ctx-icon {
     font-size: 0.9rem;
     width: 1.1rem;
@@ -1921,11 +2185,21 @@
   <div class="header-top">
     <div class="logo" id="logo-menu-btn" role="button" aria-label="Open menu" style="cursor:pointer;"><div class="logo-burger"><span></span><span></span><span></span></div>DAILY<svg class="logo-diamond" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="12,2 22,12 12,22 2,12" stroke="#e8c96a" stroke-width="1.8" fill="none" opacity="0.9"/><rect x="10.5" y="11" width="3" height="2" rx="0.4" fill="#e8c96a" opacity="0.75"/><rect x="10.4" y="0.4" width="3.2" height="3.2" rx="0.4" fill="#e8c96a" opacity="0.85" transform="rotate(45 12 2)"/><rect x="19.4" y="10.4" width="3.2" height="3.2" rx="0.4" fill="#e8c96a" opacity="0.7" transform="rotate(45 21 12)"/><rect x="10.4" y="19.8" width="3.2" height="3.2" rx="0.4" fill="#e8c96a" opacity="0.7" transform="rotate(45 12 22)"/><rect x="1.4" y="10.4" width="3.2" height="3.2" rx="0.4" fill="#e8c96a" opacity="0.7" transform="rotate(45 3 12)"/></svg>DIAMONDS</div>
     <div class="date-nav-cluster">
-      <button id="date-prev-btn" class="date-nav-btn" aria-label="Previous day">◀</button>
+      <button id="date-prev-btn" class="date-nav-btn" aria-label="Previous day">
+        <svg width="18" height="22" viewBox="0 0 18 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polyline points="10,2 4,11 10,20" stroke="rgba(232,201,106,1)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="17,2 11,11 17,20" stroke="rgba(232,201,106,1)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <button id="date-btn-trigger" class="date-trigger" aria-label="Open date picker">
         <span id="date-trigger-label">Today</span>
       </button>
-      <button id="date-next-btn" class="date-nav-btn" aria-label="Next day">▶</button>
+      <button id="date-next-btn" class="date-nav-btn" aria-label="Next day">
+        <svg width="18" height="22" viewBox="0 0 18 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polyline points="1,2 7,11 1,20" stroke="rgba(232,201,106,1)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="8,2 14,11 8,20" stroke="rgba(232,201,106,1)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
     </div>
   </div>
 </header>
@@ -1933,9 +2207,12 @@
 <!-- Logo context menu -->
 <div id="logo-ctx-overlay" class="logo-ctx-overlay hidden" aria-label="Menu">
   <div class="logo-ctx-menu" id="logo-ctx-menu">
-    <div class="logo-ctx-item" id="ctx-scores"><span class="logo-ctx-icon">⚾</span>Go to Today's Scores</div>
-    <div class="logo-ctx-item" id="ctx-standings"><span class="logo-ctx-icon">🏆</span>Go to Today's Standings</div>
     <div class="logo-ctx-item" id="ctx-team"><span class="logo-ctx-icon">★</span>Change Saved Favorite<span class="logo-ctx-badge" id="ctx-team-badge"></span></div>
+    <div class="logo-ctx-group-header">Go To</div>
+    <div class="logo-ctx-item indented" id="ctx-scores"><span class="logo-ctx-icon">⚾</span>Today's Scores</div>
+    <div class="logo-ctx-item indented" id="ctx-myteam"><span class="logo-ctx-icon">🏆</span>My Team</div>
+    <div class="logo-ctx-item indented" id="ctx-trends"><span class="logo-ctx-icon">🔥</span>Player Trends</div>
+    <div class="logo-ctx-item indented" id="ctx-rankings"><span class="logo-ctx-icon">📊</span>Player Ranks</div>
   </div>
 </div>
 
@@ -1962,38 +2239,24 @@
   </div>
 </div>
 
+<!-- Unified card nav bar — rebuilt by updateIndicator() -->
 <div class="page-bar" id="page-bar">
-  <div class="page-neighbor page-neighbor-left" id="page-prev-title"></div>
-  <div class="page-arrow-left" role="button" aria-label="Previous card" tabindex="0">«</div>
-  <div class="page-title-wrap">
-    <svg id="page-title-bird" class="page-title-bird" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="20" cy="22" r="13" fill="#C41E3A"/>
-      <path d="M20 9 C18 5, 14 3, 13 1 C16 3, 19 4, 20 9Z" fill="#C41E3A"/>
-      <path d="M20 9 C20 4, 22 2, 24 0 C23 3, 21 5, 20 9Z" fill="#A01830"/>
-      <path d="M20 9 C21 5, 25 3, 27 2 C25 4, 22 6, 20 9Z" fill="#C41E3A"/>
-      <ellipse cx="20" cy="25" rx="8" ry="5" fill="#1a0a0a"/>
-      <path d="M12 22 Q20 18 28 22 Q24 26 20 26 Q16 26 12 22Z" fill="#1a0a0a"/>
-      <circle cx="15.5" cy="21" r="2.2" fill="#1a0a0a"/>
-      <circle cx="24.5" cy="21" r="2.2" fill="#1a0a0a"/>
-      <circle cx="15.5" cy="21" r="1.1" fill="#fff" opacity="0.9"/>
-      <circle cx="24.5" cy="21" r="1.1" fill="#fff" opacity="0.9"/>
-      <circle cx="16" cy="20.5" r="0.4" fill="#1a0a0a"/>
-      <circle cx="25" cy="20.5" r="0.4" fill="#1a0a0a"/>
-      <path d="M17 26 L20 24 L23 26 L20 30Z" fill="#e8a020"/>
-      <line x1="17" y1="26" x2="23" y2="26" stroke="#c07010" stroke-width="0.6"/>
-    </svg>
-    <div class="page-title" id="page-title-text">⚾ Scores</div>
+  <div class="page-arrow-left" id="page-arrow-left" role="button" aria-label="Previous card" tabindex="0"></div>
+  <div class="page-nav-center" id="page-nav-center">
+    <!-- rebuilt by updateIndicator() -->
   </div>
-  <div class="page-arrow-right" role="button" aria-label="Next card" tabindex="0">»</div>
-  <div class="page-neighbor page-neighbor-right" id="page-next-title"></div>
+  <div class="page-arrow-right" id="page-arrow-right" role="button" aria-label="Next card" tabindex="0"></div>
 </div>
+<!-- Content toolbar — rebuilt by updateToolbar() -->
+<div class="content-toolbar" id="content-toolbar"></div>
 
 <div class="swipe-container" id="swipe-container" role="region" aria-label="Card viewer">
   <div class="swipe-page" id="mlb"><div class="status-wrap">Loading…</div></div>
   <div class="swipe-page" id="daysbest"><div class="status-wrap">Loading…</div></div>
   <div class="swipe-page" id="trends"><div class="status-wrap">Loading…</div></div>
   <div class="swipe-page" id="rankings"><div class="status-wrap">Loading…</div></div>
-  <div class="swipe-page" id="cardinals"><div class="status-wrap">Loading…</div></div>
+  <!-- #cardinals is a hidden render target for team content — not a swipe page -->
+  <div id="cardinals" style="display:none"></div>
 </div>
 
 <!-- Favorite Team Onboarding Overlay -->
@@ -2318,8 +2581,8 @@ function renderTeamGrid(mode){
       const dispatch = {
         team:       [() => { selectedTeam = abbr; prospectsTeamFilter = abbr; _prospectsLoaded = false; },
                               () => { renderTeam(cachedAllBatters, cachedAllPitchers); routeRenderProspects(); updateIndicator(currentPage); }],
-        hottest:      [() => { setTrendsTeam(abbr); },                   renderHottestPage],
-        pitcherrange: [() => { setTrendsTeam(abbr); },                   () => { activeTrendsTab='arms'; renderTrendsPage(); }],
+        hottest:      [() => { setTrendsTeam(abbr); },                   () => { updateToolbar(currentPage); activeTrendsSubtab==='arms' ? renderTrendsPage() : renderHottestPage(); }],
+        pitcherrange: [() => { setTrendsTeam(abbr); },                   () => { activeTrendsTab='arms'; activeTrendsSubtab='arms'; updateToolbar(currentPage); renderTrendsPage(); }],
         hitranks:     [() => { setRanksTeam(abbr); },                            () => { activeRankingsTab='hitters'; renderRankingsPage(); updateIndicator(currentPage); }],
         pitcherranks: [() => { setRanksTeam(abbr); },                            () => { activeRankingsTab='pitchers'; renderRankingsPage(); updateIndicator(currentPage); }],
         prospects:  [() => { prospectsTeamFilter = abbr; selectedTeam = abbr; _prospectsLoaded = false;
@@ -2349,14 +2612,18 @@ function renderTeamGrid(mode){
     const allActive = trendsTeamFilter === 'ALL';
     allPill.className = 'team-sel-all-pill' + (allActive ? ' active' : '');
     allPill.addEventListener('click', () => {
-      setTrendsTeam('ALL'); closeTeamSelector(); renderTrendsPage();
+      setTrendsTeam('ALL'); closeTeamSelector();
+      updateToolbar(currentPage);
+      activeTrendsSubtab === 'arms' ? renderTrendsPage() : renderHottestPage();
     });
   } else if(mode === 'pitcherrange'){
     const allActive = trendsTeamFilter === 'ALL';
     allPill.className = 'team-sel-all-pill' + (allActive ? ' active' : '');
     allPill.addEventListener('click', () => {
       setTrendsTeam('ALL'); closeTeamSelector();
-      activeTrendsTab = 'arms'; renderTrendsPage();
+      activeTrendsTab = 'arms';
+      updateToolbar(currentPage);
+      renderTrendsPage();
     });
   } else if(mode === 'farmtrends'){
     const allActive = trendsTeamFilter === 'ALL';
@@ -2385,15 +2652,9 @@ teamSelOverlay.addEventListener('click', e => {
 
 // Index map (10 cards):
 //  0 mlb  1 daysbest  2 trends  3 rankings  4 cardinals
-const CARD_LABELS       = ['⚾ MLB',"🏆 Day's Best",'🔥 Trends','📊 Rankings','🐦 Team'];
-const CARD_LABELS_SHORT = ['MLB',"Day's Best",'Trends','Rankings','Team'];
+const CARD_LABELS       = ['⚾ MLB',"🏆 Day's Best",'🔥 Trends','📊 Rankings'];
+const CARD_LABELS_SHORT = ['MLB',"Day's Best",'Trends','Rankings'];
 
-// Returns the current team card label (nickname) for the nav bar center
-// Returns the Team card nav label — full nickname for center, same for neighbor (no short form needed)
-function teamCardLabel(){ return selectedTeam ? (TEAM_NICKNAMES[selectedTeam] || selectedTeam) : 'Team'; }
-// Identical to teamCardLabel — both return the nickname. Kept as a separate reference
-// because updateIndicator calls them by distinct names for center vs neighbor slots.
-const teamCardLabelShort = teamCardLabel;
 // HitRanks nav label — abbreviation + HitRanks
 function hitRanksCardLabel(){ return ranksTeam ? `${ranksTeam} HitRanks` : 'HitRanks'; }
 function hitRanksCardLabelShort(){ return 'HitRanks'; }
@@ -2412,6 +2673,12 @@ let activeDaysBestTab     = 'hitters';  // 'hitters' | 'sp' | 'rp' | 'shelled'
 let activeMLBTab          = 'scores';   // 'scores' | 'standings'
 let activeHitterTrendsTab = 'hot';      // legacy alias — trends card hot tab
 let activeTeamTab         = 'mlb';      // 'mlb' | 'minors'
+
+// ── New unified nav state ───────────────────────────────────────────────────
+let activeDaysBestGroup   = 'all';   // 'stl' | 'all'
+let activeDaysBestTeamTab = 'mlb';   // 'mlb' | 'minors' (STL group)
+let activeTrendsGroup     = 'mlb';   // 'mlb' | 'milb'
+let activeTrendsSubtab    = 'bats';  // 'bats' | 'arms' (shared across groups)
 
 // Center label shows active tab name; neighbor slots show "Trends"
 // (static — no dynamic tab label needed for Trends card)
@@ -2458,24 +2725,376 @@ function shiftPage(dir){
   updateIndicator(next, dir);
 }
 
+// ── Nav bar config per card ──────────────────────────────────────────────────
+function navConfigForCard(idx){
+  if(idx === 0) return {
+    eyebrow: 'MLB',
+    toggles: [
+      { key:'scores',    label:'Scores',    active: activeMLBTab === 'scores'    },
+      { key:'standings', label:'Standings', active: activeMLBTab === 'standings' },
+    ],
+    subtabs: null,
+  };
+  if(idx === 1){
+    const stlActive = activeDaysBestGroup === 'stl';
+    const subtabs = stlActive
+      ? [{ key:'mlb', label:'MLB' }, { key:'minors', label:'Minors' }]
+      : [{ key:'hitters', label:'Hitters' }, { key:'sp', label:'SP' },
+         { key:'rp', label:'RP' }, { key:'worst', label:'Worst P' }];
+    const activeSubtab = stlActive ? activeDaysBestTeamTab : activeDaysBestTab;
+    return {
+      eyebrow: "DAY'S BEST",
+      toggles: [
+        { key:'stl', label:'My Team',   active: stlActive  },
+        { key:'all', label:'All Teams', active: !stlActive },
+      ],
+      subtabs: subtabs.map(t => ({ ...t, active: t.key === activeSubtab })),
+    };
+  }
+  if(idx === 2){
+    const mlbActive = activeTrendsGroup === 'mlb';
+    return {
+      eyebrow: 'TRENDS',
+      toggles: [
+        { key:'mlb',  label:'MLB',    active: mlbActive  },
+        { key:'milb', label:'Minors', active: !mlbActive },
+      ],
+      subtabs: [
+        { key:'bats', label:'Hitters', active: activeTrendsSubtab === 'bats' },
+        { key:'arms', label:'Pitchers', active: activeTrendsSubtab === 'arms' },
+      ],
+    };
+  }
+  if(idx === 3){
+    return {
+      eyebrow: 'RANKINGS',
+      toggles: [
+        { key:'hitters',  label:'Hitters',  active: activeRankingsTab === 'hitters'  },
+        { key:'pitchers', label:'Pitchers', active: activeRankingsTab === 'pitchers' },
+      ],
+      subtabs: null,
+    };
+  }
+  return { eyebrow:'', toggles:[], subtabs:null };
+}
+
+function buildNavCenterHTML(cfg){
+  const hasSubtabs = cfg.subtabs && cfg.subtabs.length > 0;
+
+  // Tiny double-chevron SVGs flanking the eyebrow — always shown on all cards
+  // They sit outside the white lines, indicating swipe-left / swipe-right
+  const chevL = `<svg width="12" height="10" viewBox="0 0 12 10" fill="none" style="flex-shrink:0;">
+    <polyline points="5,1 2,5 5,9" stroke="var(--highlight)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="11,1 8,5 11,9" stroke="var(--highlight)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+  const chevR = `<svg width="12" height="10" viewBox="0 0 12 10" fill="none" style="flex-shrink:0;">
+    <polyline points="1,1 4,5 1,9" stroke="var(--highlight)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="7,1 10,5 7,9" stroke="var(--highlight)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+
+  // Eyebrow: chevL  ── TEXT ──  chevR
+  // ::before/::after lines are on .page-eyebrow-text, chevrons are outside it
+  let html = `<div class="page-eyebrow">${chevL}<span class="page-eyebrow-text">${cfg.eyebrow}</span>${chevR}</div>`;
+
+  html += `<div class="page-toggle">`;
+  cfg.toggles.forEach(t => {
+    html += `<div class="page-tog${t.active?' active':''}" data-tog="${t.key}">${t.label}</div>`;
+  });
+  html += `</div>`;
+  if(hasSubtabs){
+    html += `<div class="page-subtabs">`;
+    cfg.subtabs.forEach((t, i) => {
+      if(i > 0) html += `<span class="page-sub-pipe">|</span>`;
+      html += `<span class="page-sub${t.active?' active':''}" data-sub="${t.key}">${t.label}</span>`;
+    });
+    html += `</div>`;
+  }
+  return html;
+}
+
+function wireNavBar(idx){
+  const center = document.getElementById('page-nav-center');
+  if(!center) return;
+  center.querySelectorAll('.page-tog').forEach(el => {
+    el.addEventListener('click', () => handleNavToggle(idx, el.dataset.tog));
+  });
+  center.querySelectorAll('.page-sub').forEach(el => {
+    el.addEventListener('click', () => handleNavSubtab(idx, el.dataset.sub));
+  });
+}
+
+function handleNavToggle(idx, key){
+  if(idx === 0){
+    activeMLBTab = key;
+    updateIndicator(idx);  // re-render pill so active state reflects immediately
+    renderMLBPage();
+  } else if(idx === 1){
+    activeDaysBestGroup = key;
+    updateIndicator(idx); updateToolbar(idx);
+    renderDaysBestPage();
+  } else if(idx === 2){
+    activeTrendsGroup = key;
+    activeTrendsTab = key === 'milb'
+      ? (activeTrendsSubtab === 'arms' ? 'milbarms' : 'milbbats')
+      : activeTrendsSubtab;
+    updateIndicator(idx); updateToolbar(idx);
+    renderTrendsPage();
+  } else if(idx === 3){
+    activeRankingsTab = key;
+    updateIndicator(idx);
+    renderRankingsPage();
+  }
+}
+
+function handleNavSubtab(idx, key){
+  if(idx === 1){
+    if(activeDaysBestGroup === 'stl') activeDaysBestTeamTab = key;
+    else activeDaysBestTab = key;
+    updateIndicator(idx);
+    renderDaysBestPage();
+  } else if(idx === 2){
+    activeTrendsSubtab = key;
+    activeTrendsTab = activeTrendsGroup === 'milb' ? 'milb' + key : key;
+    updateIndicator(idx);
+    renderTrendsPage();
+  }
+}
+
+// ── Toolbar ──────────────────────────────────────────────────────────────────
+function updateToolbar(idx){
+  const el = document.getElementById('content-toolbar');
+  if(!el) return;
+
+  const needsTeam = (idx === 1 && activeDaysBestGroup === 'stl')
+                 || idx === 2 || idx === 3;
+  const teamAbbr  = idx === 2 ? trendsTeamFilter
+                  : idx === 3 ? ranksTeam
+                  : selectedTeam;
+  const showRange = idx === 2;
+  // Screenshot available everywhere except MLB Scores
+  const shotActive = idx !== 0;
+
+  // On MiLB tabs, the farm controls row handles team selection — toolbar pill is display-only
+  const isMiLBTab = idx === 2 && (activeTrendsTab === 'milbbats' || activeTrendsTab === 'milbarms');
+
+  // Team pill
+  let teamHTML;
+  if(needsTeam && teamAbbr && teamAbbr !== 'ALL'){
+    const c    = TEAM_COLORS[teamAbbr] || ['#3d3828','#d6cfc0'];
+    const nick = TEAM_NICKNAMES[teamAbbr] || teamAbbr;
+    const mode = idx === 2 ? (activeTrendsSubtab === 'arms' ? 'pitcherrange' : 'hottest')
+               : idx === 3 ? (activeRankingsTab === 'pitchers' ? 'pitcherranks' : 'hitranks')
+               : 'team';
+    if(isMiLBTab){
+      // Display current team but non-interactive — farm controls row handles this
+      teamHTML = `<div class="tb-team-pill tb-inactive" style="border:1px solid var(--border);opacity:0.6;">
+        <span class="tb-team-abbr" style="background:${c[0]};color:${c[1]};">${teamAbbr}</span>
+        <span class="tb-team-name" style="color:var(--chalk3);">${nick}</span>
+      </div>`;
+    } else {
+      teamHTML = `<div class="tb-team-pill tb-active" onclick="openTeamSelectorForMode('${mode}')">
+        <span class="tb-team-abbr" style="background:${c[0]};color:${c[1]};">${teamAbbr}</span>
+        <span class="tb-team-name">${nick}</span>
+        <span class="tb-team-caret">▾</span>
+      </div>`;
+    }
+  } else if(needsTeam){
+    const mode = idx === 2 ? (activeTrendsSubtab === 'arms' ? 'pitcherrange' : 'hottest')
+               : idx === 3 ? (activeRankingsTab === 'pitchers' ? 'pitcherranks' : 'hitranks')
+               : 'team';
+    if(isMiLBTab){
+      teamHTML = `<div class="tb-team-pill tb-inactive" style="opacity:0.6;">
+        <span class="tb-team-name">ALL TEAMS</span>
+      </div>`;
+    } else {
+      teamHTML = `<div class="tb-team-pill tb-active" style="border:1px solid var(--border);" onclick="openTeamSelectorForMode('${mode}')">
+        <span class="tb-team-name" style="color:var(--chalk3);">ALL TEAMS</span>
+        <span class="tb-team-caret">▾</span>
+      </div>`;
+    }
+  } else {
+    teamHTML = `<div class="tb-team-pill tb-inactive">
+      <span class="tb-team-name">ALL TEAMS</span>
+      <span class="tb-team-caret">▾</span>
+    </div>`;
+  }
+
+  // Range strip
+  let rangeHTML = '';
+  if(showRange){
+    const activeRange = idx === 3 ? (hitRanksSortKey || 'season') : activeTrendsRange;
+    rangeHTML = `<div class="tb-range-strip">`;
+    RANGE_CONFIGS.forEach(r => {
+      const lbl = r.key === 'season' ? 'SZN' : r.key;
+      rangeHTML += `<span class="tb-range-btn${activeRange===r.key?' active':''}" data-range="${r.key}">${lbl}</span>`;
+    });
+    rangeHTML += `</div>`;
+  }
+
+  // Shot button — reuses existing flash animation classes
+  const shotHTML = `<button class="tb-shot-btn${shotActive?'':' tb-shot-inactive'}" id="tb-shot-btn">
+    <span class="btn-label">📷 Top 10 ◆</span>
+  </button>`;
+
+  el.innerHTML = teamHTML
+    + `<div class="tb-spacer"></div>`
+    + rangeHTML
+    + (rangeHTML ? `<div class="tb-spacer"></div>` : '')
+    + shotHTML;
+
+  // Wire range buttons
+  el.querySelectorAll('.tb-range-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = btn.dataset.range;
+      if(idx === 2){ setTrendsRange(r); renderTrendsPage(); }
+      else if(idx === 3){ hitRanksSortKey = r; renderRankingsPage(); }
+      updateToolbar(idx);
+    });
+  });
+
+  // Wire shot button
+  const shotBtn = el.querySelector('#tb-shot-btn');
+  if(shotBtn && shotActive){
+    shotBtn.addEventListener('click', () => {
+      if(idx === 3){
+        activeRankingsTab === 'pitchers' ? doPitcherRanksScreenshot() : doHitRanksScreenshot();
+        return;
+      }
+      // Find the right container and collect rank-cards
+      const containerMap = {
+        1: activeDaysBestGroup === 'stl' ? teamContainerId() : 'daysbest',
+        2: 'trends',
+      };
+      const containerId = containerMap[idx] || 'daysbest';
+      const container = document.getElementById(containerId);
+      if(!container) return;
+
+      // Exact title strings per requested format
+      const rangeLabel = trendsRangeLabel();
+      const nickname = selectedTeam ? (TEAM_NICKNAMES[selectedTeam] || selectedTeam) : 'Team';
+      const trendAbbr = trendsTeamFilter && trendsTeamFilter !== 'ALL' ? trendsTeamFilter : null;
+      // MLB Trends: "Top 10 [Abbr] Hitters · 14d" or "Top 10 MLB Hitters · 14d"
+      const mlbHitTitle  = trendAbbr ? `Top 10 ${trendAbbr} Hitters · ${rangeLabel}` : `Top 10 MLB Hitters · ${rangeLabel}`;
+      const mlbArmTitle  = trendAbbr ? `Top 10 ${trendAbbr} Pitchers · ${rangeLabel}` : `Top 10 MLB Pitchers · ${rangeLabel}`;
+      const farmTitle    = farmTrendsScreenshotTitle();
+      const farmArmTitle = farmPitcherScreenshotTitle();
+      const titleMap = {
+        1: activeDaysBestGroup === 'stl'
+             ? (activeDaysBestTeamTab === 'minors'
+               ? `Top 10 ${selectedTeam||''} Prospects`
+               : `Top 10 Daily ${nickname}`)
+             : ({
+                 'hitters': 'Top 10 Hitters',
+                 'sp':      'Top 10 Starters',
+                 'rp':      'Top 10 Relievers',
+                 'worst':   'Bottom 10 Pitchers',
+               }[activeDaysBestTab] || 'Top 10 Hitters'),
+        2: activeTrendsGroup === 'milb'
+             ? (activeTrendsSubtab === 'arms' ? farmArmTitle : farmTitle)
+             : (activeTrendsSubtab === 'arms' ? mlbArmTitle : mlbHitTitle),
+      };
+      const title = titleMap[idx] || 'Top 10';
+
+      const cards = container.querySelectorAll('.rank-card');
+      const iosTab = iosPreOpenTab();
+      let html = '';
+      cards.forEach((c, i) => {
+        if(i < 10){
+          const clone = c.cloneNode(true);
+          clone.style.animation = 'none';
+          clone.style.opacity = '1';
+          clone.style.transform = 'none';
+          // Strip camera icons
+          clone.querySelectorAll('.cam-icon').forEach(el => el.remove());
+          // Strip external badge spans entirely (BR/SVT/FG render as broken images in html2canvas)
+          clone.querySelectorAll('.ext-badges').forEach(el => el.remove());
+          clone.querySelectorAll('.ext-pipe').forEach(el => el.remove());
+          // Convert any remaining anchor links to plain spans
+          clone.querySelectorAll('a[href]').forEach(a => {
+            const span = document.createElement('span');
+            span.textContent = a.textContent;
+            span.className = a.className;
+            a.replaceWith(span);
+          });
+
+          // Abbreviate long first names
+          const nameEl = clone.querySelector('.player-name');
+          if(nameEl){
+            const fullName = nameEl.textContent.trim();
+            const charLimit = Math.floor((window.innerWidth * 0.5) / (0.75 * 20 * 0.6));
+            if(fullName.length > charLimit){
+              const parts = fullName.split(' ');
+              if(parts.length >= 2) nameEl.textContent = parts[0][0] + '. ' + parts.slice(1).join(' ');
+            }
+          }
+
+          // Build inline meta: pos · slot · opponent — injected between name and team badge
+          const meta = clone.querySelector('.card-meta');
+          if(meta && nameEl){
+            const parts = meta.innerText.split('●').map(s=>s.trim()).filter(Boolean);
+            const teamBadge = clone.querySelector('.team-badge');
+            const playerTeam = teamBadge ? teamBadge.textContent.trim() : '';
+            let metaShort = '';
+            const cardType = clone.dataset.cardType;
+            if(cardType === 'farmtrends'){
+              metaShort = parts.slice(0,2).filter(Boolean).join(' · ');
+            } else {
+              let pos='', slot='', gameStr='';
+              if(parts.length >= 3){ pos=parts[0]; slot=parts[1]; gameStr=parts[2]; }
+              else if(parts.length === 2){ pos=parts[0]; gameStr=parts[1]; }
+              else { pos=parts[0]||''; }
+              let opponent = '';
+              if(gameStr){
+                const tokens = gameStr.trim().split(' ');
+                if(tokens.length >= 3){
+                  const awayTeam=tokens[0], homeTeam=tokens[tokens.length-1];
+                  opponent = playerTeam===homeTeam ? 'vs '+awayTeam : '@ '+homeTeam;
+                }
+              }
+              metaShort = [pos, slot, opponent].filter(Boolean).join(' · ');
+            }
+            nameEl.setAttribute('data-meta', metaShort);
+          }
+
+          // Inject sc-inline-meta span (pos · slot · opponent) between name and card-top-right
+          const cardTop = clone.querySelector('.card-top');
+          const cardTopRight = clone.querySelector('.card-top-right');
+          if(nameEl && cardTop){
+            const metaText = nameEl.getAttribute('data-meta') || '';
+            const inlineMeta = document.createElement('span');
+            inlineMeta.className = 'sc-inline-meta';
+            inlineMeta.innerHTML = metaText ? `<span class="sc-meta-text">${metaText}</span>` : '';
+            const insertBefore = cardTopRight || null;
+            if(insertBefore) cardTop.insertBefore(inlineMeta, insertBefore);
+            else cardTop.appendChild(inlineMeta);
+            nameEl.removeAttribute('data-meta');
+          }
+
+          // Ensure card-top-right stays right-aligned
+          if(cardTopRight) cardTopRight.style.cssText = 'display:flex;align-items:center;gap:0.3rem;margin-left:auto;flex-shrink:0;';
+
+          html += clone.outerHTML;
+        }
+      });
+      if(!html){ triggerBtnFlash(shotBtn); return; }
+      takeScreenshot(title, html, iosTab, shotBtn);
+    });
+  }
+}
+
 function updateIndicator(idx, dir=0){
-  const n = pages.length;
-  const prevIdx = ((idx - 1) + n) % n;
-  const nextIdx = (idx + 1) % n;
-  // Index map: 0=mlb  1=daysbest  2=trends  3=rankings  4=cardinals
-  const isTeamCard = idx === 4;
-  const isCardinals = isTeamCard && selectedTeam === 'STL';
+  // Chevron hide/show now handled by buildNavCenterHTML via cfg._idx
 
-  document.getElementById('page-title-bird').classList.toggle('visible', isCardinals);
+  // Rebuild nav center
+  const center = document.getElementById('page-nav-center');
+  if(!center) return;
+  const cfg = navConfigForCard(idx);
+  center.innerHTML = buildNavCenterHTML(cfg);
+  center.className = 'page-nav-center' + ((!cfg.subtabs || !cfg.subtabs.length) ? ' no-subtabs' : '');
+  wireNavBar(idx);
 
-  const centerLabel = idx === 4 ? teamCardLabel()
-                    : CARD_LABELS[idx];
-  document.getElementById('page-title-text').textContent = centerLabel;
-
-  const labelFor = i => i === 4 ? teamCardLabelShort()
-                      : CARD_LABELS_SHORT[i];
-  document.getElementById('page-prev-title').textContent = labelFor(prevIdx);
-  document.getElementById('page-next-title').textContent = labelFor(nextIdx);
+  // Rebuild toolbar
+  updateToolbar(idx);
 }
 
 // ── Page navigation ────────────────────────────────────────────────────────
@@ -2553,8 +3172,46 @@ function goToPage(idx, dir=0){
 }
 
 // Arrow tap/keyboard nav
-document.querySelector('.page-arrow-left').addEventListener('click', () => goToPage(currentPage-1, -1));
-document.querySelector('.page-arrow-right').addEventListener('click', () => goToPage(currentPage+1, 1));
+document.getElementById('page-arrow-left').addEventListener('click', () => goToPage(currentPage-1, -1));
+document.getElementById('page-arrow-right').addEventListener('click', () => goToPage(currentPage+1, 1));
+
+// ── resetCardToEdge ────────────────────────────────────────────────────────
+// Called before navigating to a card via swipe.
+// dir 1 (swiped left → arriving at card) → set card to its leftmost state.
+// dir -1 (swiped right → arriving at card) → set card to its rightmost state.
+function resetCardToEdge(idx, dir){
+  const toLeft = dir === 1;
+  if(idx === 0){
+    // MLB: Scores ← → Standings
+    activeMLBTab = toLeft ? 'scores' : 'standings';
+
+  } else if(idx === 1){
+    // Day's Best: STL·MLB ← → All Teams·Worst P
+    if(toLeft){
+      activeDaysBestGroup   = 'stl';
+      activeDaysBestTeamTab = 'mlb';
+    } else {
+      activeDaysBestGroup = 'all';
+      activeDaysBestTab   = 'worst';
+    }
+
+  } else if(idx === 2){
+    // Trends: MLB·Hitters ← → Minors·Pitchers
+    if(toLeft){
+      activeTrendsGroup  = 'mlb';
+      activeTrendsSubtab = 'bats';
+      activeTrendsTab    = 'bats';
+    } else {
+      activeTrendsGroup  = 'milb';
+      activeTrendsSubtab = 'arms';
+      activeTrendsTab    = 'milbarms';
+    }
+
+  } else if(idx === 3){
+    // Rankings: Hitters ← → Pitchers
+    activeRankingsTab = toLeft ? 'hitters' : 'pitchers';
+  }
+}
 
 // ── Touch handlers (swipe + pull-to-refresh combined) ─────────────────────
 const ptrEl    = document.getElementById('ptr-indicator');
@@ -2568,8 +3225,69 @@ let hitranksScrollEl = null;   // the .hitranks-wrap element if touch started in
 let hitranksScrollAtStart = 0; // scrollLeft when touch began
 let hitranksScrollMax = 0;     // scrollWidth - clientWidth at touchstart
 
+// Edge zone: swipe starting within this many px of screen edge skips tabs and goes card-to-card
+const EDGE_ZONE_PX = 28;
+
 function ptrActivePage(){
   return pages[currentPage].scrollTop <= 0;
+}
+
+// ── Smart swipe: sub-tab → toggle → card ──────────────────────────────────
+// Priority order for a horizontal swipe:
+//   1. If hitranks-wrap is scrollable in that direction — scroll table
+//   2. If current card has sub-tabs and we're not at the edge — cycle sub-tab
+//   3. If current card has a toggle and sub-tabs are at edge — flip toggle
+//   4. Otherwise — move to next/prev card
+
+function getSubtabsForCurrentCard(){
+  const cfg = navConfigForCard(currentPage);
+  return cfg.subtabs || [];
+}
+
+function getActiveSubtabIndex(){
+  const subs = getSubtabsForCurrentCard();
+  const active = subs.findIndex(t => t.active);
+  return active >= 0 ? active : 0;
+}
+
+function trySwipeSubtab(dir){
+  // dir: 1 = swipe left (go to next sub-tab), -1 = swipe right (go to prev)
+  const subs = getSubtabsForCurrentCard();
+  if(!subs.length) return false;
+  const current = getActiveSubtabIndex();
+  const next = current + dir;
+  if(next < 0 || next >= subs.length) return false;
+  handleNavSubtab(currentPage, subs[next].key);
+  return true;
+}
+
+function trySwipeToggle(dir){
+  // dir: 1 = swipe left (go to next toggle), -1 = swipe right (go to prev)
+  const cfg = navConfigForCard(currentPage);
+  if(!cfg.toggles || cfg.toggles.length < 2) return false;
+  const activeIdx = cfg.toggles.findIndex(t => t.active);
+  const targetIdx = activeIdx + dir;
+  if(targetIdx < 0 || targetIdx >= cfg.toggles.length) return false;
+  handleNavToggle(currentPage, cfg.toggles[targetIdx].key);
+
+  // After toggle flips, reset sub-tabs to the appropriate edge —
+  // dir 1 (swiped left) → leftmost sub-tab, dir -1 (swiped right) → rightmost sub-tab
+  if(currentPage === 2){
+    const subtab = dir === 1 ? 'bats' : 'arms';
+    activeTrendsSubtab = subtab;
+    activeTrendsTab    = activeTrendsGroup === 'milb' ? 'milb' + subtab : subtab;
+    updateIndicator(currentPage);
+    renderTrendsPage();
+  } else if(currentPage === 1){
+    if(activeDaysBestGroup === 'stl'){
+      activeDaysBestTeamTab = dir === 1 ? 'mlb' : 'minors';
+    } else {
+      activeDaysBestTab = dir === 1 ? 'hitters' : 'worst';
+    }
+    updateIndicator(currentPage);
+    renderDaysBestPage();
+  }
+  return true;
 }
 
 container.addEventListener('touchstart', e => {
@@ -2584,7 +3302,6 @@ container.addEventListener('touchstart', e => {
     hitranksScrollEl      = wrap;
     hitranksScrollAtStart = wrap.scrollLeft;
     hitranksScrollMax     = wrap.scrollWidth - wrap.clientWidth;
-    // Default: block page swipe — overridden in touchend if table is exhausted
     swipeBlocked = true;
   }
 
@@ -2592,10 +3309,6 @@ container.addEventListener('touchstart', e => {
     ptrStartY = e.touches[0].clientY;
     ptrActive = true;
     ptrTriggered = false;
-    // passive:false (below) tells Chrome this handler MAY call preventDefault(),
-    // which is enough for Chrome to allow our touchmove preventDefault() to suppress
-    // native PTR. We do NOT call preventDefault() here — that would eat tap/click
-    // synthesis for the whole touch sequence, breaking all taps on the page.
   }
 }, { passive: false });
 
@@ -2604,26 +3317,51 @@ container.addEventListener('touchend', e => {
   const dy = e.changedTouches[0].clientY - touchStartY;
   const isHorizontal = Math.abs(dx) >= 30 && Math.abs(dx) >= Math.abs(dy) * 1.5;
 
-  // Scroll-exhaustion check for hitranks-wrap:
-  // Allow card swipe only when swiping in a direction the table can't scroll further.
+  // Scroll-exhaustion check for hitranks-wrap
   if(swipeBlocked && hitranksScrollEl && isHorizontal){
-    const swipingLeft  = dx < 0; // user dragging left → wants next card (or more table)
-    const swipingRight = dx > 0; // user dragging right → wants prev card (or more table)
+    const swipingLeft  = dx < 0;
+    const swipingRight = dx > 0;
     const atLeftEdge   = hitranksScrollAtStart <= 0;
     const atRightEdge  = hitranksScrollAtStart >= hitranksScrollMax - 1;
     if((swipingRight && atLeftEdge) || (swipingLeft && atRightEdge)){
-      swipeBlocked = false; // table exhausted in this direction — let it page
+      swipeBlocked = false;
     }
   }
 
   if(!swipeLocked && !swipeBlocked && isHorizontal){
     swipeLocked = true;
-    const dir = dx < 0 ? 1 : -1;
-    const next = mod(currentPage + dir, pages.length);
-    goToPage(next, dir);
-    updateIndicator(next, dir);
+    const dir = dx < 0 ? 1 : -1; // left = 1 = forward, right = -1 = back
+
+    // Edge swipe (finger starts within EDGE_ZONE_PX of screen edge) → card-to-card directly
+    const screenW = window.innerWidth || document.documentElement.clientWidth;
+    const fromEdge = Math.min(touchStartX, screenW - touchStartX);
+    const isEdgeSwipe = fromEdge < EDGE_ZONE_PX;
+
+    if(isEdgeSwipe){
+      // Skip tabs entirely — go straight to next/prev card at its edge state
+      const next = mod(currentPage + dir, pages.length);
+      resetCardToEdge(next, dir);
+      goToPage(next, dir);
+      updateIndicator(next, dir);
+    }
+    // 1. Inner swipe: try cycling sub-tabs first
+    else if(trySwipeSubtab(dir)) {
+      // handled — stay on this card
+    }
+    // 2. Sub-tabs exhausted (or none) — try flipping the toggle
+    else if(trySwipeToggle(dir)) {
+      // flipped toggle — sub-tabs of new group start from their default
+    }
+    // 3. Both exhausted — move to next/prev card at its edge state
+    else {
+      const next = mod(currentPage + dir, pages.length);
+      resetCardToEdge(next, dir);
+      goToPage(next, dir);
+      updateIndicator(next, dir);
+    }
   }
-  // PTR detection (async)
+
+  // PTR detection
   if(ptrActive){
     ptrActive = false;
     if(ptrDeltaY >= PTR_THRESHOLD && !ptrTriggered){
@@ -2633,7 +3371,6 @@ container.addEventListener('touchend', e => {
       ptrEl.style.height = '3rem';
       ptrLabel.textContent = 'Refreshing…';
       const resetPtr = () => {
-        // Show "Refreshed ✓" briefly, then collapse
         ptrEl.classList.remove('refreshing','ready');
         ptrEl.classList.add('done');
         ptrLabel.textContent = 'Refreshed ✓';
@@ -2643,13 +3380,10 @@ container.addEventListener('touchend', e => {
           ptrLabel.textContent = 'Pull to refresh';
         }, 900);
       };
-      // loadDay() aborts any in-flight load and starts fresh — guard before .then()
-      // in case a future early-return path ever restores a non-Promise return value.
       const p = loadDay();
       if(p && typeof p.then === 'function'){
         p.then(resetPtr);
       } else {
-        // Already loading — reset the PTR indicator immediately
         resetPtr();
       }
     } else {
@@ -3592,45 +4326,33 @@ function _writeBattersCsv(rows, filename){
   saveCsvString(csv, filename);
 }
 
-const DAYSBEST_TABS = [
-  {key:'hitters', label:'Hitters'},
-  {key:'sp',      label:'SP'},
-  {key:'rp',      label:'RP'},
-  {key:'shelled', label:'Shelled'},
-];
 
 // renderDaysBestPage() — dispatches to the active tab within the daysbest card
 function renderDaysBestPage(){
-  if(activeDaysBestTab === 'hitters'){
+  if(activeDaysBestGroup === 'stl'){
+    if(activeDaysBestTeamTab === 'minors'){
+      renderTeamMinorsTab();
+    } else {
+      renderTeamMLBTab();
+    }
+  } else if(activeDaysBestTab === 'hitters'){
     _renderDaysBestHitters();
   } else {
-    // sp/rp/shelled — delegate to pitcher renderer, target daysbest
     activePitchersTab = activeDaysBestTab;
     _renderDaysBestPitchers();
   }
 }
 
-function _daysBestTabHtml(){
-  return renderTabRow(DAYSBEST_TABS, activeDaysBestTab);
-}
-function _wireDaysBestTab(){
-  wireTabRow('daysbest', t => {
-    activeDaysBestTab = t;
-    activePitchersTab = t;
-    battersShown = 10; pitchersShown = 10; relieversShown = 10; worstShown = 10;
-    renderDaysBestPage();
-  });
-}
+
 
 function _renderDaysBestHitters(){
   const el = document.getElementById('daysbest');
-  const tabHtml = _daysBestTabHtml();
   if(!allSortedBatters.length){
-    el.innerHTML = tabHtml + '<div class="no-data">No batting data yet</div>';
-    _wireDaysBestTab(); return;
+    el.innerHTML = '<div class="no-data">No batting data yet</div>';
+    return;
   }
   const slice = allSortedBatters.slice(0, battersShown);
-  let html = tabHtml + sectionHeaderRow('Top 10 Hitters','daysbest');
+  let html = '';
   slice.forEach((b,i)=>{
     const gi=b.gi, mu=muStr(gi,b.team);
     const bPlaysAttr=` data-game-pk="${b.gamePk||''}" data-player-id="${b.mlbId||''}" data-player-name="${san(b.name)}"`;
@@ -3646,15 +4368,6 @@ function _renderDaysBestHitters(){
   });
   html += loadMoreBarHtml('daysbest', slice.length, allSortedBatters.length);
   el.innerHTML = html;
-  const hdr = document.getElementById('hdr-daysbest');
-  if(hdr){
-    const grp = document.createElement('div');
-    grp.className = 'section-header-btn-group';
-    grp.appendChild(makeCsvBtn(exportDailyBattersCsv));
-    grp.appendChild(screenshotBtn('Top 10 Hitters'));
-    hdr.appendChild(grp);
-  }
-  _wireDaysBestTab();
   wirePlayTaps('daysbest');
   wireLoadMore('daysbest',
     ()=>{ battersShown+=10; _renderDaysBestHitters(); },
@@ -3664,8 +4377,7 @@ function _renderDaysBestHitters(){
 
 function _renderDaysBestPitchers(){
   const el = document.getElementById('daysbest');
-  const tabHtml = _daysBestTabHtml();
-  const tab = activeDaysBestTab; // 'sp'|'rp'|'shelled'
+  const tab = activeDaysBestTab; // 'sp'|'rp'|'shelled'|'worst'
 
   const dataArr   = tab==='sp' ? allSortedPitchers : tab==='rp' ? allSortedRelievers : allSortedWorst;
   const shownVar  = tab==='sp' ? ()=>pitchersShown  : tab==='rp' ? ()=>relieversShown  : ()=>worstShown;
@@ -3674,13 +4386,13 @@ function _renderDaysBestPitchers(){
   const title     = tab==='sp' ? 'Top 10 Starters' : tab==='rp' ? 'Top 10 Relievers' : 'Bottom 10 Pitchers';
 
   if(!dataArr.length){
-    el.innerHTML = tabHtml + '<div class="no-data">No data yet</div>';
-    _wireDaysBestTab(); return;
+    el.innerHTML = '<div class="no-data">No data yet</div>';
+    return;
   }
   const slice = dataArr.slice(0, shownVar());
-  const wrap = tab==='shelled' ? `<div style="padding-left:0.3rem;padding-right:0.3rem">` : '';
-  const wrapEnd = tab==='shelled' ? `</div>` : '';
-  let html = tabHtml + wrap + sectionHeaderRow(title,'daysbest');
+  const wrap = (tab==='shelled'||tab==='worst') ? `<div style="padding-left:0.3rem;padding-right:0.3rem">` : '';
+  const wrapEnd = (tab==='shelled'||tab==='worst') ? `</div>` : '';
+  let html = wrap;
   slice.forEach((p,i)=>{
     p._metaStr = muStr(p.gi, p.team);
     html += renderPitcherCard(p, i+1, {
@@ -3691,9 +4403,6 @@ function _renderDaysBestPitchers(){
   html += loadMoreBarHtml('daysbest', slice.length, Math.min(maxVar(), dataArr.length));
   html += wrapEnd;
   el.innerHTML = html;
-  const hdr = document.getElementById('hdr-daysbest');
-  if(hdr) hdr.appendChild(screenshotBtn(title));
-  _wireDaysBestTab();
   wirePlayTaps('daysbest');
   wireLoadMore('daysbest',
     ()=>{ setShown(shownVar()+10); _renderDaysBestPitchers(); },
@@ -3705,7 +4414,8 @@ function _renderDaysBestPitchers(){
 function renderBatting(all){
   allSortedBatters=[...all].sort((a,b)=>b.score-a.score);
   battersShown=10;
-  if(activeDaysBestTab==='hitters') renderDaysBestPage();
+  if(activeDaysBestGroup === 'all' && activeDaysBestTab === 'hitters') renderDaysBestPage();
+  // STL group re-render is handled by renderTeam() which fires from the same loadDay() call
 }
 
 // renderBattingPage — thin alias kept for any legacy call sites
@@ -3772,12 +4482,20 @@ function renderPitchers(all){
   relieversMax = allSortedRelievers.length;
   worstMax     = allSortedWorst.length;
   pitchersShown = relieversShown = worstShown = 10;
-  if(activeDaysBestTab !== 'hitters') renderDaysBestPage();
+  // Render if Day's Best All Teams non-hitter tab is active
+  if(activeDaysBestGroup === 'all' && activeDaysBestTab !== 'hitters') renderDaysBestPage();
 }
 
 // ── Team Card — merged MLB / Minors tabs ──────────────────────────────────
 // renderTeamPage() dispatches to the active tab.
 // activeTeamTab: 'mlb' | 'minors'
+
+// Returns the correct container ID for team content:
+// When on Day's Best card (idx 1) with STL group active → #daysbest
+// Otherwise → #cardinals
+function teamContainerId(){
+  return (currentPage === 1 && activeDaysBestGroup === 'stl') ? 'daysbest' : 'cardinals';
+}
 
 function renderTeamPage(){
   if(activeTeamTab === 'mlb'){
@@ -3787,37 +4505,27 @@ function renderTeamPage(){
   }
 }
 
-// MLB tab — existing team card content, with tab row prepended
+// MLB tab — existing team card content
 let allSortedTeam = [];
 let teamShown = 10;
 
 function renderTeamMLBTab(){
-  const el = document.getElementById('cardinals');
-  const tabHtml = renderTabRow([{key:'mlb',label:'MLB'},{key:'minors',label:'Minors'}], 'mlb');
-  const wireTab = () => wireTabRow('cardinals', t => { activeTeamTab=t; renderTeamPage(); });
-
+  const elId = teamContainerId();
+  const el = document.getElementById(elId);
+  if(!el) return;
   if(!selectedTeam){
-    el.innerHTML = tabHtml + '<div class="no-data">Select a favorite team to get started</div>';
-    wireTab(); return;
+    el.innerHTML = '<div class="no-data">Select a favorite team to get started</div>';
+    return;
   }
   const nickname = TEAM_NICKNAMES[selectedTeam] || selectedTeam;
   const screenshotTitle = `Top 10 Daily ${nickname}`;
 
-  const c = TEAM_COLORS[selectedTeam] || ['#3d3828','#d6cfc0'];
-  const triggerRow = `<div class="team-card-trigger-row">
-    <button class="team-trigger-pill" style="background:${c[0]};color:${c[1]};" data-trigger-mode="team" aria-label="Select team">
-      ${san(selectedTeam)}<span class="team-trigger-chevron">▾</span>
-    </button>
-  </div>`;
-
   if(!allSortedTeam.length){
-    el.innerHTML = tabHtml + `${sectionHeaderRow(screenshotTitle,'cardinals')}${triggerRow}<div class="no-data">No ${san(nickname)} data for this date</div>`;
-    const hdrC = document.getElementById('hdr-cardinals');
-    if(hdrC) hdrC.appendChild(screenshotBtn(screenshotTitle));
-    wireTriggerPills(el); wireTab(); return;
+    el.innerHTML = `<div class="no-data">No ${san(nickname)} data for this date</div>`;
+    return;
   }
   const slice = allSortedTeam.slice(0, teamShown);
-  let html = tabHtml + `${sectionHeaderRow(screenshotTitle,'cardinals')}${triggerRow}`;
+  let html = '';
   slice.forEach((p,i) => {
     const gi=p.gi, mu=muStr(gi,p.team);
     if(p.type==='batter'){
@@ -3841,52 +4549,39 @@ function renderTeamMLBTab(){
   });
   html += loadMoreBarHtml('team', slice.length, allSortedTeam.length);
   el.innerHTML = html;
-  const hdrC = document.getElementById('hdr-cardinals');
-  if(hdrC) hdrC.appendChild(screenshotBtn(screenshotTitle));
-  const triggerRowEl = el.querySelector('.team-card-trigger-row');
-  if(triggerRowEl) triggerRowEl.appendChild(makeCsvBtn(exportTeamBattersCsv));
-  wireTriggerPills(el);
-  wireTab();
-  wirePlayTaps('cardinals');
+  wirePlayTaps(elId);
   wireLoadMore('team',
     () => { teamShown+=10; renderTeamMLBTab(); },
     () => { teamShown=allSortedTeam.length; renderTeamMLBTab(); }
   );
 }
 
-// Minors tab — renders existing renderProspectsPage() content inside the cardinals div
 function renderTeamMinorsTab(){
-  const el = document.getElementById('cardinals');
-  const tabHtml = renderTabRow([{key:'mlb',label:'MLB'},{key:'minors',label:'Minors'}], 'minors');
-  const wireTab = () => wireTabRow('cardinals', t => { activeTeamTab=t; renderTeamPage(); });
-  // renderProspectsPage targets its own container; we proxy it into cardinals
-  renderProspectsPageInto('cardinals', tabHtml, wireTab);
+  const elId = teamContainerId();
+  renderProspectsPageInto(elId, '', null);
 }
 
-// routeRenderProspects() — call anywhere that previously called renderProspectsPage()
-// without a container argument. Routes to the correct container depending on active tab.
+// routeRenderProspects — routes to the correct container
 function routeRenderProspects(){
   if(activeTeamTab === 'minors'){
-    renderTeamPage(); // re-renders the Minors tab in cardinals
+    renderTeamMinorsTab();
+  } else if(activeDaysBestGroup === 'stl' && activeDaysBestTeamTab === 'minors'){
+    renderTeamMinorsTab();
   }
-  // standalone prospects page no longer exists — only rendered via the Team card Minors tab
 }
 
 // ── Render scores ──────────────────────────────────────────────────────────
 // ── MLB card — merged Scores / Standings tabs ──────────────────────────────
 // activeMLBTab: 'scores' | 'standings'
 
-const MLB_TABS = [{key:'scores',label:'Scores'},{key:'standings',label:'Standings'}];
 
 function renderMLBPage(){
   const el = document.getElementById('mlb');
   if(!el) return;
-  const tabHtml = renderTabRow(MLB_TABS, activeMLBTab);
-  const wireTab = () => wireTabRow('mlb', t => { activeMLBTab=t; renderMLBPage(); });
   if(activeMLBTab === 'scores'){
-    renderScoresInto('mlb', tabHtml, wireTab);
+    renderScoresInto('mlb');
   } else {
-    renderStandingsInto('mlb', tabHtml, wireTab);
+    renderStandingsInto('mlb');
   }
 }
 
@@ -3907,12 +4602,11 @@ function renderStandings(data){
 let _lastScoresGames = null;
 let _lastStandingsData = null;
 
-function renderScoresInto(containerId, tabHtml, postRenderFn){
+function renderScoresInto(containerId){
   const el = document.getElementById(containerId);
   const games = _lastScoresGames || [];
   if(!games.length){
-    el.innerHTML = (tabHtml||'') + '<div class="no-data">No games found</div>';
-    if(postRenderFn) postRenderFn();
+    el.innerHTML = '<div class="no-data">No games found</div>';
     return;
   }
   const isOtherGame = g => !!(g.gi.isOther) || !!(g.gi.isSuspended) ||
@@ -3922,25 +4616,22 @@ function renderScoresInto(containerId, tabHtml, postRenderFn){
   const other=games.filter(isOtherGame);
   const final=games.filter(isFinal),live=games.filter(isLive);
   const sched=games.filter(g=>!isFinal(g)&&!isLive(g)&&!isOtherGame(g));
-  let html=(tabHtml||'');
+  let html='';
   if(live.length){html+='<div class="section-label">Live</div>';live.forEach((g,i)=>html+=gCard(g,'live',i));}
   if(sched.length){html+='<div class="section-label">Scheduled<span class="std-day-label"> (all games CDT)</span></div>';sched.forEach((g,i)=>html+=gCard(g,'sched',i));}
   if(final.length){html+='<div class="section-label">Final</div>';final.forEach((g,i)=>html+=gCard(g,'final',i));}
   if(other.length){html+='<div class="section-label">Other</div>';other.forEach((g,i)=>html+=gCard(g,'other',i));}
-  el.innerHTML=html||((tabHtml||'')+'<div class="no-data">No games</div>');
-  if(postRenderFn) postRenderFn();
+  el.innerHTML=html||'<div class="no-data">No games</div>';
 }
 
-function renderStandingsInto(containerId, tabHtml, postRenderFn){
+function renderStandingsInto(containerId){
   const el = document.getElementById(containerId);
   const data = _lastStandingsData;
   if(!data){
-    el.innerHTML = (tabHtml||'') + '<div class="no-data">Standings unavailable</div>';
-    if(postRenderFn) postRenderFn();
+    el.innerHTML = '<div class="no-data">Standings unavailable</div>';
     return;
   }
-  _renderStandingsContent(el, data, tabHtml);
-  if(postRenderFn) postRenderFn();
+  _renderStandingsContent(el, data);
 }
 
 function gCard(g,type,i){
@@ -4032,23 +4723,19 @@ function renderStandings(data) {
 }
 
 // Core standings HTML builder — called by renderStandingsInto when the Standings tab is active
-function _renderStandingsContent(el, data, tabHtml) {
+function _renderStandingsContent(el, data) {
   const records = data?.records||[];
   if(!records.length){
-    el.innerHTML = (tabHtml||'') + '<div class="no-data">No standings data</div>';
+    el.innerHTML = '<div class="no-data">No standings data</div>';
     return;
   }
-
-  // Index by division id
   const byDiv = {};
   for(const rec of records){
     const divId = rec.division?.id;
     if(divId) byDiv[divId] = rec.teamRecords||[];
   }
-
   const cols = ['W','L','GB(WC)','HOME','AWAY','RS','RA','DIFF','STRK'];
-
-  let html = (tabHtml||'') + '<div class="section-label">Standings<span class="std-day-label"> (current day)</span></div>';
+  let html = '';
 
   for(const divId of DIV_ORDER){
     const teams = byDiv[divId];
@@ -4157,7 +4844,9 @@ function renderTeam(allBatters, allPitchers){
 
   allSortedTeam = [...teamBatters, ...teamPitchers].sort((a,b) => b.z - a.z);
   teamShown = 10;
+  // Render Team card (cardinals) and also Day's Best STL if that group is active
   renderTeamPage();
+  if(currentPage === 1 && activeDaysBestGroup === 'stl') renderDaysBestPage();
 }
 // ── Screenshot export ──────────────────────────────────────────────────────
 async function takeScreenshot(title, cardsHtml, iosTab, sourceBtn){
@@ -4240,7 +4929,7 @@ function screenshotBtn(title){
   btn.className = 'screenshot-btn';
   const labelSpan = document.createElement('span');
   labelSpan.className = 'btn-label';
-  labelSpan.textContent = 'Screenshot';
+  labelSpan.textContent = '📷 Top 10 ◆';
   const diamondsSpan = document.createElement('span');
   diamondsSpan.className = 'btn-diamonds';
   diamondsSpan.textContent = '◆ · ◆';
@@ -4276,6 +4965,10 @@ function screenshotBtn(title){
         clone.querySelectorAll('.ext-badges').forEach(el=>el.remove());
         // Remove camera icons from screenshot — visual-only, not needed in export
         clone.querySelectorAll('.cam-icon').forEach(el=>el.remove());
+
+        // Ensure card-top-right stays right-aligned (flex may not inherit in screenshot target)
+        const topRight = clone.querySelector('.card-top-right');
+        if(topRight) topRight.style.cssText = 'display:flex;align-items:center;gap:0.3rem;margin-left:auto;flex-shrink:0;';
 
         // Abbreviate first name to initial if name risks exceeding 50% card width
         const nameEl = clone.querySelector('.player-name');
@@ -4958,42 +5651,18 @@ function exportHottestCsv(){
 //   renderFn: self-reference for load-more callbacks,
 // }
 function renderRangePage(cfg){
-  const { cardId, data, activeRange, teamFilter, triggerMode,
-          sectionTitle, tabHtml, onTabChange, rangeLabel, screenshotTitleFn,
-          colorFns, onRangeChange, csvBtn } = cfg;
+  const { cardId, data, activeRange, teamFilter,
+          sectionTitle, onTabChange, rangeLabel, screenshotTitleFn,
+          colorFns, onRangeChange } = cfg;
   const el = document.getElementById(cardId);
   const d  = data[activeRange];
 
-  const selectorHtml = `<div class="hottest-range-selector">` +
-    HOTTEST_RANGES.map((r,i) =>
-      `<button class="hottest-range-btn${activeRange===r.key?' active':''}" data-range="${r.key}">${r.label}</button>` +
-      (i < HOTTEST_RANGES.length-1 ? `<span class="hottest-range-pipe">|</span>` : '')
-    ).join('') +
-  `</div>`;
-
-  const tc = teamFilter !== 'ALL' ? (TEAM_COLORS[teamFilter] || ['#3d3828','#d6cfc0']) : null;
-  const pillStyle = tc
-    ? `background:${tc[0]};color:${tc[1]};`
-    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const pillLabel = teamFilter !== 'ALL' ? san(teamFilter) : 'ALL TEAMS';
-  const teamTriggerHtml = `<div class="hottest-team-trigger-row">
-    <button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="${triggerMode}" aria-label="Filter by team">
-      ${pillLabel}<span class="team-trigger-chevron">▾</span>
-    </button>
-  </div>`;
-
-  const wireSel = () => wireRangeSelector(cardId, onRangeChange);
-
   if(!d.loaded){
-    el.innerHTML = (tabHtml||'') + selectorHtml + teamTriggerHtml + '<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
-    wireTriggerPills(el); wireSel();
-    if(onTabChange) wireTabRow(cardId, onTabChange);
+    el.innerHTML = '<div class="status-wrap"><div class="spinner"></div>Fetching stats…</div>';
     return;
   }
   if(!d.sorted.length){
-    el.innerHTML = (tabHtml||'') + selectorHtml + teamTriggerHtml + '<div class="no-data">No hitting data for this window</div>';
-    wireTriggerPills(el); wireSel();
-    if(onTabChange) wireTabRow(cardId, onTabChange);
+    el.innerHTML = '<div class="no-data">No hitting data for this window</div>';
     return;
   }
 
@@ -5012,10 +5681,7 @@ function renderRangePage(cfg){
 
   const { cc, ccK, ccOps } = colorFns(L, qualifies);
 
-  let html = (tabHtml || '') + selectorHtml + teamTriggerHtml +
-    `<div class="section-header-row range-card-section-header" id="hdr-${cardId}">` +
-    `<div class="section-label">${sectionTitle}<span class="std-day-label"> (${rangeLabel()})</span></div>` +
-    `</div>`;
+  let html = '';
 
   displaySlice.forEach((b) => {
     html += `<div class="rank-card">
@@ -5045,22 +5711,10 @@ function renderRangePage(cfg){
   html += loadMoreBarHtml(cardId, displaySlice.length, filtered.length);
   el.innerHTML = html;
 
-  const hdr = document.getElementById(`hdr-${cardId}`);
-  if(hdr){
-    const grp = document.createElement('div');
-    grp.className = 'section-header-btn-group';
-    if(csvBtn) grp.appendChild(makeCsvBtn(csvBtn));
-    grp.appendChild(screenshotBtn(screenshotTitleFn()));
-    hdr.appendChild(grp);
-  }
-  wireTriggerPills(el);
   wireLoadMore(cardId,
     ()=>{ d.shown+=10; cfg.renderFn(); },
     ()=>{ d.shown=filtered.length; cfg.renderFn(); }
   );
-  wireSel();
-  // Wire tab buttons if this is a tabbed card (Hitter Trends, etc.)
-  if(onTabChange) wireTabRow(cardId, onTabChange);
 }
 
 // ── Hitter Trends — merged Hot / Cold tabs ─────────────────────────────────
@@ -5068,13 +5722,6 @@ function renderRangePage(cfg){
 // Tabs: Bats | Arms | MiLB Bats | MiLB Arms
 // activeTrendsTab: 'bats' | 'arms' | 'milbbats' | 'milbarms'
 let activeTrendsTab = 'bats';
-
-const TRENDS_TABS = [
-  { key:'bats',     label:'Bats'      },
-  { key:'arms',     label:'Arms'      },
-  { key:'milbbats', label:'MiLB Bats' },
-  { key:'milbarms', label:'MiLB Arms' },
-];
 
 function renderTrendsPage(){
   if(activeTrendsTab === 'bats'){
@@ -5088,8 +5735,6 @@ function renderTrendsPage(){
   }
 }
 
-function _trendsTabHtml(){ return renderTabRow(TRENDS_TABS, activeTrendsTab); }
-
 // ── Bats tab — MLB Hottest Hitters ─────────────────────────────────────────
 function _renderTrendsBats(){
   renderRangePage({
@@ -5097,15 +5742,13 @@ function _renderTrendsBats(){
     data: hottestData,
     activeRange: activeTrendsRange,
     teamFilter: trendsTeamFilter,
-    triggerMode: 'hottest',
     sectionTitle: 'Top 10 Hitters',
-    tabHtml: _trendsTabHtml(),
-    onTabChange: t => { activeTrendsTab=t; renderTrendsPage(); },
     rangeLabel: () => trendsRangeLabel(),
-    screenshotTitleFn: () => `Top 10 Hitters · ${trendsRangeLabel()}`,
+    screenshotTitleFn: () => {
+      const a = trendsTeamFilter && trendsTeamFilter !== 'ALL' ? trendsTeamFilter : null;
+      return a ? `Top 10 ${a} Hitters · ${trendsRangeLabel()}` : `Top 10 MLB Hitters · ${trendsRangeLabel()}`;
+    },
     colorFns: (L, qualifies) => {
-      // Gold = exact MLB pool leader. Red = exact MLB pool worst.
-      // Leaders always reflect the full qualifying pool, not the team filter.
       const cc    = (val, stat) => val === L[stat] && L[stat] > 0 ? 'hi'
                                  : val === L[stat+'Lo'] && L[stat+'Lo'] !== undefined ? 'lo' : '';
       const ccK   = (b) => qualifies(b) && b.k === L.k   ? 'hi'
@@ -5120,7 +5763,6 @@ function _renderTrendsBats(){
       renderTrendsPage();
       patchHottestBadges();
     },
-    csvBtn: exportHottestCsv,
     renderFn: renderTrendsPage,
   });
 }
@@ -5132,8 +5774,6 @@ function _renderTrendsArms(){
     data: pitcherRangeData,
     activeRange: activeTrendsRange,
     teamFilter: trendsTeamFilter,
-    tabHtml: _trendsTabHtml(),
-    onTabChange: t => { activeTrendsTab=t; renderTrendsPage(); },
     onRangeChange: key => {
       if(key === activeTrendsRange) return;
       setTrendsRange(key);
@@ -5373,60 +6013,26 @@ function farmPitcherDisplayData(){
 function renderFarmPitcherPage(){
   const el = document.getElementById('trends');
   if(!el) return;
-  const tabHtml = _trendsTabHtml();
 
-  // Range selector — synced with activeTrendsRange
-  const selectorHtml = `<div class="hottest-range-selector">` +
-    FARM_RANGES.map((cfg,i)=>
-      `<button class="hottest-range-btn${activeTrendsRange===cfg.key?' active':''}" data-range="${cfg.key}">${cfg.label}</button>` +
-      (i<FARM_RANGES.length-1?`<span class="hottest-range-pipe">|</span>`:'')
-    ).join('') + `</div>`;
-
-  // Team and league pills — same as MiLB Bats
   const teamKey = farmTrendsTeam;
-  const isAllTeams = teamKey === 'ALL';
-  const tc = !isAllTeams ? (TEAM_COLORS[teamKey]||['#3d3828','#d6cfc0']) : null;
-  const teamPillStyle = tc ? `background:${tc[0]};color:${tc[1]};`
-    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const teamPillLabel = isAllTeams ? 'ALL TEAMS' : san(teamKey);
   const leagueKey = farmTrendsLeague;
-  const isAllLeagues = leagueKey === 'ALL';
-  const leaguePillLabel = isAllLeagues ? 'All Leagues'
-    : MILB_LEAGUES.find(l=>l.key===leagueKey)?.label || leagueKey;
-  const leaguePillStyle = isAllLeagues
-    ? `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`
-    : `background:var(--surface3);color:var(--accent);border:1.5px solid var(--accent);`;
-
-  const controlsHtml = `<div class="farm-controls-row" id="farm-controls-row">
-    <button class="hottest-team-trigger-pill farm-team-pill" style="${teamPillStyle}" data-trigger-mode="farmtrends" aria-label="Filter by team">
-      ${teamPillLabel}<span class="team-trigger-chevron">▾</span>
-    </button>
-    <button class="hottest-team-trigger-pill farm-league-pill" style="${leaguePillStyle}" data-trigger-mode="farm-league" aria-label="Filter by league">
-      ${san(leaguePillLabel)}<span class="team-trigger-chevron">▾</span>
-    </button>
-  </div>`;
+  const controlsHtml = farmControlsHtml();
 
   const { ready, players, leaders: L } = farmPitcherDisplayData();
 
   if(!ready){
-    el.innerHTML = tabHtml + selectorHtml + controlsHtml +
-      '<div class="status-wrap"><div class="spinner"></div>Fetching MiLB pitcher stats…</div>';
+    el.innerHTML = controlsHtml + '<div class="status-wrap"><div class="spinner"></div>Fetching MiLB pitcher stats…</div>';
     wireTriggerPills(el);
-    wireFarmPitcherControls();
-    wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
     return;
   }
   if(!players || !players.length){
-    el.innerHTML = tabHtml + selectorHtml + controlsHtml +
-      '<div class="no-data">No MiLB pitching data for this filter/window</div>';
+    el.innerHTML = controlsHtml + '<div class="no-data">No MiLB pitching data for this filter/window</div>';
     wireTriggerPills(el);
-    wireFarmPitcherControls();
-    wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
     return;
   }
 
   const rangeKeyLabel = trendsRangeLabel();
-  const screenshotTitle = `Top 10 MiLB Pitchers · ${rangeKeyLabel}${teamKey!=='ALL'?' · '+teamKey:''}`;
+  const screenshotTitle = farmPitcherScreenshotTitle();
   const shownKey = `milbarms:${teamKey}:${leagueKey}:${activeTrendsRange}`;
   if(!farmTrendsShownMap[shownKey]) farmTrendsShownMap[shownKey] = 10;
   const shown = farmTrendsShownMap[shownKey];
@@ -5437,10 +6043,7 @@ function renderFarmPitcherPage(){
   const fmtStat = v => v===null||v===undefined ? '—'
     : v<1 ? `0.${String(Math.round(v*100)).padStart(2,'0')}` : v.toFixed(2);
 
-  let html = tabHtml + selectorHtml + controlsHtml +
-    `<div class="section-header-row range-card-section-header" id="hdr-milbarms">` +
-    `<div class="section-label">Top 10 M<span style="text-transform:lowercase">i</span>LB Pitchers<span class="std-day-label"> (${rangeKeyLabel})</span></div>` +
-    `</div>`;
+  let html = controlsHtml;
 
   slice.forEach(p => {
     const orgTc = TEAM_COLORS[p.parentOrg] || ['#3d3828','#d6cfc0'];
@@ -5484,18 +6087,7 @@ function renderFarmPitcherPage(){
   html += loadMoreBarHtml('milbarms', slice.length, ranked.length);
   el.innerHTML = html;
   farmTrendsShownMap[shownKey] = shown;
-
-  const hdr = document.getElementById('hdr-milbarms');
-  if(hdr){
-    const grp = document.createElement('div');
-    grp.className = 'section-header-btn-group';
-    grp.appendChild(screenshotBtn(screenshotTitle));
-    hdr.appendChild(grp);
-  }
-
   wireTriggerPills(el);
-  wireFarmPitcherControls();
-  wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
   wireLoadMore('milbarms',
     ()=>{ farmTrendsShownMap[shownKey]=(farmTrendsShownMap[shownKey]||10)+10; renderFarmPitcherPage(); },
     ()=>{ farmTrendsShownMap[shownKey]=ranked.length; renderFarmPitcherPage(); }
@@ -5519,39 +6111,17 @@ function renderHottestPage(){ renderHitterTrendsPage(); }
 // cfg: { cardId, data, activeRange, teamFilter, tabHtml, onTabChange,
 //        onRangeChange, renderFn }
 function renderPitcherRangePage(cfg){
-  const { cardId, data, activeRange, teamFilter,
-          tabHtml, onTabChange, onRangeChange, renderFn } = cfg;
+  const { cardId, data, activeRange, teamFilter, onRangeChange, renderFn } = cfg;
   const el = document.getElementById(cardId);
   const d  = data[activeRange];
 
-  const selectorHtml = `<div class="hottest-range-selector">` +
-    RANGE_CONFIGS.map((r,i) =>
-      `<button class="hottest-range-btn${activeRange===r.key?' active':''}" data-range="${r.key}">${r.label}</button>` +
-      (i < RANGE_CONFIGS.length-1 ? `<span class="hottest-range-pipe">|</span>` : '')
-    ).join('') + `</div>`;
-
-  const tc = teamFilter && teamFilter !== 'ALL' ? (TEAM_COLORS[teamFilter]||['#3d3828','#d6cfc0']) : null;
-  const pillStyle = tc
-    ? `background:${tc[0]};color:${tc[1]};`
-    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const pillLabel = teamFilter && teamFilter !== 'ALL' ? san(teamFilter) : 'ALL TEAMS';
-  const teamTriggerHtml = `<div class="hottest-team-trigger-row">
-    <button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="pitcherrange" aria-label="Filter by team">
-      ${pillLabel}<span class="team-trigger-chevron">▾</span>
-    </button>
-  </div>`;
-
-  const wireSel = () => wireRangeSelector(cardId, onRangeChange);
-
   if(!d || !d.loaded){
-    el.innerHTML = (tabHtml||'') + selectorHtml + teamTriggerHtml +
-      '<div class="status-wrap"><div class="spinner"></div>Fetching pitcher stats…</div>';
-    wireSel(); if(onTabChange) wireTabRow(cardId, onTabChange); return;
+    el.innerHTML = '<div class="status-wrap"><div class="spinner"></div>Fetching pitcher stats…</div>';
+    return;
   }
   if(!d.sorted.length){
-    el.innerHTML = (tabHtml||'') + selectorHtml + teamTriggerHtml +
-      '<div class="no-data">No pitcher data for this window</div>';
-    wireSel(); if(onTabChange) wireTabRow(cardId, onTabChange); return;
+    el.innerHTML = '<div class="no-data">No pitcher data for this window</div>';
+    return;
   }
 
   const ranked = d.sorted.map((p, i) => ({...p, rank: i+1}));
@@ -5561,13 +6131,13 @@ function renderPitcherRangePage(cfg){
   const displaySlice = filtered.slice(0, d.shown);
   const L = d.leaders;
 
-  const screenshotTitle = `Top 10 Pitchers · ${trendsRangeLabel()}`;
+  const trendAbbr2 = trendsTeamFilter && trendsTeamFilter !== 'ALL' ? trendsTeamFilter : null;
+  const screenshotTitle = trendAbbr2
+    ? `Top 10 ${trendAbbr2} Pitchers · ${trendsRangeLabel()}`
+    : `Top 10 MLB Pitchers · ${trendsRangeLabel()}`;
   const rangeLabel2 = trendsRangeLabel();
 
-  let html = (tabHtml||'') + selectorHtml + teamTriggerHtml +
-    `<div class="section-header-row range-card-section-header" id="hdr-${cardId}-arms">` +
-    `<div class="section-label">Top 10 Pitchers<span class="std-day-label"> (${rangeLabel2})</span></div>` +
-    `</div>`;
+  let html = '';
 
   displaySlice.forEach(p => {
     // ERA and WHIP formatted to 2dp with leading zero
@@ -5616,17 +6186,6 @@ function renderPitcherRangePage(cfg){
   html += loadMoreBarHtml(cardId+'-arms', displaySlice.length, filtered.length);
   el.innerHTML = html;
 
-  const hdr = document.getElementById(`hdr-${cardId}-arms`);
-  if(hdr){
-    const grp = document.createElement('div');
-    grp.className = 'section-header-btn-group';
-    grp.appendChild(screenshotBtn(screenshotTitle));
-    hdr.appendChild(grp);
-  }
-
-  wireTriggerPills(el);
-  wireSel();
-  if(onTabChange) wireTabRow(cardId, onTabChange);
   wireLoadMore(cardId+'-arms',
     () => { d.shown += 10; renderFn(); },
     () => { d.shown = filtered.length; renderFn(); }
@@ -5878,7 +6437,7 @@ async function doHitRanksScreenshot(){
     if(btn){
       // Restore inner spans if they were lost; don't use textContent which nukes child elements
       if(!btn.querySelector('.btn-label')){
-        btn.innerHTML = '<span class="btn-label">Screenshot</span><span class="btn-diamonds">◆ · ◆</span>';
+        btn.innerHTML = '<span class="btn-label">📷 Top 10 ◆</span><span class="btn-diamonds">◆ · ◆</span>';
       }
       btn.disabled = false;
     }
@@ -6007,7 +6566,7 @@ async function doPitcherRanksScreenshot(){
     target.innerHTML = ''; target.style.cssText = '';
     if(btn){
       if(!btn.querySelector('.btn-label'))
-        btn.innerHTML = '<span class="btn-label">Screenshot</span><span class="btn-diamonds">◆ · ◆</span>';
+        btn.innerHTML = '<span class="btn-label">📷 Top 10 ◆</span><span class="btn-diamonds">◆ · ◆</span>';
       btn.disabled = false;
     }
   };
@@ -6072,24 +6631,14 @@ async function doPitcherRanksScreenshot(){
 // ── PitcherRanks page renderer ─────────────────────────────────────────────
 function renderPitcherRanksPage(){
   const el = document.getElementById('rankings');
-  const tabHtml = renderTabRow(RANKINGS_TABS, 'pitchers');
-  const wireTab = () => wireTabRow('rankings', t => { activeRankingsTab=t; renderRankingsPage(); updateIndicator(currentPage); });
-
-  const htc = ranksTeam?(TEAM_COLORS[ranksTeam]||['#3d3828','#d6cfc0']):null;
-  const pillStyle = htc?`background:${htc[0]};color:${htc[1]};`:`background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const pillLabel = ranksTeam?san(ranksTeam):'Select Team';
-  const triggerHtml = `<div class="hottest-team-trigger-row"><button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="pitcherranks" aria-label="Filter by team">${pillLabel}<span class="team-trigger-chevron">▾</span></button></div>`;
   const abbr = ranksTeam||'—';
-  const headerHtml = `<div class="section-header-row" id="hdr-pitcherranks"><div class="section-label">${san(abbr)} Pitcher Rankings</div><button class="screenshot-btn" id="pitcherranks-screenshot-btn"><span class="btn-label">Screenshot</span><span class="btn-diamonds">◆ · ◆</span></button></div>`;
+  const headerHtml = `<button class="screenshot-btn" id="pitcherranks-screenshot-btn" style="display:none"><span class="btn-label">📷 Top 10 ◆</span><span class="btn-diamonds">◆ · ◆</span></button>`;
 
-  if(!ranksTeam){ el.innerHTML=tabHtml+headerHtml+triggerHtml+'<div class="no-data">Select a team to view rankings</div>'; wireTriggerPills(el);wireTab();return; }
+  if(!ranksTeam){ el.innerHTML=headerHtml+'<div class="no-data">Select a team to view rankings</div>'; return; }
 
   const seasonPool = pitcherRangeData?.['season']?.sorted;
-  if(!seasonPool||!pitcherRangeData['season']?.loaded){ el.innerHTML=tabHtml+headerHtml+triggerHtml+'<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>'; wireTriggerPills(el);wireTab();return; }
+  if(!seasonPool||!pitcherRangeData['season']?.loaded){ el.innerHTML=headerHtml+'<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>'; return; }
 
-  // Gather team pitchers from the union of all four range pools.
-  // A pitcher qualifies if they appear in ANY range — includes openers, bulk relievers,
-  // and call-ups who only have recent data but not a full season of BF.
   const seenPIds = new Set();
   const teamPitchers = [];
   ['season','30d','14d','7d'].forEach(rk => {
@@ -6103,15 +6652,12 @@ function renderPitcherRanksPage(){
   });
   teamPitchers.sort((a,b) => (b.bf||0) - (a.bf||0));
 
-  if(!teamPitchers.length){ el.innerHTML=tabHtml+headerHtml+triggerHtml+`<div class="no-data">No ${san(ranksTeam)} pitcher data loaded yet</div>`; wireTriggerPills(el);wireTab();return; }
+  if(!teamPitchers.length){ el.innerHTML=headerHtml+`<div class="no-data">No ${san(ranksTeam)} pitcher data loaded yet</div>`; return; }
 
-  // PV ranks from pitcher range cache
   const pvRanks={};
   ['7d','14d','30d','season'].forEach(rk=>{ pvRanks[rk]={}; (pitcherRangeData[rk]?.sorted||[]).forEach((p,i)=>{ if(p.mlbId) pvRanks[rk][String(p.mlbId)]=i+1; }); });
-  // GO/AO ranks
   const goaoRanks={};
   [...(pitcherRangeData['season']?.sorted||[])].filter(p=>p.goAo!=null).sort((a,b)=>b.goAo-a.goAo).forEach((p,i)=>{ if(p.mlbId) goaoRanks[String(p.mlbId)]=i+1; });
-  // Statcast ranks
   const sc=pitcherStatcastCache; const scRanks=(sc&&sc.ranks)?sc.ranks:null;
 
   const COL_W=PITCHERRANKS_COL_W, NAME_W=PITCHERRANKS_NAME_W;
@@ -6148,9 +6694,8 @@ function renderPitcherRanksPage(){
     tbodyHtml+=`<tr>${tdHtml}</tr>`;
   });
 
-  el.innerHTML=tabHtml+headerHtml+triggerHtml+`<div class="hitranks-scroll-outer"><div class="hitranks-wrap"><table class="hitranks-table"><thead><tr>${thHtml}</tr></thead><tbody>${tbodyHtml}</tbody></table></div></div>`;
+  el.innerHTML=headerHtml+`<div class="hitranks-scroll-outer"><div class="hitranks-wrap"><table class="hitranks-table"><thead><tr>${thHtml}</tr></thead><tbody>${tbodyHtml}</tbody></table></div></div>`;
   el.querySelectorAll('.hitranks-table tbody tr').forEach((tr,i)=>{ const td=tr.querySelector('td:first-child'); if(td)td.style.background=i%2===0?'var(--surface)':'var(--surface2)'; });
-  wireTriggerPills(el); wireTab();
   const scBtn=document.getElementById('pitcherranks-screenshot-btn');
   if(scBtn) scBtn.addEventListener('click',doPitcherRanksScreenshot);
   el.querySelectorAll('.hitranks-table thead th[data-sort]').forEach(th=>{
@@ -6169,42 +6714,23 @@ function renderRankingsPage(){
   else renderPitcherRanksPage();
 }
 
-const RANKINGS_TABS = [{key:'hitters',label:'Hitters'},{key:'pitchers',label:'Pitchers'}];
 
 function renderHitRanksPage(){
   const el = document.getElementById('rankings');
-  const tabHtml = renderTabRow(RANKINGS_TABS, 'hitters');
-  const wireTab = () => wireTabRow('rankings', t => { activeRankingsTab=t; renderRankingsPage(); updateIndicator(currentPage); });
 
-  // Team trigger pill
-  const htc  = ranksTeam ? (TEAM_COLORS[ranksTeam] || ['#3d3828','#d6cfc0']) : null;
-  const pillStyle = htc
-    ? `background:${htc[0]};color:${htc[1]};`
-    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const pillLabel = ranksTeam ? san(ranksTeam) : 'Select Team';
-  const triggerHtml = `<div class="hottest-team-trigger-row">
-    <button class="hottest-team-trigger-pill" style="${pillStyle}" data-trigger-mode="hitranks" aria-label="Filter by team">
-      ${pillLabel}<span class="team-trigger-chevron">▾</span>
-    </button>
-  </div>`;
-
-  // Section header
+  // Section header with screenshot button
   const abbr = ranksTeam || '—';
-  const headerHtml = `<div class="section-header-row" id="hdr-hitranks">
-    <div class="section-label">${san(abbr)} Batter Rankings</div>
-    <button class="screenshot-btn" id="hitranks-screenshot-btn"><span class="btn-label">Screenshot</span><span class="btn-diamonds">◆ · ◆</span></button>
-  </div>`;
+  const headerHtml = `<button class="screenshot-btn" id="hitranks-screenshot-btn" style="display:none"><span class="btn-label">📷 Top 10 ◆</span><span class="btn-diamonds">◆ · ◆</span></button>`;
 
   if(!ranksTeam){
-    el.innerHTML = tabHtml + headerHtml + triggerHtml + '<div class="no-data">Select a team to view rankings</div>';
-    wireTriggerPills(el); wireTab(); return;
+    el.innerHTML = headerHtml + '<div class="no-data">Select a team to view rankings</div>';
+    return;
   }
 
-  // Need at least the season range cache to have attempted a load
   const seasonPool = rangeCache['season'];
   if(!seasonPool){
-    el.innerHTML = tabHtml + headerHtml + triggerHtml + '<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>';
-    wireTriggerPills(el); wireTab(); return;
+    el.innerHTML = headerHtml + '<div class="status-wrap"><div class="spinner"></div>Loading season data…</div>';
+    return;
   }
 
   // Gather team players from the union of all four range pools.
@@ -6225,8 +6751,8 @@ function renderHitRanksPage(){
   teamPlayers.sort((a,b) => (b.pa||0) - (a.pa||0));
 
   if(!teamPlayers.length){
-    el.innerHTML = tabHtml + headerHtml + triggerHtml + `<div class="no-data">No ${san(ranksTeam)} batter data loaded yet</div>`;
-    wireTriggerPills(el); wireTab(); return;
+    el.innerHTML = headerHtml + `<div class="no-data">No ${san(ranksTeam)} batter data loaded yet</div>`;
+    return;
   }
 
   // Build rank lookup for hottest ranges
@@ -6304,7 +6830,7 @@ function renderHitRanksPage(){
     tbodyHtml += `<tr>${tdHtml}</tr>`;
   });
 
-  el.innerHTML = tabHtml + headerHtml + triggerHtml +
+  el.innerHTML = headerHtml +
     `<div class="hitranks-scroll-outer"><div class="hitranks-wrap">
       <table class="hitranks-table">
         <thead><tr>${thHtml}</tr></thead>
@@ -6318,9 +6844,6 @@ function renderHitRanksPage(){
     const stickyTd = tr.querySelector('td:first-child');
     if(stickyTd) stickyTd.style.background = i % 2 === 0 ? 'var(--surface)' : 'var(--surface2)';
   });
-
-  wireTriggerPills(el);
-  wireTab();
 
   // Wire screenshot button
   const scBtn = document.getElementById('hitranks-screenshot-btn');
@@ -7064,62 +7587,31 @@ const _farmOrgLoading = new Set();
 
 // ── Prospects Card Render ──────────────────────────────────────────────────
 
-// renderProspectsPageInto(targetId, prefixHtml, postRenderFn)
-// Renders the prospects card content into a named container instead of 'prospects'.
-// Used by the Team card Minors tab.
 function renderProspectsPageInto(targetId, prefixHtml, postRenderFn){
-  renderProspectsPage(targetId, prefixHtml, postRenderFn);
+  renderProspectsPage(targetId);
 }
 
-function renderProspectsPage(targetId, prefixHtml, postRenderFn){
+function renderProspectsPage(targetId){
   const elId = targetId || 'cardinals';
   const el = document.getElementById(elId);
   if(!el) return;
-  const prefix = prefixHtml || '';
-  // Team filter trigger — same style as Team card
   const team = prospectsTeamFilter;
-  const tc = team ? (TEAM_COLORS[team] || ['#3d3828','#d6cfc0']) : null;
-  const triggerStyle = tc
-    ? `background:${tc[0]};color:${tc[1]};`
-    : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
-  const triggerLabel = team || 'SET TEAM';
-
-  const triggerHtml = `<div class="team-card-trigger-row" id="prospects-trigger-row">
-    <button class="team-trigger-pill" style="${triggerStyle}" data-trigger-mode="prospects" aria-label="Select favorite team">
-      ${san(triggerLabel)}<span class="team-trigger-chevron">▾</span>
-    </button>
-  </div>`;
-
-  // Section header first, trigger row second — matches Team card layout
-  const headerHtml = `<div class="section-header-row" id="hdr-prospects">` +
-    `<div class="section-label">Top 10 Daily Prospects</div>` +
-    `</div>`;
 
   if(!team){
-    el.innerHTML = prefix + headerHtml + triggerHtml +
-      '<div class="no-data">Select a team to view top prospects</div>';
-    wireTriggerPills(el);
-    if(postRenderFn) postRenderFn();
+    el.innerHTML = '<div class="no-data">Select a team to view top prospects</div>';
     return;
   }
 
   const list = PROSPECT_LISTS[team] || [];
   if(!_prospectsLoaded || _prospectsDate !== selectedDate){
-    el.innerHTML = prefix + headerHtml + triggerHtml +
-      '<div class="status-wrap"><div class="spinner"></div>Loading prospect game data…</div>';
-    wireTriggerPills(el);
-    if(postRenderFn) postRenderFn();
+    el.innerHTML = '<div class="status-wrap"><div class="spinner"></div>Loading prospect game data…</div>';
     loadProspects(team);
     return;
   }
 
-  // Build display — mix batters and pitchers sorted by z-score (percentile)
   const displayed = _prospectsData;
   if(!displayed.length){
-    el.innerHTML = prefix + headerHtml + triggerHtml +
-      '<div class="no-data">No game data found for this date.</div>';
-    wireTriggerPills(el);
-    if(postRenderFn) postRenderFn();
+    el.innerHTML = '<div class="no-data">No game data found for this date.</div>';
     return;
   }
 
@@ -7155,8 +7647,8 @@ function renderProspectsPage(targetId, prefixHtml, postRenderFn){
 
   const slice = mixed.slice(0, prospectsShown);
 
-  // Section header first, trigger row second
-  let html = prefix + headerHtml + triggerHtml;
+  // Section header first
+  let html = '';
 
   slice.forEach((d, i) => {
     const p    = d.prospect;
@@ -7236,21 +7728,10 @@ function renderProspectsPage(targetId, prefixHtml, postRenderFn){
   html += loadMoreBarHtml(elId, slice.length, mixed.length);
 
   el.innerHTML = html;
-  wireTriggerPills(el);
-  if(postRenderFn) postRenderFn();
-
-  // Screenshot button on header row
-  const hdr = document.getElementById('hdr-prospects');
-  if(hdr){
-    const grp = document.createElement('div');
-    grp.className = 'section-header-btn-group';
-    grp.appendChild(screenshotBtn('Top 10 Daily Prospects'));
-    hdr.appendChild(grp);
-  }
 
   wireLoadMore(elId,
-    ()=>{ prospectsShown+=10; renderProspectsPage(targetId, prefixHtml, postRenderFn); },
-    ()=>{ prospectsShown=mixed.length; renderProspectsPage(targetId, prefixHtml, postRenderFn); }
+    ()=>{ prospectsShown+=10; renderProspectsPage(elId); },
+    ()=>{ prospectsShown=mixed.length; renderProspectsPage(elId); }
   );
   if(Object.keys(brefMinorsMap).length > 0) patchMiLBBadges();
 }
@@ -7527,17 +8008,27 @@ function openFarmTrendsTeamSelector(){ openTeamSelectorForMode('farmtrends'); }
 // ── Farm Trends helpers ────────────────────────────────────────────────────
 
 function farmTrendsRangeLabel(){
-  return activeTrendsRange === 'season' ? 'all' : activeTrendsRange;
+  return activeTrendsRange === 'season' ? 'SZN' : activeTrendsRange;
 }
-// Shared range label for all Trends tabs — 'season' → 'all', others show as-is
+// Shared range label for all Trends tabs — 'season' → 'SZN', others show as-is
 function trendsRangeLabel(key){
-  return (key || activeTrendsRange) === 'season' ? 'all' : (key || activeTrendsRange);
+  return (key || activeTrendsRange) === 'season' ? 'SZN' : (key || activeTrendsRange);
 }
+// Screenshot title for MiLB Hitters: "Top 10 [Abbr] MiLB Hitters · 14d" or "Top 10 MiLB Hitters · SZN"
 function farmTrendsScreenshotTitle(){
-  const teamLabel   = farmTrendsTeam === 'ALL' ? 'All Teams' : (farmTrendsTeam || '');
+  const team = farmTrendsTeam;
+  const range = farmTrendsRangeLabel();
   const leagueLabel = farmTrendsLeague === 'ALL' ? '' : ` · ${MILB_LEAGUES.find(l=>l.key===farmTrendsLeague)?.label||''}`;
-  const teamStr     = teamLabel ? ` · ${teamLabel}` : '';
-  return `Top 10 MiLB Hitters · ${farmTrendsRangeLabel()}${teamStr}${leagueLabel}`;
+  const teamPrefix = (team && team !== 'ALL') ? `${team} ` : '';
+  return `Top 10 ${teamPrefix}MiLB Hitters · ${range}${leagueLabel}`;
+}
+// Screenshot title for MiLB Pitchers
+function farmPitcherScreenshotTitle(){
+  const team = farmTrendsTeam;
+  const range = farmTrendsRangeLabel();
+  const leagueLabel = farmTrendsLeague === 'ALL' ? '' : ` · ${MILB_LEAGUES.find(l=>l.key===farmTrendsLeague)?.label||''}`;
+  const teamPrefix = (team && team !== 'ALL') ? `${team} ` : '';
+  return `Top 10 ${teamPrefix}MiLB Pitchers · ${range}${leagueLabel}`;
 }
 
 // Get or init the cache bucket for a given org
@@ -7632,32 +8123,14 @@ function farmTrendsDisplayData(){
 
 // ── Farm Trends Render ─────────────────────────────────────────────────────
 
-function renderFarmTrendsPage(){
-  // Farm Trends is now the MiLB Bats tab inside the Trends card.
-  // activeTrendsRange stays in sync with activeTrendsRange.
-
-  const el = document.getElementById('trends');
-  if(!el) return;
-
-  const tabHtml = _trendsTabHtml();
-
-  // Range selector — uses activeTrendsRange, calls setTrendsRange on change
-  const selectorHtml = `<div class="hottest-range-selector">` +
-    FARM_RANGES.map((cfg,i)=>
-      `<button class="hottest-range-btn${activeTrendsRange===cfg.key?' active':''}" data-range="${cfg.key}">${cfg.label}</button>` +
-      (i<FARM_RANGES.length-1?`<span class="hottest-range-pipe">|</span>`:'')
-    ).join('') + `</div>`;
-
-  // Team trigger pill
+// Builds the inline team/league selector row for MiLB tabs
+function farmControlsHtml(){
   const teamKey = farmTrendsTeam;
   const isAllTeams = teamKey === 'ALL';
   const tc = !isAllTeams ? (TEAM_COLORS[teamKey]||['#3d3828','#d6cfc0']) : null;
-  const teamPillStyle = tc
-    ? `background:${tc[0]};color:${tc[1]};`
+  const teamPillStyle = tc ? `background:${tc[0]};color:${tc[1]};`
     : `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`;
   const teamPillLabel = isAllTeams ? 'ALL TEAMS' : san(teamKey);
-
-  // League trigger pill
   const leagueKey = farmTrendsLeague;
   const isAllLeagues = leagueKey === 'ALL';
   const leaguePillLabel = isAllLeagues ? 'All Leagues'
@@ -7665,14 +8138,7 @@ function renderFarmTrendsPage(){
   const leaguePillStyle = isAllLeagues
     ? `background:var(--surface2);color:var(--chalk3);border:1.5px solid var(--chalk3);`
     : `background:var(--surface3);color:var(--accent);border:1.5px solid var(--accent);`;
-
-  // Progress bar for all-teams load
-  const { loaded: pgLoaded, total: pgTotal } = _farmAllTeamsProgress;
-  const progressHtml = _farmAllTeamsLoading && pgTotal > 0
-    ? `<div class="farm-progress-row"><div class="farm-progress-bar-wrap"><div class="farm-progress-bar" style="width:${Math.round((pgLoaded/pgTotal)*100)}%"></div></div><span class="farm-progress-label">Loading ${pgLoaded}/${pgTotal} orgs…</span></div>`
-    : '';
-
-  const controlsHtml = `<div class="farm-controls-row" id="farm-controls-row">
+  return `<div class="farm-controls-row" id="farm-controls-row">
     <button class="hottest-team-trigger-pill farm-team-pill" style="${teamPillStyle}" data-trigger-mode="farmtrends" aria-label="Filter by team">
       ${teamPillLabel}<span class="team-trigger-chevron">▾</span>
     </button>
@@ -7680,24 +8146,34 @@ function renderFarmTrendsPage(){
       ${san(leaguePillLabel)}<span class="team-trigger-chevron">▾</span>
     </button>
   </div>`;
+}
+
+function renderFarmTrendsPage(){
+  const el = document.getElementById('trends');
+  if(!el) return;
+
+  const teamKey = farmTrendsTeam;
+  const leagueKey = farmTrendsLeague;
+
+  // Progress bar for all-teams load
+  const { loaded: pgLoaded, total: pgTotal } = _farmAllTeamsProgress;
+  const progressHtml = _farmAllTeamsLoading && pgTotal > 0
+    ? `<div class="farm-progress-row"><div class="farm-progress-bar-wrap"><div class="farm-progress-bar" style="width:${Math.round((pgLoaded/pgTotal)*100)}%"></div></div><span class="farm-progress-label">Loading ${pgLoaded}/${pgTotal} orgs…</span></div>`
+    : '';
+
+  const controlsHtml = farmControlsHtml();
 
   const { ready, players, leaders: L } = farmTrendsDisplayData();
 
   if(!ready){
-    el.innerHTML = tabHtml + selectorHtml + controlsHtml + progressHtml +
-      '<div class="status-wrap"><div class="spinner"></div>Fetching MiLB stats…</div>';
+    el.innerHTML = controlsHtml + progressHtml + '<div class="status-wrap"><div class="spinner"></div>Fetching MiLB stats…</div>';
     wireTriggerPills(el);
-    wireFarmControls();
-    wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
     return;
   }
 
   if(!players || !players.length){
-    el.innerHTML = tabHtml + selectorHtml + controlsHtml + progressHtml +
-      '<div class="no-data">No MiLB hitting data for this filter/window</div>';
+    el.innerHTML = controlsHtml + progressHtml + '<div class="no-data">No MiLB hitting data for this filter/window</div>';
     wireTriggerPills(el);
-    wireFarmControls();
-    wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
     return;
   }
 
@@ -7708,16 +8184,12 @@ function renderFarmTrendsPage(){
   const ranked = players.map((p,i) => ({...p, rank: i+1}));
   const slice  = ranked.slice(0, shown);
 
-  // Exact leader/worst coloring — matches MLB Bats and Arms tabs
   const cc    = (val, stat) => val === L[stat] && L[stat] > 0 ? 'hi'
                              : val === L[stat+'Lo'] && L[stat+'Lo'] !== undefined ? 'lo' : '';
   const ccK   = (b) => b.k === L.k ? 'hi' : b.k === L.kLo ? 'lo' : '';
   const ccOps = (b) => b.opsRaw === L.ops ? 'hi' : b.opsRaw === L.opsLo ? 'lo' : '';
 
-  let html = tabHtml + selectorHtml + controlsHtml + progressHtml +
-    `<div class="section-header-row range-card-section-header" id="hdr-farmtrends">` +
-    `<div class="section-label">Top 10 M<span style="text-transform:lowercase">i</span>LB Hitters<span class="std-day-label"> (${trendsRangeLabel()})</span></div>` +
-    `</div>`;
+  let html = controlsHtml + progressHtml;
 
   slice.forEach(b => {
     const levelBadge = b.level ? safeHtml`<span class="milb-level-badge">${b.level}</span>` : '';
@@ -7754,33 +8226,10 @@ function renderFarmTrendsPage(){
   html += loadMoreBarHtml('farm', slice.length, ranked.length);
   el.innerHTML = html;
   farmTrendsShownMap[shownKey] = shown;
-
-  const hdr = document.getElementById('hdr-farmtrends');
-  if(hdr){
-    const grp = document.createElement('div');
-    grp.className = 'section-header-btn-group';
-    grp.appendChild(screenshotBtn(farmTrendsScreenshotTitle()));
-    hdr.appendChild(grp);
-  }
-  const ctrlRow = document.getElementById('farm-controls-row');
-  if(ctrlRow){
-    const csvBtn = makeCsvBtn(exportFarmTrendsCsv);
-    csvBtn.style.marginLeft = 'auto';
-    ctrlRow.appendChild(csvBtn);
-  }
-
   wireTriggerPills(el);
-  wireFarmControls();
-  wireTabRow('trends', t => { activeTrendsTab=t; renderTrendsPage(); });
   wireLoadMore('farm',
-    ()=>{
-      farmTrendsShownMap[shownKey] = (farmTrendsShownMap[shownKey]||10) + 10;
-      renderFarmTrendsPage();
-    },
-    ()=>{
-      farmTrendsShownMap[shownKey] = ranked.length;
-      renderFarmTrendsPage();
-    }
+    ()=>{ farmTrendsShownMap[shownKey]=(farmTrendsShownMap[shownKey]||10)+10; renderFarmTrendsPage(); },
+    ()=>{ farmTrendsShownMap[shownKey]=ranked.length; renderFarmTrendsPage(); }
   );
   if(Object.keys(brefMinorsMap).length > 0) patchMiLBBadges();
 }
@@ -8179,6 +8628,8 @@ function openFarmAllTeamsModal(){
     setRanksTeam(pendingTeam);   // sets ranksTeam
     ranksTeam   = pendingTeam;
     prospectsTeamFilter = pendingTeam;
+    // Switch Day's Best to show the user's team immediately on first set
+    if(!prev) activeDaysBestGroup = 'stl';
     overlay.classList.add('hidden');
     updateIndicator(currentPage);
 
@@ -8214,7 +8665,8 @@ function openFarmAllTeamsModal(){
 })();
 
 initDate();
-goToPage(0); // start on MLB card (Scores tab default)
+goToPage(0); // start on MLB card
+updateIndicator(0); // render nav bar immediately
 // Ensure swipe container is always interactive on load
 const _sc = document.getElementById('swipe-container');
 if(_sc) _sc.style.pointerEvents = '';
@@ -8274,18 +8726,44 @@ window.addEventListener('pageshow', e => {
     if(e.target === overlay) closeMenu();
   });
 
-  // Go to Today's Scores — reset date to today, reload, navigate
+  // Today's Scores — card 0, Scores toggle
   document.getElementById('ctx-scores').addEventListener('click', () => {
     closeMenu();
     activeMLBTab = 'scores';
     goToToday(0, 0);
   });
 
-  // Go to Today's Standings — reset date to today, reload, navigate
-  document.getElementById('ctx-standings').addEventListener('click', () => {
+  // My Team — card 1, STL group, MLB sub-tab
+  document.getElementById('ctx-myteam').addEventListener('click', () => {
     closeMenu();
-    activeMLBTab = 'standings';
-    goToToday(0, -1);
+    activeDaysBestGroup   = 'stl';
+    activeDaysBestTeamTab = 'mlb';
+    goToPage(1, 1);
+    updateIndicator(1);
+    renderDaysBestPage();
+  });
+
+  // Player Trends — card 2, MLB toggle, Hitters sub-tab, 7d range, fav team
+  document.getElementById('ctx-trends').addEventListener('click', () => {
+    closeMenu();
+    activeTrendsGroup  = 'mlb';
+    activeTrendsSubtab = 'bats';
+    activeTrendsTab    = 'bats';
+    setTrendsRange('7d');
+    if(selectedTeam) setTrendsTeam(selectedTeam);
+    goToPage(2, 1);
+    updateIndicator(2);
+    renderTrendsPage();
+  });
+
+  // Player Ranks — card 3, Hitters toggle, fav team
+  document.getElementById('ctx-rankings').addEventListener('click', () => {
+    closeMenu();
+    activeRankingsTab = 'hitters';
+    if(selectedTeam) setRanksTeam(selectedTeam);
+    goToPage(3, 1);
+    updateIndicator(3);
+    renderRankingsPage();
   });
 
   // Change Saved Favorite — re-show onboarding overlay
