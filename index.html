@@ -2140,28 +2140,30 @@
   }
   .farm-league-modal-btn {
     flex: 1;
-    background: var(--surface3);
+    background: var(--surface2);
     border: 1px solid var(--border2);
     color: var(--chalk2);
     font-family: 'Nunito', sans-serif;
-    font-weight: 800;
-    font-size: 0.78rem;
-    padding: 0.4rem 0.2rem;
-    border-radius: 4px;
+    font-weight: 900;
+    font-size: 0.72rem;
+    padding: 0.42rem 0.2rem;
+    border-radius: 0.35rem;
     cursor: pointer;
     text-align: center;
+    -webkit-tap-highlight-color: transparent;
+    letter-spacing: 0.04em;
   }
   .farm-league-modal-btn.active {
-    background: var(--surface2);
+    background: var(--surface3);
     border-color: var(--accent);
     color: var(--accent);
   }
+  .farm-league-modal-btn:active { opacity: 0.75; }
   .farm-download-all-btn {
     background: var(--accent);
     color: var(--bg);
     font-weight: 900;
-    letter-spacing: 0.05em;
-    border-radius: 4px;
+    letter-spacing: 0.08em;
     cursor: pointer;
   }
   .farm-download-all-btn:active { background: var(--accent2); }
@@ -4416,6 +4418,8 @@ function renderBatting(all){
   battersShown=10;
   if(activeDaysBestGroup === 'all' && activeDaysBestTab === 'hitters') renderDaysBestPage();
   // STL group re-render is handled by renderTeam() which fires from the same loadDay() call
+  // If no team is set, renderTeam() never fires — settle the landing page here
+  if(!selectedTeam) chooseLandingPage();
 }
 
 // renderBattingPage — thin alias kept for any legacy call sites
@@ -4844,7 +4848,9 @@ function renderTeam(allBatters, allPitchers){
 
   allSortedTeam = [...teamBatters, ...teamPitchers].sort((a,b) => b.z - a.z);
   teamShown = 10;
-  // Render Team card (cardinals) and also Day's Best STL if that group is active
+  // Dynamic landing page — fires once after first data load
+  chooseLandingPage();
+  // Render Team card and also Day's Best STL if that group is active
   renderTeamPage();
   if(currentPage === 1 && activeDaysBestGroup === 'stl') renderDaysBestPage();
 }
@@ -8540,11 +8546,23 @@ function openFarmAllTeamsModal(){
   modal.style.zIndex = '25000';
 
   const inner = document.createElement('div');
-  inner.className = 'team-sel-inner';
+  inner.className = 'team-sel-popup';
   inner.style.maxWidth = '340px';
 
-  inner.innerHTML = `<div class="team-sel-title">Download All Teams</div>
-  <div class="farm-modal-desc">Load farm system stats for all 30 MLB organizations. This makes up to 480 API calls and may take 30–60 seconds. Data is cached for the session.</div>
+  inner.innerHTML = `
+  <div class="team-sel-title" style="margin-bottom:0.6rem;">Download All Teams</div>
+  <div style="
+    font-family:'Nunito',sans-serif;
+    font-size:0.72rem;
+    font-weight:700;
+    color:var(--chalk2);
+    line-height:1.6;
+    margin-bottom:0.9rem;
+    padding:0.55rem 0.7rem;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:0.5rem;
+  ">Load farm system stats for all 30 MLB organizations. This makes up to 480 API calls and may take 30–60 seconds. Data is cached for the session.</div>
   <div class="farm-league-btn-row">` +
     MILB_LEAGUES.filter(l => l.key !== 'ALL').map(l =>
       `<button class="farm-league-modal-btn${farmTrendsLeague===l.key?' active':''}" data-key="${l.key}">${l.label}</button>`
@@ -8553,8 +8571,8 @@ function openFarmAllTeamsModal(){
   <div class="farm-league-btn-row">` +
     `<button class="farm-league-modal-btn${farmTrendsLeague==='ALL'?' active':''}" data-key="ALL" style="width:100%">All Leagues</button>` +
   `</div>
-  <button class="team-sel-all-pill farm-download-all-btn" id="farm-download-all-btn" style="width:100%;margin-top:0.75rem;font-size:0.85rem;padding:0.6rem;">
-    ◆ Download All Teams
+  <button class="team-sel-all-pill farm-download-all-btn" id="farm-download-all-btn" style="width:100%;margin-top:0.8rem;font-size:0.85rem;padding:0.6rem;border-radius:0.5rem;">
+    ◆ DOWNLOAD ALL TEAMS
   </button>`;
 
   modal.appendChild(inner);
@@ -8665,8 +8683,36 @@ function openFarmAllTeamsModal(){
 })();
 
 initDate();
-goToPage(0); // start on MLB card
-updateIndicator(0); // render nav bar immediately
+
+// ── Dynamic landing page ────────────────────────────────────────────────────
+// Default to Day's Best card. After loadDay() resolves, renderTeam() will
+// call chooseLandingPage() to pick My Team vs All Teams based on data.
+let _landingDecided = false;
+
+function chooseLandingPage(){
+  if(_landingDecided) return;
+  _landingDecided = true;
+
+  const hasTeamData = selectedTeam && allSortedTeam && allSortedTeam.length > 0;
+  if(hasTeamData){
+    activeDaysBestGroup   = 'stl';
+    activeDaysBestTeamTab = 'mlb';
+  } else {
+    activeDaysBestGroup = 'all';
+    activeDaysBestTab   = 'hitters';
+  }
+  // Only update if still on the opening card (user hasn't swiped away)
+  if(currentPage === 1){
+    updateIndicator(1);
+    renderDaysBestPage();
+  }
+}
+
+// Start on Day's Best card with All Teams / Hitters as the pre-data default
+activeDaysBestGroup = 'all';
+activeDaysBestTab   = 'hitters';
+goToPage(1, 0);
+updateIndicator(1);
 // Ensure swipe container is always interactive on load
 const _sc = document.getElementById('swipe-container');
 if(_sc) _sc.style.pointerEvents = '';
