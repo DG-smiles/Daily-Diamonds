@@ -70,7 +70,7 @@
   header {
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    padding: 0.28rem 0.5rem;
+    padding: 0.28rem 0.5rem 0.38rem;
     position: sticky;
     top: 0;
     z-index: 10000;
@@ -168,7 +168,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    padding: 0.13rem 0 0.06rem; /* 0.1 × 1.25, 0.05 × 1.25 */
+    padding: 0.33rem 0 0.06rem; /* top: 0.13 + 0.20 extra eyebrow breathing room */
     gap: 0;
   }
   /* No-subtabs ghost spacer = subtabs row height at ×1.25 */
@@ -1997,6 +1997,33 @@
     color: var(--chalk3);
     border: 1px solid var(--border2);
   }
+  /* Long-press menu positioning — overrides hamburger-anchored default */
+  .logo-ctx-menu.longpress-left {
+    top: 50%;
+    left: 0.65rem;
+    right: auto;
+    transform: translateY(-50%) translateX(-110%);
+    transition: transform 0.18s cubic-bezier(0.22,1,0.36,1);
+  }
+  .logo-ctx-menu.longpress-left.longpress-open {
+    transform: translateY(-50%) translateX(0%);
+  }
+  .logo-ctx-menu.longpress-right {
+    top: 50%;
+    right: 0.65rem;
+    left: auto;
+    transform: translateY(-50%) translateX(110%);
+    transition: transform 0.18s cubic-bezier(0.22,1,0.36,1);
+  }
+  .logo-ctx-menu.longpress-right.longpress-open {
+    transform: translateY(-50%) translateX(0%);
+  }
+  /* Suppress native long-press / text-selection behavior inside card pages */
+  .swipe-page {
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
   /* ── Landscape orientation warning ── */
   #landscape-overlay {
     display: none;
@@ -3157,8 +3184,10 @@ function goToPage(idx, dir=0){
   updateIndicator(idx, dir);
   // When navigating TO the Trends card, ensure the active tab renders correctly.
   // This handles the case where background data loaded while on another card.
-  if(idx === 2){ setTimeout(() => renderTrendsPage(),   50); }
-  if(idx === 3){ setTimeout(() => renderRankingsPage(), 50); }
+  // Same pattern applied to Day's Best (card 1) to ensure resetCardToEdge state is painted.
+  if(idx === 1){ setTimeout(() => renderDaysBestPage(),  50); }
+  if(idx === 2){ setTimeout(() => renderTrendsPage(),    50); }
+  if(idx === 3){ setTimeout(() => renderRankingsPage(),  50); }
   // After transition completes, cleanly re-confirm all positions
   _prePositionTimer = setTimeout(() => prePosition(idx), 340);
 }
@@ -8773,13 +8802,36 @@ window.addEventListener('pageshow', e => {
     }
   }
 
-  function openMenu(){
+  function openMenu(side){
+    // side: undefined = hamburger (default top-left), 'left' or 'right' = long-press
     updateBadge();
-    overlay.classList.remove('hidden');
+    const menu = document.getElementById('logo-ctx-menu');
+    // Clear any prior long-press classes
+    menu.classList.remove('longpress-left','longpress-right','longpress-open');
+    menu.style.top = '';
+    menu.style.left = '';
+    menu.style.right = '';
+    menu.style.transform = '';
+    menu.style.transition = '';
+    if(side === 'left' || side === 'right'){
+      menu.classList.add('longpress-' + side);
+      overlay.classList.remove('hidden');
+      // Trigger slide-in on next frame so transition fires
+      requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('longpress-open')));
+    } else {
+      overlay.classList.remove('hidden');
+    }
   }
 
   function closeMenu(){
+    const menu = document.getElementById('logo-ctx-menu');
     overlay.classList.add('hidden');
+    menu.classList.remove('longpress-left','longpress-right','longpress-open');
+    menu.style.top = '';
+    menu.style.left = '';
+    menu.style.right = '';
+    menu.style.transform = '';
+    menu.style.transition = '';
   }
 
   // Open on logo tap
@@ -8796,6 +8848,58 @@ window.addEventListener('pageshow', e => {
   overlay.addEventListener('click', e => {
     if(e.target === overlay) closeMenu();
   });
+
+  // ── Long-press anywhere in card content ────────────────────────────────────
+  // 500ms hold on a .swipe-page triggers the Go To menu from left or right edge.
+  // Cancels on move > 8px or touchend before threshold.
+  // contextmenu (desktop right-click, iOS 13+ long press) also fires it.
+  (function initLongPress(){
+    const swipeContainer = document.getElementById('swipe-container');
+    let lpTimer = null;
+    let lpStartX = 0, lpStartY = 0;
+    const LP_MS = 500;
+    const LP_MOVE_THRESHOLD = 8;
+
+    function fireLongPress(clientX){
+      const side = clientX < window.innerWidth / 2 ? 'left' : 'right';
+      openMenu(side);
+    }
+
+    function cancelLP(){
+      clearTimeout(lpTimer);
+      lpTimer = null;
+    }
+
+    swipeContainer.addEventListener('touchstart', e => {
+      // Only fire if touch is directly on the page content — not on interactive elements
+      const tgt = e.target;
+      if(tgt.closest('a,button,[role="button"],.date-nav-btn,.page-bar,.toolbar-wrap')) return;
+      lpStartX = e.touches[0].clientX;
+      lpStartY = e.touches[0].clientY;
+      lpTimer = setTimeout(() => {
+        fireLongPress(lpStartX);
+        lpTimer = null;
+      }, LP_MS);
+    }, { passive: true });
+
+    swipeContainer.addEventListener('touchmove', e => {
+      if(!lpTimer) return;
+      const dx = Math.abs(e.touches[0].clientX - lpStartX);
+      const dy = Math.abs(e.touches[0].clientY - lpStartY);
+      if(dx > LP_MOVE_THRESHOLD || dy > LP_MOVE_THRESHOLD) cancelLP();
+    }, { passive: true });
+
+    swipeContainer.addEventListener('touchend',    cancelLP, { passive: true });
+    swipeContainer.addEventListener('touchcancel', cancelLP, { passive: true });
+
+    // Desktop right-click and iOS 13+ contextmenu event
+    swipeContainer.addEventListener('contextmenu', e => {
+      const tgt = e.target;
+      if(tgt.closest('a,button,[role="button"]')) return;
+      e.preventDefault();
+      fireLongPress(e.clientX);
+    });
+  })();
 
   // Today's Scores — card 0, Scores toggle
   document.getElementById('ctx-scores').addEventListener('click', () => {
